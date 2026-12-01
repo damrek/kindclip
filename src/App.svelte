@@ -13,7 +13,6 @@
   import RemindersDialog from "./components/RemindersDialog.svelte";
   import ReadingView from "./components/ReadingView.svelte";
   import RestoreDialog from "./components/RestoreDialog.svelte";
-  import ShortcutsDialog from "./components/ShortcutsDialog.svelte";
   import StatsDialog from "./components/StatsDialog.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
   import { getVersion } from "@tauri-apps/api/app";
@@ -262,7 +261,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       stats.open ||
       snapshot.open ||
       overlays.preferences ||
-      overlays.shortcuts ||
       updates.prompt ||
       overlays.reminder ||
       overlays.reminderList,
@@ -376,13 +374,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
   /** Focus returns to the opener, or to the list when it unmounted. */
   const restoreOpener = (): void => overlays.restoreOpener(listRegion);
 
-  const openShortcuts = (): void => overlays.openShortcuts();
-  const closeShortcuts = (): void => overlays.closeShortcuts(listRegion);
-  /** Preferences hands the screen over; closing the list comes back to it. */
-  const openShortcutsFromPreferences = (): void => {
-    closePreferences(false);
-    overlays.openShortcuts("preferences");
-  };
+  const openShortcuts = (): void => openPreferences();
   const openPalette = (): void => overlays.openPalette(modalOpen);
   const closePalette = (): void => overlays.closePalette(listRegion);
 
@@ -519,7 +511,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       reminderList: reminders.busyId !== null,
     }),
     closePalette,
-    closeShortcuts,
     closeUpdates: () => updates.dismiss(),
     closeReset,
     closeExport,
@@ -547,7 +538,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       const layer = escapeLayer({
         reading: reading.session !== null,
         palette: overlays.palette,
-        shortcuts: overlays.shortcuts,
         updates: updates.prompt,
         reset: actions.resetTarget !== null,
         exportOpen: exports.open,
@@ -565,13 +555,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       if (layer === "none" || layer === "reading") return;
       event.preventDefault();
       dispatchEscape(layer, escapeHandlers);
-      return;
-    }
-
-    // ? toggles the help it opened.
-    if (overlays.shortcuts && event.key === "?") {
-      event.preventDefault();
-      closeShortcuts();
       return;
     }
 
@@ -1278,14 +1261,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     onOpenDb={revealDatabase}
     onBackup={onBackup}
     onRestore={() => handOffFromPreferences(onRestoreRequest)}
-    onShortcuts={openShortcutsFromPreferences}
     onClose={() => closePreferences()}
-  />
-{/if}
-
-{#if overlays.shortcuts}
-  <ShortcutsDialog
-    onClose={closeShortcuts}
-    fromPreferences={overlays.shortcutsFromPreferences}
   />
 {/if}

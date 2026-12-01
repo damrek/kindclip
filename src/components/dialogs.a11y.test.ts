@@ -14,7 +14,6 @@ import ReadingView from "./ReadingView.svelte";
 import ReleaseNotes from "./ReleaseNotes.svelte";
 import RemindersDialog from "./RemindersDialog.svelte";
 import RestoreDialog from "./RestoreDialog.svelte";
-import ShortcutsDialog from "./ShortcutsDialog.svelte";
 import StatsDialog from "./StatsDialog.svelte";
 
 vi.mock("../lib/db", () => ({
@@ -88,7 +87,6 @@ describe("dialogs have no structural accessibility violations", () => {
         onOpenDb: async () => null,
         onBackup: noop,
         onRestore: noop,
-        onShortcuts: noop,
         onClose: noop,
       },
       context,
@@ -123,11 +121,6 @@ describe("dialogs have no structural accessibility violations", () => {
       },
       context,
     });
-    expect(await a11yViolations(container)).toEqual([]);
-  });
-
-  it("ShortcutsDialog", async () => {
-    const { container } = render(ShortcutsDialog, { props: { onClose: noop }, context });
     expect(await a11yViolations(container)).toEqual([]);
   });
 

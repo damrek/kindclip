@@ -22,6 +22,10 @@ listed. History before v1.0.0 is left to the release list.
 
 ### Changed
 
+- **Preferences**: the settings window is now a sidebar with General,
+  Appearance and Data panes and one row per setting, switches and segmented
+  choices on the right. The keyboard shortcut list moved inside it, so `?`
+  opens Preferences instead of a dialog of its own.
 - **Closing the window**: with the new close-to-tray preference on — the
   default — closing hides kindclip to the tray instead of quitting. Quitting
   from the tray stops pending reminders, and Preferences explains both toggles.
