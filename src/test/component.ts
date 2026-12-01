@@ -2,17 +2,21 @@
  * context the app provides. */
 import { translate, type I18nContext, type Locale } from "../lib/i18n";
 
-/** jsdom has no ResizeObserver, and the scroll fade observes one. Idempotent. */
+/** jsdom lacks ResizeObserver and Element.scrollTo, and the shell needs both.
+ * Idempotent. */
 export function installDomStubs(): void {
-  if ("ResizeObserver" in globalThis) {
-    return;
+  if (!("ResizeObserver" in globalThis)) {
+    class ResizeObserverStub {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
   }
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
+  const proto = Element.prototype as Element & { scrollTo?: () => void };
+  if (typeof proto.scrollTo !== "function") {
+    proto.scrollTo = () => {};
   }
-  globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 }
 
 /** The i18n context App provides; `en` keeps queries stable in tests. */

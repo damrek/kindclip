@@ -5,17 +5,23 @@ import { SETTINGS_KEYS } from "../db";
 function fakeDeps(stored: Record<string, string> = {}) {
   const settings = new Map(Object.entries(stored));
   const applied: Array<{ kind: string; value: string }> = [];
+  const autostart = { enabled: false, writes: [] as boolean[] };
   const deps: PreferencesDeps = {
     getSetting: async (key) => settings.get(key) ?? null,
     setSetting: async (key, value) => {
       settings.set(key, value);
+    },
+    getAutostart: async () => autostart.enabled,
+    setAutostart: async (enabled) => {
+      autostart.enabled = enabled;
+      autostart.writes.push(enabled);
     },
     applyTheme: (mode, palette) => applied.push({ kind: "theme", value: `${mode}:${palette}` }),
     applyFontScale: (scale) => applied.push({ kind: "font", value: scale }),
     applyDensity: (level) => applied.push({ kind: "density", value: level }),
     log: () => {},
   };
-  return { deps, settings, applied };
+  return { deps, settings, applied, autostart };
 }
 
 describe("Preferences.hydrate", () => {
@@ -72,6 +78,48 @@ describe("Preferences.hydrate", () => {
     expect(settings.get(SETTINGS_KEYS.autoBackup)).toBe("1");
   });
 
+  it("records the notification fallback in the active language", async () => {
+    const { deps, settings } = fakeDeps({ [SETTINGS_KEYS.locale]: "en" });
+    const prefs = new Preferences(deps);
+    await prefs.hydrate();
+
+    expect(settings.get(SETTINGS_KEYS.reminderFallback)).toBe("Reminder");
+  });
+
+  it("reads the current autostart state", async () => {
+    const { deps, autostart } = fakeDeps();
+    autostart.enabled = true;
+    const prefs = new Preferences(deps);
+    await prefs.hydrate();
+
+    expect(prefs.autostart).toBe(true);
+  });
+
+  it("toggles autostart and rolls back when the system refuses", async () => {
+    const { deps, autostart } = fakeDeps();
+    const prefs = new Preferences(deps);
+
+    prefs.setAutostart(true);
+    expect(prefs.autostart).toBe(true);
+    expect(autostart.writes).toEqual([true]);
+
+    deps.setAutostart = async () => {
+      throw new Error("denied");
+    };
+    prefs.setAutostart(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(prefs.autostart).toBe(true);
+  });
+
+  it("closes to tray by default and remembers the choice", () => {
+    const { deps } = fakeDeps();
+    const prefs = new Preferences(deps);
+
+    expect(prefs.closeToTray).toBe(true);
+    prefs.setCloseToTray(false);
+    expect(prefs.closeToTray).toBe(false);
+  });
+
   it("translates with the hydrated locale", async () => {
     const { deps } = fakeDeps({ [SETTINGS_KEYS.locale]: "en" });
     const prefs = new Preferences(deps);
@@ -86,6 +134,10 @@ describe("Preferences.hydrate", () => {
         throw new Error("db down");
       },
       setSetting: async () => {},
+      getAutostart: async () => {
+        throw new Error("autostart down");
+      },
+      setAutostart: async () => {},
       applyTheme: () => {},
       applyFontScale: () => {},
       applyDensity: () => {},
@@ -103,8 +155,16 @@ describe("Preferences mutators as plain callbacks", () => {
     const prefs = new Preferences(deps);
     // `onTheme={prefs.setTheme}` hands Svelte a receiver-less function;
     // destructuring reproduces exactly that call shape.
-    const { setLocale, setTheme, setDarkPalette, setFontScale, setDensity, setAutoBackup } =
-      prefs;
+    const {
+      setLocale,
+      setTheme,
+      setDarkPalette,
+      setFontScale,
+      setDensity,
+      setAutoBackup,
+      setCloseToTray,
+      setAutostart,
+    } = prefs;
 
     expect(() => setLocale("en")).not.toThrow();
     expect(() => setTheme("dark")).not.toThrow();
@@ -112,6 +172,8 @@ describe("Preferences mutators as plain callbacks", () => {
     expect(() => setFontScale("large")).not.toThrow();
     expect(() => setDensity("spacious")).not.toThrow();
     expect(() => setAutoBackup(false)).not.toThrow();
+    expect(() => setCloseToTray(false)).not.toThrow();
+    expect(() => setAutostart(true)).not.toThrow();
 
     expect(prefs.themeMode).toBe("dark");
     expect(prefs.darkPalette).toBe("nord");

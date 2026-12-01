@@ -45,7 +45,7 @@
     "src/components/ShortcutsDialog.svelte": 3,
     "src/components/StatsDialog.svelte": 5,
     "src/lib/app/actions.svelte.ts": 14,
-    "src/lib/app/boot.svelte.ts": 27,
+    "src/lib/app/boot.svelte.ts": 22,
     "src/lib/app/catalog.svelte.ts": 8,
     "src/lib/app/export.svelte.ts": 15,
     "src/lib/app/filters.svelte.ts": 11,
@@ -59,8 +59,7 @@
     "src/lib/app/preferences.svelte.ts": 11,
     "src/lib/app/preferences.test.ts": 2,
     "src/lib/app/reading.svelte.ts": 13,
-    "src/lib/app/reminders.svelte.ts": 17,
-    "src/lib/app/reminders.test.ts": 3,
+    "src/lib/app/reminders.svelte.ts": 9,
     "src/lib/app/rowActions.svelte.ts": 8,
     "src/lib/app/snapshot.svelte.ts": 21,
     "src/lib/app/snapshot.test.ts": 1,
@@ -104,7 +103,7 @@
     "src/lib/pagination.ts": 2,
     "src/lib/reading.test.ts": 1,
     "src/lib/reading.ts": 12,
-    "src/lib/reminders.ts": 7,
+    "src/lib/reminders.ts": 6,
     "src/lib/scroll.ts": 2,
     "src/lib/scrollFade.svelte.ts": 6,
     "src/lib/scrollFade.test.ts": 2,
@@ -119,6 +118,6 @@
     "src/lib/types.ts": 11,
     "src/main.ts": 2,
     "src/test/component.ts": 3,
-    "vite.config.ts": 15
+    "vite.config.ts": 13
   }
 }

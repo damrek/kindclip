@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getDb, importParsedClippings, type DbPort } from "./db";
+import type { Translate } from "./format";
 import type { ClippingDto, ImportReport } from "./types";
 
 /** Seams of the import flow, injectable for tests. */
@@ -56,13 +57,13 @@ export function pickDroppedFile(paths: readonly string[]): string | null {
   return paths.find((path) => path.toLowerCase().endsWith(".txt")) ?? null;
 }
 
-export function tauriImportDeps(): ImportDeps {
+export function tauriImportDeps(t: Translate): ImportDeps {
   return {
     pickFile: async () => {
       const selected = await open({
         multiple: false,
-        title: "Importar My Clippings.txt",
-        filters: [{ name: "Texto", extensions: ["txt"] }],
+        title: t("import.dialogTitle"),
+        filters: [{ name: t("import.dialogFilter"), extensions: ["txt"] }],
       });
       return typeof selected === "string" ? selected : null;
     },

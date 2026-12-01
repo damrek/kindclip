@@ -116,6 +116,9 @@ jobs:
 
       - run: npm run test
 
+      - if: matrix.platform == 'ubuntu-22.04'
+        run: npm run coverage
+
       # The Rust side gets the same treatment as the TS side: formatting and
       # lints are gates, not suggestions. clippy runs over every target so the
       # inline command tests are linted too.

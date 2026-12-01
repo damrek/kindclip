@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { pickDroppedFile, runImportFlow, runImportFromPath, type ImportDeps } from "./importer";
+import { describe, expect, it, vi } from "vitest";
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  pickDroppedFile,
+  runImportFlow,
+  runImportFromPath,
+  tauriImportDeps,
+  type ImportDeps,
+} from "./importer";
+import { translate, type I18nKey } from "./i18n";
 import type { ClippingDto } from "./types";
 import type { DbPort } from "./db";
+
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
 function dto(hash: string): ClippingDto {
   return {
@@ -157,5 +167,19 @@ describe("pickDroppedFile", () => {
 
   it("returns null for an empty drop", () => {
     expect(pickDroppedFile([])).toBeNull();
+  });
+});
+
+describe("tauriImportDeps", () => {
+  it("opens the native picker with the active locale", async () => {
+    const t = (key: I18nKey): string => translate("en", key);
+    vi.mocked(open).mockResolvedValueOnce("/tmp/picked.txt");
+    const deps = tauriImportDeps(t);
+    await expect(deps.pickFile()).resolves.toBe("/tmp/picked.txt");
+    expect(open).toHaveBeenCalledWith({
+      multiple: false,
+      title: "Import My Clippings.txt",
+      filters: [{ name: "Text", extensions: ["txt"] }],
+    });
   });
 });

@@ -20,6 +20,7 @@ import type { ImportedFile, TagCount } from "../lib/db";
 import type { Book } from "../lib/types";
 import { I18N_CONTEXT_KEY } from "../lib/i18n";
 import { installDomStubs, testI18n } from "../test/component";
+import { a11yViolations } from "../test/a11y";
 import LibraryDialog from "./LibraryDialog.svelte";
 
 interface DialogProps {
@@ -73,8 +74,11 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     ...mocks,
     ...overrides,
   };
-  render(LibraryDialog, { props, context: new Map([[I18N_CONTEXT_KEY, testI18n()]]) });
-  return mocks;
+  const result = render(LibraryDialog, {
+    props,
+    context: new Map([[I18N_CONTEXT_KEY, testI18n()]]),
+  });
+  return { ...mocks, container: result.container };
 }
 
 function rowOf(text: string): HTMLElement {
@@ -215,6 +219,13 @@ describe("LibraryDialog book and file wiring", () => {
 
     await waitFor(() => expect(mocks.onRemoveFile).toHaveBeenCalledWith(files[0]));
     await waitFor(() => expect(screen.queryByText(/Remove the import of/)).toBeNull());
+  });
+});
+
+describe("LibraryDialog accessibility", () => {
+  it("has no structural violations", async () => {
+    const { container } = renderDialog();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });
 

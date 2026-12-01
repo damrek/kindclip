@@ -19,7 +19,10 @@
   import { getVersion } from "@tauri-apps/api/app";
   import appIcon from "./assets/icon.png";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { setContext, tick } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
   import {
     readSidebarOpen,
@@ -90,9 +93,51 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
 
   const prefs = createPreferences();
   const t = prefs.t;
-  const reminders = createReminders(() => t("reminder.noContent"));
+  const reminders = createReminders();
   /** Running version, shown beside the settings button; hidden outside Tauri. */
   let appVersion = $state<string | null>(null);
+
+  $effect(() => {
+    void invoke("set_tray_labels", {
+      open: t("tray.open"),
+      quit: t("tray.quit"),
+      tooltip: "kindclip",
+    }).catch((error) => logger.error("tray-labels", error));
+  });
+
+  onMount(() => {
+    const window = getCurrentWindow();
+    let unlisten: Array<() => void> = [];
+    let disposed = false;
+
+    const setup = async (): Promise<void> => {
+      try {
+        const stopReminders = await listen("reminders-delivered", () => {
+          void reminders.refresh();
+        });
+        if (disposed) stopReminders();
+        else unlisten.push(stopReminders);
+
+        if (!(await invoke<boolean>("tray_available"))) return;
+        const stopClose = await window.onCloseRequested(async (event) => {
+          if (!prefs.closeToTray) return;
+          event.preventDefault();
+          await window.hide();
+        });
+        if (disposed) stopClose();
+        else unlisten.push(stopClose);
+      } catch (error) {
+        logger.error("shell-events", error);
+      }
+    };
+
+    void setup();
+    return () => {
+      disposed = true;
+      for (const stop of unlisten) stop();
+      unlisten = [];
+    };
+  });
 
   $effect(() => {
     getVersion()
@@ -1220,12 +1265,16 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     backingUp={snapshot.backup.busy}
     backupStatus={snapshot.backup.status}
     autoBackup={prefs.autoBackupEnabled}
+    closeToTray={prefs.closeToTray}
+    autostart={prefs.autostart}
     onLocale={prefs.setLocale}
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}
     onFont={prefs.setFontScale}
     onDensity={prefs.setDensity}
     onAutoBackup={prefs.setAutoBackup}
+    onCloseToTray={prefs.setCloseToTray}
+    onAutostart={prefs.setAutostart}
     onOpenDb={revealDatabase}
     onBackup={onBackup}
     onRestore={() => handOffFromPreferences(onRestoreRequest)}

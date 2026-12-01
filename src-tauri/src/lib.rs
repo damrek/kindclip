@@ -11,9 +11,11 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 use tauri_plugin_window_state::StateFlags;
 
 mod commands;
+mod reminders;
+mod tray;
 mod window_geometry;
 
-const DB_URL: &str = "sqlite:kindclip.db";
+pub(crate) const DB_URL: &str = "sqlite:kindclip.db";
 const LOG_MAX_BYTES: u128 = 1_000_000;
 const LOG_FILES_KEPT: usize = 3;
 
@@ -115,7 +117,17 @@ pub fn run() {
         // expose the commands and the relaunch that follows an install.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg("--hidden")
+                .app_name("kindclip")
+                .build(),
+        )
         .setup(|app| {
+            let tray = tray::create(app.handle());
+            let has_tray = tray.is_some();
+            app.manage(tray::TrayState(tray));
+
             let default_size = app
                 .config()
                 .app
@@ -126,6 +138,9 @@ pub fn run() {
                 .unwrap_or(LogicalSize::new(1120.0, 760.0));
             if let Some(window) = app.get_webview_window("main") {
                 window_geometry::show_restored_window(app.handle(), &window, default_size)?;
+                if has_tray && std::env::args().any(|arg| arg == "--hidden") {
+                    window.hide()?;
+                }
             }
 
             let db_path = app.path().app_config_dir()?.join("kindclip.db");
@@ -136,6 +151,7 @@ pub fn run() {
                 std::env::consts::ARCH,
                 db_path.display()
             );
+            reminders::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -154,7 +170,11 @@ pub fn run() {
             commands::prepare_auto_backup,
             commands::list_auto_backups,
             commands::commit_auto_backup,
-            commands::prune_auto_backups
+            commands::prune_auto_backups,
+            commands::set_tray_labels,
+            commands::tray_available,
+            commands::autostart_enabled,
+            commands::set_autostart
         ])
         .run(tauri::generate_context!())
         .expect("error while running kindclip");

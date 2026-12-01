@@ -47,10 +47,12 @@ in `src/`, Rust shell and file I/O in `src-tauri/`, and a pure parser crate in
 
 ## Architecture
 
-- `src/lib/db/` is the only place with SQL: it calls `tauri-plugin-sql` through
-  the `DbPort` seam, and everything imports from the `src/lib/db` barrel, never a
-  submodule. Rust owns parsing, import/export and backup file operations, not the
-  application data.
+- `src/lib/db/` is the only frontend place with SQL: it calls `tauri-plugin-sql`
+  through the `DbPort` seam, and everything imports from the `src/lib/db` barrel,
+  never a submodule. The Rust reminder scheduler is the one exception: it reads
+  and marks `reminders` rows on the same pool so delivery survives a hidden
+  window. Rust owns parsing, import/export and backup file operations, not the
+  rest of the application data.
 - `src/lib/app/*.svelte.ts` holds rune-based state and orchestration;
   `src/lib/*.ts` holds pure logic. Tauri calls are injected (`tauriImportDeps()`,
   `DbLocationDeps`, `DbPort`) so most tests run in the node environment.
