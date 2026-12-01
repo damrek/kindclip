@@ -228,6 +228,19 @@ mod tests {
         assert_eq!(pending, 1);
     }
 
+    #[tokio::test]
+    async fn a_closed_pool_never_notifies() {
+        let pool = test_pool().await;
+        pool.close().await;
+        let mut sent = 0;
+        let result = deliver(&pool, "2026-01-01T10:00:00.000Z", "Reminder", |_, _| {
+            sent += 1
+        })
+        .await;
+        assert!(result.is_err());
+        assert_eq!(sent, 0);
+    }
+
     #[test]
     fn excerpt_collapses_whitespace_and_truncates() {
         assert_eq!(

@@ -124,7 +124,9 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
-            app.manage(tray::TrayState(tray::create(app.handle())));
+            let tray = tray::create(app.handle());
+            let has_tray = tray.is_some();
+            app.manage(tray::TrayState(tray));
 
             let default_size = app
                 .config()
@@ -136,7 +138,7 @@ pub fn run() {
                 .unwrap_or(LogicalSize::new(1120.0, 760.0));
             if let Some(window) = app.get_webview_window("main") {
                 window_geometry::show_restored_window(app.handle(), &window, default_size)?;
-                if std::env::args().any(|arg| arg == "--hidden") {
+                if has_tray && std::env::args().any(|arg| arg == "--hidden") {
                     window.hide()?;
                 }
             }

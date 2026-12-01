@@ -1,18 +1,3 @@
-export const REMINDER_EXCERPT_LENGTH = 120;
-
-/** One-line excerpt: whitespace collapsed, code points never split. */
-export function reminderExcerpt(content: string | null, fallback: string): string {
-  const text = (content ?? "").replace(/\s+/g, " ").trim();
-  if (text === "") {
-    return fallback;
-  }
-  const points = Array.from(text);
-  if (points.length <= REMINDER_EXCERPT_LENGTH) {
-    return text;
-  }
-  return `${points.slice(0, REMINDER_EXCERPT_LENGTH).join("").trimEnd()}…`;
-}
-
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 export interface ReminderItem {

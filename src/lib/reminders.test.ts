@@ -3,28 +3,10 @@ import {
   combineLocal,
   formatReminderAt,
   inOneWeek,
-  REMINDER_EXCERPT_LENGTH,
-  reminderExcerpt,
   toDateInput,
   tomorrowMorning,
   tonight,
 } from "./reminders";
-
-describe("reminderExcerpt", () => {
-  it("collapses whitespace and falls back when there is no text", () => {
-    expect(reminderExcerpt("  one\n\ntwo\t three  ", "fallback")).toBe("one two three");
-    expect(reminderExcerpt(null, "fallback")).toBe("fallback");
-    expect(reminderExcerpt("   ", "fallback")).toBe("fallback");
-  });
-
-  it("caps at the excerpt length without splitting a code point", () => {
-    const text = "🙂".repeat(REMINDER_EXCERPT_LENGTH + 5);
-    const excerpt = reminderExcerpt(text, "fallback");
-    expect(Array.from(excerpt)).toHaveLength(REMINDER_EXCERPT_LENGTH + 1);
-    expect(excerpt.endsWith("…")).toBe(true);
-    expect(excerpt.includes("\uFFFD")).toBe(false);
-  });
-});
 
 describe("date and time controls", () => {
   it("formats the local date for the input", () => {

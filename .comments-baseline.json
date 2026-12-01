@@ -103,7 +103,7 @@
     "src/lib/pagination.ts": 2,
     "src/lib/reading.test.ts": 1,
     "src/lib/reading.ts": 12,
-    "src/lib/reminders.ts": 7,
+    "src/lib/reminders.ts": 6,
     "src/lib/scroll.ts": 2,
     "src/lib/scrollFade.svelte.ts": 6,
     "src/lib/scrollFade.test.ts": 2,
