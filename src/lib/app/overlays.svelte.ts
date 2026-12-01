@@ -8,7 +8,6 @@ import { tick } from "svelte";
 export type EscapeLayer =
   | "reading"
   | "palette"
-  | "shortcuts"
   | "updates"
   | "reset"
   | "export"
@@ -27,7 +26,6 @@ export type EscapeLayer =
 export interface EscapeState {
   reading: boolean;
   palette: boolean;
-  shortcuts: boolean;
   updates: boolean;
   reset: boolean;
   exportOpen: boolean;
@@ -46,7 +44,6 @@ export interface EscapeState {
 export function escapeLayer(state: EscapeState): EscapeLayer {
   if (state.reading) return "reading";
   if (state.palette) return "palette";
-  if (state.shortcuts) return "shortcuts";
   if (state.updates) return "updates";
   if (state.reset) return "reset";
   if (state.exportOpen) return "export";
@@ -91,9 +88,6 @@ function browserDom(): OverlayDom {
  * original opener, so focus never lands on a panel that unmounted. */
 export class Overlays {
   palette = $state(false);
-  shortcuts = $state(false);
-  /** Dialog the shortcuts list came from, so closing it returns there. */
-  shortcutsReturn = $state<"preferences" | null>(null);
   /** Popover that filters the list; it never makes the shell inert. */
   filters = $state(false);
   preferences = $state(false);
@@ -123,31 +117,6 @@ export class Overlays {
       const target = opener !== null && opener.isConnected ? opener : fallback;
       this.dom.focus(target);
     });
-  }
-
-  openShortcuts(returnTo: "preferences" | null = null): void {
-    if (this.shortcuts) return;
-    this.rememberOpener();
-    this.shortcutsReturn = returnTo;
-    this.shortcuts = true;
-  }
-
-  /** The list replaced Preferences, so closing it must land back there. */
-  get shortcutsFromPreferences(): boolean {
-    return this.shortcutsReturn === "preferences";
-  }
-
-  closeShortcuts(fallback: HTMLElement | null): void {
-    if (!this.shortcuts) return;
-    const returnTo = this.shortcutsReturn;
-    this.shortcuts = false;
-    this.shortcutsReturn = null;
-    if (returnTo === "preferences") {
-      // Keep the opener: the shell gets it back when Preferences closes.
-      this.preferences = true;
-      return;
-    }
-    this.restoreOpener(fallback);
   }
 
   openPalette(blocked: boolean): void {

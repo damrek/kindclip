@@ -3,12 +3,15 @@
   import { invoke } from "@tauri-apps/api/core";
   import Icon from "./Icon.svelte";
   import Modal from "./Modal.svelte";
+  import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
+  import ShortcutList from "./ShortcutList.svelte";
   import { describeError, logger } from "../lib/log";
   import {
     I18N_CONTEXT_KEY,
     LOCALES,
     LOCALE_NAMES,
     type I18nContext,
+    type I18nKey,
     type Locale,
   } from "../lib/i18n";
   import {
@@ -20,6 +23,21 @@
   } from "../lib/theme";
   import { FONT_SCALES, type FontScale } from "../lib/font";
   import { DENSITIES, type Density } from "../lib/density";
+  import { ScrollFade } from "../lib/scrollFade.svelte";
+
+  type PanelId = "general" | "appearance" | "data";
+  type RowIcon =
+    | "settings"
+    | "sliders"
+    | "database"
+    | "globe"
+    | "sun"
+    | "type"
+    | "list"
+    | "backup"
+    | "restore"
+    | "fileText"
+    | "chevron";
 
   interface Props {
     locale: Locale;
@@ -36,11 +54,9 @@
     onFont: (scale: FontScale) => void;
     onDensity: (level: Density) => void;
     onAutoBackup: (enabled: boolean) => void;
-    /** Resolves to the failure message, or null when the reveal worked. */
     onOpenDb: () => Promise<string | null>;
     onBackup: () => void;
     onRestore: () => void;
-    onShortcuts: () => void;
     onClose: () => void;
   }
 
@@ -62,16 +78,72 @@
     onOpenDb,
     onBackup,
     onRestore,
-    onShortcuts,
     onClose,
   }: Props = $props();
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
 
+  const PANELS: { id: PanelId; icon: RowIcon; label: I18nKey }[] = [
+    { id: "general", icon: "settings", label: "prefs.general" },
+    { id: "appearance", icon: "sliders", label: "prefs.appearance" },
+    { id: "data", icon: "database", label: "prefs.data" },
+  ];
+  const CARD =
+    "mt-1.5 divide-y divide-line-subtle overflow-hidden rounded-xl border border-line bg-surface-raised";
+
+  let panel = $state<PanelId>("general");
   let logsError = $state<string | null>(null);
   let dbError = $state<string | null>(null);
   let revealing = $state(false);
+  let tablist = $state<HTMLElement | null>(null);
+  let content = $state<HTMLElement | null>(null);
+  let shortcutsSection = $state<HTMLElement | null>(null);
 
-  /** Reveal the database without closing: a failure is reported in place. */
+  const active = $derived(PANELS.find((item) => item.id === panel) ?? PANELS[0]);
+  const fade = new ScrollFade();
+
+  const themeOptions = $derived(
+    THEME_MODES.map((mode) => ({ value: mode, label: i18n.t(`theme.${mode}`) })),
+  );
+  const fontOptions = $derived(
+    FONT_SCALES.map((scale) => ({ value: scale, label: i18n.t(`font.${scale}`) })),
+  );
+  const densityOptions = $derived(
+    DENSITIES.map((level) => ({ value: level, label: i18n.t(`density.${level}`) })),
+  );
+  const localeOptions = $derived(
+    LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] })),
+  );
+
+  function selectPanel(id: PanelId): void {
+    panel = id;
+    if (content !== null) {
+      content.scrollTop = 0;
+    }
+  }
+
+  function goShortcuts(): void {
+    selectPanel("general");
+    shortcutsSection?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }
+
+  function onTabKeydown(event: KeyboardEvent, index: number): void {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const target =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? PANELS.length - 1
+          : step === 0
+            ? null
+            : (index + step + PANELS.length) % PANELS.length;
+    if (target === null) {
+      return;
+    }
+    event.preventDefault();
+    selectPanel(PANELS[target].id);
+    tablist?.querySelectorAll<HTMLElement>('[role="tab"]')[target]?.focus();
+  }
+
   async function revealDatabase(): Promise<void> {
     if (revealing) return;
     dbError = null;
@@ -83,7 +155,6 @@
     }
   }
 
-  /** Diagnostics: the dialog stays open so a failure can be reported in place. */
   async function openLogs(): Promise<void> {
     logsError = null;
     try {
@@ -96,262 +167,326 @@
   }
 </script>
 
-<Modal
-    label={i18n.t("prefs.title")}
-    onClose={onClose}
-    panel="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface-raised p-4"
-  >
-    <div class="flex items-center justify-between gap-4">
-      <h2 class="text-sm font-medium text-fg">
-        {i18n.t("prefs.title")}
-      </h2>
-      <div class="flex items-center gap-1">
-        <!-- The shortcuts list used to be the whole About section; one header
-             button keeps that dialog-level action without a near-empty section. -->
-        <button
-          type="button"
-          onclick={onShortcuts}
-          aria-label={i18n.t("shortcuts.open")}
-          title={i18n.t("shortcuts.open")}
-          class="flex h-7 items-center gap-1 rounded-lg px-1.5 text-fg-subtle transition hover:bg-surface-hover hover:text-fg"
-        >
-          <Icon name="keyboard" />
-          <kbd class="rounded border border-line px-1 text-[10px] font-medium leading-none">?</kbd>
-        </button>
-        <button
-          type="button"
-          onclick={onClose}
-          aria-label={i18n.t("prefs.close")}
-          title={i18n.t("prefs.close")}
-          class="flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-fg-subtle transition hover:bg-surface-hover hover:text-fg"
-        >
-          ×
-        </button>
+  {#snippet sectionLabel(id: string, key: I18nKey)}
+    <h4 id={id} class="text-[11px] font-medium text-fg-muted">{i18n.t(key)}</h4>
+  {/snippet}
+
+  {#snippet switchRow(
+    icon: RowIcon,
+    title: string,
+    checked: boolean,
+    toggle: (next: boolean) => void,
+  )}
+    <div class="flex items-center gap-3 px-3 py-2.5">
+      <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
+      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={title}
+        onclick={() => toggle(!checked)}
+        class="relative h-5 w-9 shrink-0 cursor-pointer rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {checked
+          ? 'border-accent bg-accent'
+          : 'border-line-strong bg-surface-active'}"
+      >
+        <span
+          class="absolute top-0.5 left-0.5 size-3.5 rounded-full transition {checked
+            ? 'translate-x-4 bg-inverse-fg'
+            : 'bg-fg-subtle'}"
+        ></span>
+      </button>
+    </div>
+  {/snippet}
+
+  {#snippet segmentedRow(
+    icon: RowIcon,
+    title: string,
+    options: { value: string; label: string }[],
+    value: string,
+    select: (next: string) => void,
+  )}
+    <div class="flex items-center gap-3 px-3 py-2.5">
+      <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
+      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <div class="flex shrink-0 rounded-lg border border-line p-0.5" role="group" aria-label={title}>
+        {#each options as option (option.value)}
+          <button
+            type="button"
+            onclick={() => select(option.value)}
+            aria-pressed={value === option.value}
+            class="rounded-md px-2 py-0.5 text-[12px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {value ===
+            option.value
+              ? 'bg-inverse text-inverse-fg'
+              : 'text-fg-muted hover:bg-surface-hover'}"
+          >
+            {option.label}
+          </button>
+        {/each}
       </div>
     </div>
+  {/snippet}
 
-    <!-- The negative margin cancels the horizontal padding, so sections stay
-         aligned with the title while a focus ring drawn outside a control has
-         room to breathe instead of being clipped by the scroll container. -->
-    <div class="-mx-1 mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto px-1">
-      <section aria-labelledby="prefs-appearance">
-        <h3
-          id="prefs-appearance"
-          class="text-xs font-medium tracking-wide text-fg-muted uppercase"
-        >
-          {i18n.t("prefs.appearance")}
-        </h3>
+  {#snippet selectRow(
+    icon: RowIcon,
+    title: string,
+    options: { value: string; label: string }[],
+    value: string,
+    select: (next: string) => void,
+  )}
+    <div class="flex items-center gap-3 px-3 py-2.5">
+      <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
+      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <select
+        {value}
+        onchange={(event) => select(event.currentTarget.value)}
+        aria-label={title}
+        class="h-7 w-40 shrink-0 cursor-pointer rounded-md border border-line bg-surface-inset px-2 text-[12px] text-fg outline-none focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {#each options as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
+    </div>
+  {/snippet}
 
-        <!-- Language and density share a row; text size needs the full width
-             because the five steps are the longest labels in this section. -->
-        <div class="mt-2 grid grid-cols-2 gap-3">
-          <label class="block min-w-0">
-            <span class="text-xs text-fg-muted">{i18n.t("lang.label")}</span>
-            <select
-              value={locale}
-              onchange={(event) => onLocale(event.currentTarget.value as Locale)}
-              aria-label={i18n.t("lang.label")}
-              class="mt-0.5 w-full cursor-pointer rounded-lg border border-line bg-surface-raised px-2 py-1 text-sm text-fg outline-none focus:border-line-strong"
-            >
-              {#each LOCALES as code (code)}
-                <option value={code}>{LOCALE_NAMES[code]}</option>
-              {/each}
-            </select>
-          </label>
+  {#snippet actionRow(icon: RowIcon, title: string, action: () => void, disabled: boolean)}
+    <button
+      type="button"
+      onclick={action}
+      {disabled}
+      class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset disabled:opacity-40"
+    >
+      <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
+      <span class="min-w-0 flex-1 truncate text-[13px] text-fg">{title}</span>
+      <Icon name="chevron" class="size-4 shrink-0 text-fg-subtle" />
+    </button>
+  {/snippet}
 
-          <div class="min-w-0">
-            <span class="text-xs text-fg-muted">{i18n.t("prefs.density")}</span>
-            <div
-              class="mt-0.5 flex rounded-lg border border-line p-0.5"
-              role="group"
-              aria-label={i18n.t("prefs.density")}
-            >
-              {#each DENSITIES as level (level)}
-                <button
-                  type="button"
-                  onclick={() => onDensity(level)}
-                  aria-pressed={density === level}
-                  class="flex-1 rounded-md px-1.5 py-1 text-xs font-medium transition {density ===
-                  level
-                    ? 'bg-inverse text-inverse-fg'
-                    : 'text-fg-muted hover:bg-surface-hover'}"
-                >
-                  {i18n.t(`density.${level}`)}
-                </button>
-              {/each}
-            </div>
-          </div>
-        </div>
+<Modal
+  label={i18n.t("prefs.title")}
+  onClose={onClose}
+  panel="flex h-[min(37.5rem,85vh)] w-full max-w-[54rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface"
+>
+  <div
+    class="flex shrink-0 items-center justify-between gap-4 border-b border-line-subtle py-2.5 pr-2.5 pl-4"
+  >
+    <h2 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.title")}</h2>
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        onclick={goShortcuts}
+        aria-label={i18n.t("shortcuts.open")}
+        title={i18n.t("shortcuts.open")}
+        class="flex h-7 items-center gap-1 rounded-lg px-1.5 text-fg-subtle transition hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <Icon name="keyboard" />
+        <kbd class="rounded border border-line px-1 text-[10px] font-medium leading-none">?</kbd>
+      </button>
+      <button
+        type="button"
+        onclick={onClose}
+        aria-label={i18n.t("prefs.close")}
+        title={i18n.t("prefs.close")}
+        class="flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-fg-subtle transition hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        ×
+      </button>
+    </div>
+  </div>
 
-        <div class="mt-3 min-w-0">
-          <span class="text-xs text-fg-muted">{i18n.t("prefs.font")}</span>
-          <div
-            class="mt-0.5 flex rounded-lg border border-line p-0.5"
-            role="group"
-            aria-label={i18n.t("prefs.font")}
-          >
-            {#each FONT_SCALES as scale (scale)}
-              <button
-                type="button"
-                onclick={() => onFont(scale)}
-                aria-pressed={font === scale}
-                class="flex-1 rounded-md px-1.5 py-1 text-xs font-medium transition {font === scale
-                  ? 'bg-inverse text-inverse-fg'
-                  : 'text-fg-muted hover:bg-surface-hover'}"
-              >
-                {i18n.t(`font.${scale}`)}
-              </button>
-            {/each}
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <span class="text-xs text-fg-muted">{i18n.t("prefs.theme")}</span>
-          <div
-            class="mt-0.5 flex rounded-lg border border-line p-0.5"
-            role="group"
-            aria-label={i18n.t("prefs.theme")}
-          >
-            {#each THEME_MODES as choice (choice)}
-              <button
-                type="button"
-                onclick={() => onTheme(choice)}
-                aria-pressed={theme === choice}
-                class="flex-1 rounded-md px-2 py-1 text-xs font-medium transition {theme === choice
-                  ? 'bg-inverse text-inverse-fg'
-                  : 'text-fg-muted hover:bg-surface-hover'}"
-              >
-                {i18n.t(`theme.${choice}`)}
-              </button>
-            {/each}
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs text-fg-muted">{i18n.t("prefs.darkPalette")}</span>
-            <span class="text-[10px] text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
-          </div>
-          <div
-            class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4"
-            role="group"
-            aria-label={i18n.t("prefs.darkPalette")}
-          >
-            {#each DARK_PALETTES as option (option)}
-              <button
-                type="button"
-                onclick={() => onPalette(option)}
-                aria-pressed={palette === option}
-                class="rounded-lg border p-1 text-left transition {palette === option
-                  ? 'border-accent ring-2 ring-accent/40'
-                  : 'border-line hover:border-line-strong'}"
-              >
-                <!-- A nested `data-palette` re-scopes the tokens, so the card
-                     previews the real theme instead of a copy of its colors. -->
-                <div data-palette={option} aria-hidden="true" class="rounded-md bg-surface p-0.5">
-                  <div class="flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
-                    <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
-                    <span class="text-[10px] font-medium leading-none text-fg">Aa</span>
-                    <span class="text-[10px] leading-none text-fg-muted">Aa</span>
-                    <span class="ml-auto flex items-center gap-1">
-                      <span class="h-1 w-1 rounded-full bg-danger"></span>
-                      <span class="h-1 w-1 rounded-full bg-success"></span>
-                    </span>
-                  </div>
-                </div>
-                <span
-                  class="mt-0.5 block truncate text-[11px] {palette === option
-                    ? 'font-medium text-fg'
-                    : 'text-fg-muted'}"
-                >
-                  {DARK_PALETTE_NAMES[option]}
-                </span>
-              </button>
-            {/each}
-          </div>
-        </div>
-      </section>
-
-      <section class="border-t border-line-subtle pt-3" aria-labelledby="prefs-data">
-        <h3 id="prefs-data" class="text-xs font-medium tracking-wide text-fg-muted uppercase">
-          {i18n.t("prefs.data")}
-        </h3>
-        <div class="mt-1 grid grid-cols-2 items-start gap-x-2 gap-y-0.5">
-          <label
-            class="flex items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted"
-            title={i18n.t("prefs.autoBackup")}
-          >
-            <input
-              type="checkbox"
-              checked={autoBackup}
-              onchange={(event) => onAutoBackup(event.currentTarget.checked)}
-              class="mt-0.5 size-3.5 shrink-0"
-            />
-            <span class="min-w-0 flex-1">{i18n.t("prefs.autoBackupShort")}</span>
-          </label>
-          <button
-            type="button"
-            onclick={onBackup}
-            title={i18n.t("prefs.backup")}
-            disabled={backingUp}
-            class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted transition hover:bg-surface-hover disabled:opacity-40"
-          >
-            <Icon name="backup" />
-            <span class="min-w-0 flex-1 truncate">{i18n.t("prefs.backupShort")}</span>
-          </button>
-          <button
-            type="button"
-            onclick={onRestore}
-            title={i18n.t("prefs.restore")}
-            disabled={backingUp}
-            class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted transition hover:bg-surface-hover disabled:opacity-40"
-          >
-            <Icon name="restore" />
-            <span class="min-w-0 flex-1 truncate">{i18n.t("prefs.restoreShort")}</span>
-          </button>
-          <button
-            type="button"
-            onclick={revealDatabase}
-            title={i18n.t("db.open")}
-            disabled={revealing}
-            class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted transition hover:bg-surface-hover disabled:opacity-40"
-          >
-            <Icon name="folder" />
-            <span class="min-w-0 flex-1 truncate">{i18n.t("db.openShort")}</span>
-          </button>
-          {#if dbError}
-            <p class="col-span-2 px-2 pt-1 text-xs text-danger" role="alert">{dbError}</p>
-          {/if}
-          {#if backupStatus}
-            <p class="col-span-2 px-2 pt-1 text-xs text-fg-muted" role="status">
-              {backupStatus}
-            </p>
-          {/if}
-        </div>
-      </section>
-
-      <section class="border-t border-line-subtle pt-3" aria-labelledby="prefs-diagnostics">
-        <h3
-          id="prefs-diagnostics"
-          class="text-xs font-medium tracking-wide text-fg-muted uppercase"
-        >
-          {i18n.t("prefs.diagnostics")}
-        </h3>
+  <div class="flex min-h-0 flex-1">
+    <div
+      bind:this={tablist}
+      role="tablist"
+      aria-orientation="vertical"
+      aria-label={i18n.t("prefs.title")}
+      class="flex w-48 shrink-0 flex-col gap-0.5 border-r border-line-subtle bg-surface-inset p-2"
+    >
+      {#each PANELS as item, index (item.id)}
         <button
           type="button"
-          onclick={openLogs}
-          title={i18n.t("logs.open")}
-          class="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted transition hover:bg-surface-hover"
+          role="tab"
+          id={`prefs-tab-${item.id}`}
+          aria-selected={panel === item.id}
+          aria-controls={`prefs-panel-${item.id}`}
+          tabindex={panel === item.id ? 0 : -1}
+          onclick={() => selectPanel(item.id)}
+          onkeydown={(event) => onTabKeydown(event, index)}
+          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {panel ===
+          item.id
+            ? 'bg-surface-active font-medium text-fg'
+            : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
         >
-          <Icon name="folder" />
-          <span class="min-w-0 flex-1 truncate">{i18n.t("logs.openShort")}</span>
+          <Icon name={item.icon} class="size-4 shrink-0" />
+          <span class="truncate">{i18n.t(item.label)}</span>
         </button>
-        <p class="px-2 pt-1 text-xs text-fg-subtle">
-          {i18n.t("logs.privacy")}
-        </p>
-        {#if logsError}
-          <p class="px-2 pt-1 text-xs text-danger" role="alert">{logsError}</p>
-        {/if}
-      </section>
+      {/each}
     </div>
+
+    <div class="relative min-h-0 flex-1">
+      <div
+        bind:this={content}
+        use:fade.track
+        class="h-full overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
+      >
+        <div
+          role="tabpanel"
+          id={`prefs-panel-${panel}`}
+          aria-labelledby={`prefs-tab-${panel}`}
+          tabindex="0"
+          class="outline-none"
+        >
+          <h3 class="text-[13px] font-semibold text-fg">{i18n.t(active.label)}</h3>
+
+          {#if panel === "general"}
+            <section class="mt-3" aria-labelledby="prefs-section-app">
+              {@render sectionLabel("prefs-section-app", "prefs.section.app")}
+              <div class={CARD}>
+                {@render selectRow(
+                  "globe",
+                  i18n.t("lang.label"),
+                  localeOptions,
+                  locale,
+                  (next: string) => onLocale(next as Locale),
+                )}
+              </div>
+            </section>
+
+            <section bind:this={shortcutsSection} class="mt-5" aria-labelledby="prefs-shortcuts">
+              {@render sectionLabel("prefs-shortcuts", "shortcuts.title")}
+              <div class={CARD}>
+                <ShortcutList />
+                <p class="px-3 py-2 text-[11px] text-fg-subtle">{i18n.t("shortcuts.hint")}</p>
+              </div>
+            </section>
+          {/if}
+
+          {#if panel === "appearance"}
+            <section class="mt-3" aria-labelledby="prefs-section-theme">
+              {@render sectionLabel("prefs-section-theme", "prefs.section.color")}
+              <div class={CARD}>
+                {@render segmentedRow(
+                  "sun",
+                  i18n.t("prefs.theme"),
+                  themeOptions,
+                  theme,
+                  (next: string) => onTheme(next as ThemeMode),
+                )}
+                <div class="px-3 py-3">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <p class="text-[13px] text-fg">{i18n.t("prefs.darkPalette")}</p>
+                    <span class="text-[11px] text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
+                  </div>
+                  <div
+                    class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                    role="group"
+                    aria-label={i18n.t("prefs.darkPalette")}
+                  >
+                    {#each DARK_PALETTES as option (option)}
+                      <button
+                        type="button"
+                        onclick={() => onPalette(option)}
+                        aria-pressed={palette === option}
+                        class="rounded-lg border p-1 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {palette ===
+                        option
+                          ? 'border-accent ring-2 ring-accent/40'
+                          : 'border-line hover:border-line-strong'}"
+                      >
+                        <div
+                          data-palette={option}
+                          aria-hidden="true"
+                          class="rounded-md bg-surface p-0.5"
+                        >
+                          <div class="flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
+                            <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+                            <span class="text-[10px] font-medium leading-none text-fg">Aa</span>
+                            <span class="text-[10px] leading-none text-fg-muted">Aa</span>
+                            <span class="ml-auto flex items-center gap-1">
+                              <span class="h-1 w-1 rounded-full bg-danger"></span>
+                              <span class="h-1 w-1 rounded-full bg-success"></span>
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          class="mt-0.5 block truncate text-[11px] {palette === option
+                            ? 'font-medium text-fg'
+                            : 'text-fg-muted'}"
+                        >
+                          {DARK_PALETTE_NAMES[option]}
+                        </span>
+                      </button>
+                    {/each}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="mt-5" aria-labelledby="prefs-section-text">
+              {@render sectionLabel("prefs-section-text", "prefs.section.text")}
+              <div class={CARD}>
+                {@render selectRow(
+                  "type",
+                  i18n.t("prefs.font"),
+                  fontOptions,
+                  font,
+                  (next: string) => onFont(next as FontScale),
+                )}
+                {@render segmentedRow(
+                  "list",
+                  i18n.t("prefs.density"),
+                  densityOptions,
+                  density,
+                  (next: string) => onDensity(next as Density),
+                )}
+              </div>
+            </section>
+          {/if}
+
+          {#if panel === "data"}
+            <section class="mt-3" aria-labelledby="prefs-section-backups">
+              {@render sectionLabel("prefs-section-backups", "prefs.section.backups")}
+              <div class={CARD}>
+                {@render switchRow(
+                  "backup",
+                  i18n.t("prefs.autoBackup"),
+                  autoBackup,
+                  onAutoBackup,
+                )}
+                {@render actionRow("backup", i18n.t("prefs.backup"), onBackup, backingUp)}
+                {@render actionRow("restore", i18n.t("prefs.restore"), onRestore, backingUp)}
+                {#if backupStatus}
+                  <p class="px-3 py-2 text-[11px] text-fg-muted" role="status">
+                    {backupStatus}
+                  </p>
+                {/if}
+              </div>
+            </section>
+
+            <section class="mt-5" aria-labelledby="prefs-section-storage">
+              {@render sectionLabel("prefs-section-storage", "prefs.section.storage")}
+              <div class={CARD}>
+                {@render actionRow("database", i18n.t("db.open"), revealDatabase, revealing)}
+                {#if dbError}
+                  <p class="px-3 py-2 text-[11px] text-danger" role="alert">{dbError}</p>
+                {/if}
+              </div>
+            </section>
+
+            <section class="mt-5" aria-labelledby="prefs-section-diagnostics">
+              {@render sectionLabel("prefs-section-diagnostics", "prefs.diagnostics")}
+              <div class={CARD}>
+                {@render actionRow("fileText", i18n.t("logs.open"), openLogs, false)}
+                <p class="px-3 py-2 text-[11px] text-fg-subtle">{i18n.t("logs.privacy")}</p>
+                {#if logsError}
+                  <p class="px-3 py-2 text-[11px] text-danger" role="alert">{logsError}</p>
+                {/if}
+              </div>
+            </section>
+          {/if}
+        </div>
+      </div>
+      <ScrollFadeOverlay visible={fade.moreBelow} class="inset-x-0 bottom-0 h-6" />
+    </div>
+  </div>
 </Modal>

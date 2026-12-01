@@ -65,7 +65,6 @@ function escapeSpy(overrides: Partial<EscapeHandlers> = {}) {
       reminderList: false,
     }),
     closePalette: () => calls.push("palette"),
-    closeShortcuts: () => calls.push("shortcuts"),
     closeUpdates: () => calls.push("updates"),
     closeReset: () => calls.push("reset"),
     closeExport: () => calls.push("export"),
@@ -88,7 +87,6 @@ describe("dispatchEscape", () => {
   it("closes exactly one layer", () => {
     for (const layer of [
       "palette",
-      "shortcuts",
       "updates",
       "reset",
       "export",

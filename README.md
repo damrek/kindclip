@@ -77,11 +77,11 @@ screenshots, palettes and downloads.
   `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
 - **Appearance**: seven dark palettes plus light, five text sizes and three list
   densities; every text pairing clears 4.5:1.
-- **Keyboard-first**: `?` lists the shortcuts; `/`, `Ctrl/Cmd+K` and
-  `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every clipping; `j`/`k`
-  select, `Enter`/`o` read, `*` favorite, `c` copy, `q` quote, `s`/`f` toggle
-  sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens preferences. Esc closes
-  one layer at a time.
+- **Keyboard-first**: `?` opens the shortcut list inside Preferences; `/`,
+  `Ctrl/Cmd+K` and `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every
+  clipping; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c` copy, `q`
+  quote, `s`/`f` toggle sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens
+  preferences. Esc closes one layer at a time.
 - **5 languages** (Spanish default), the bundled Inter font, custom icons, a
   macOS-style shell over the native frame and remembered window state.
 - **Local only**: rotating diagnostic logs record paths, counts, sizes and
