@@ -78,6 +78,12 @@ describe("release and CI workflow invariants", () => {
     expect(ciWorkflow).not.toMatch(/^\s+paths:/m);
   });
 
+  it("enforces the coverage thresholds on the ubuntu leg only", () => {
+    expect(ciWorkflow).toMatch(
+      /if: matrix\.platform == 'ubuntu-22\.04'\n\s+run: npm run coverage/,
+    );
+  });
+
   it("keeps the release gate steps, tests after the frontend build", () => {
     expect(releaseWorkflow).toContain("Sync version from resolved release");
     expect(releaseWorkflow).toContain("libwebkit2gtk-4.1-dev");

@@ -30,12 +30,16 @@
     backingUp: boolean;
     backupStatus: string | null;
     autoBackup: boolean;
+    closeToTray: boolean;
+    autostart: boolean;
     onLocale: (locale: Locale) => void;
     onTheme: (choice: ThemeMode) => void;
     onPalette: (palette: DarkPalette) => void;
     onFont: (scale: FontScale) => void;
     onDensity: (level: Density) => void;
     onAutoBackup: (enabled: boolean) => void;
+    onCloseToTray: (enabled: boolean) => void;
+    onAutostart: (enabled: boolean) => void;
     /** Resolves to the failure message, or null when the reveal worked. */
     onOpenDb: () => Promise<string | null>;
     onBackup: () => void;
@@ -53,12 +57,16 @@
     backingUp,
     backupStatus,
     autoBackup,
+    closeToTray,
+    autostart,
     onLocale,
     onTheme,
     onPalette,
     onFont,
     onDensity,
     onAutoBackup,
+    onCloseToTray,
+    onAutostart,
     onOpenDb,
     onBackup,
     onRestore,
@@ -328,6 +336,44 @@
             </p>
           {/if}
         </div>
+      </section>
+
+      <section class="border-t border-line-subtle pt-3" aria-labelledby="prefs-behavior">
+        <h3
+          id="prefs-behavior"
+          class="text-xs font-medium tracking-wide text-fg-muted uppercase"
+        >
+          {i18n.t("prefs.behavior")}
+        </h3>
+        <div class="mt-1 grid grid-cols-1 gap-y-0.5">
+          <label
+            class="flex items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted"
+            title={i18n.t("prefs.remindersHint")}
+          >
+            <input
+              type="checkbox"
+              checked={closeToTray}
+              onchange={(event) => onCloseToTray(event.currentTarget.checked)}
+              class="mt-0.5 size-3.5 shrink-0"
+            />
+            <span class="min-w-0 flex-1">{i18n.t("prefs.closeToTray")}</span>
+          </label>
+          <label
+            class="flex items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-fg-muted"
+            title={i18n.t("prefs.remindersHint")}
+          >
+            <input
+              type="checkbox"
+              checked={autostart}
+              onchange={(event) => onAutostart(event.currentTarget.checked)}
+              class="mt-0.5 size-3.5 shrink-0"
+            />
+            <span class="min-w-0 flex-1">{i18n.t("prefs.autostart")}</span>
+          </label>
+        </div>
+        <p class="px-2 pt-1 text-xs text-fg-subtle">
+          {i18n.t("prefs.remindersHint")}
+        </p>
       </section>
 
       <section class="border-t border-line-subtle pt-3" aria-labelledby="prefs-diagnostics">

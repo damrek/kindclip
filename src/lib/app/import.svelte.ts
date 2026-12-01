@@ -34,7 +34,7 @@ export function createImportState(deps: {
   count: CountText;
   refresh: () => Promise<void>;
 }): ImportState {
-  return new ImportState({ ...deps, makeDeps: tauriImportDeps, log: logger });
+  return new ImportState({ ...deps, makeDeps: () => tauriImportDeps(deps.t), log: logger });
 }
 
 export class ImportState {

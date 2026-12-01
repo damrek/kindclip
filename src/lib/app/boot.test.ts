@@ -45,8 +45,7 @@ function make(overrides: Partial<ShellBootDeps> = {}, port?: DbPort) {
     snapshot: { autoBackup: async () => {} } as unknown as SnapshotState,
     reminders: {
       hydrate: async () => {},
-      deliverDue: async () => {},
-      nextDelayMs: () => 30_000,
+      refresh: async () => {},
     },
     getPort: async () => port ?? fakePort([], []),
     setTags: (next) => tags.push(...next),
