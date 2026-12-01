@@ -106,7 +106,6 @@
   let revealing = $state(false);
   let tablist = $state<HTMLElement | null>(null);
   let content = $state<HTMLElement | null>(null);
-  let shortcutsSection = $state<HTMLElement | null>(null);
 
   const active = $derived(PANELS.find((item) => item.id === panel) ?? PANELS[0]);
   const fade = new ScrollFade();
@@ -129,11 +128,6 @@
     if (content !== null) {
       content.scrollTop = 0;
     }
-  }
-
-  function goShortcuts(): void {
-    selectPanel("general");
-    shortcutsSection?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }
 
   function onTabKeydown(event: KeyboardEvent, index: number): void {
@@ -285,16 +279,6 @@
     <div class="flex items-center gap-1">
       <button
         type="button"
-        onclick={goShortcuts}
-        aria-label={i18n.t("shortcuts.open")}
-        title={i18n.t("shortcuts.open")}
-        class="flex h-7 items-center gap-1 rounded-lg px-1.5 text-fg-subtle transition hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <Icon name="keyboard" />
-        <kbd class="rounded border border-line px-1 text-[10px] font-medium leading-none">?</kbd>
-      </button>
-      <button
-        type="button"
         onclick={onClose}
         aria-label={i18n.t("prefs.close")}
         title={i18n.t("prefs.close")}
@@ -377,7 +361,7 @@
               </div>
             </section>
 
-            <section bind:this={shortcutsSection} class="mt-5" aria-labelledby="prefs-shortcuts">
+            <section class="mt-5" aria-labelledby="prefs-shortcuts">
               {@render sectionLabel("prefs-shortcuts", "shortcuts.title")}
               <div class={CARD}>
                 <ShortcutList />
