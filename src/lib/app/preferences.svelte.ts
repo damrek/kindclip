@@ -4,6 +4,7 @@
  * script reads, and the DB hydration rules; the DOM application arrives as a
  * dependency so `hydrate` can be tested without a document. */
 import { getDb, getSetting, SETTINGS_KEYS, setSetting } from "../db";
+import { invoke } from "@tauri-apps/api/core";
 import { applyFontScale, loadFontScale, saveFontScale, type FontScale } from "../font";
 import {
   applyDensity,
@@ -15,6 +16,7 @@ import {
 } from "../density";
 import { logger } from "../log";
 import { readStored, writeStored } from "../storage";
+import { loadCloseToTray, saveCloseToTray } from "../windowMode";
 import {
   isLocale,
   loadLocale,
@@ -44,6 +46,8 @@ const FONT_SCALES: FontScale[] = ["small", "medium", "large"];
 export interface PreferencesDeps {
   getSetting: (key: string) => Promise<string | null>;
   setSetting: (key: string, value: string) => Promise<void>;
+  getAutostart: () => Promise<boolean>;
+  setAutostart: (enabled: boolean) => Promise<void>;
   /** Apply to the document element (or a stub in tests). */
   applyTheme: (mode: ThemeMode, palette: DarkPalette) => void;
   applyFontScale: (scale: FontScale) => void;
@@ -55,6 +59,8 @@ export function createPreferences(): Preferences {
   return new Preferences({
     getSetting: async (key) => getSetting(await getDb(), key),
     setSetting: async (key, value) => setSetting(await getDb(), key, value),
+    getAutostart: () => invoke<boolean>("autostart_enabled"),
+    setAutostart: (enabled) => invoke("set_autostart", { enabled }),
     applyTheme: (mode, palette) =>
       applyTheme(document.documentElement, resolveTheme(mode, systemPrefersDark(), palette)),
     applyFontScale: (scale) => applyFontScale(document.documentElement, scale),
@@ -71,6 +77,8 @@ export class Preferences {
   density = $state<Density>(loadDensity(readStored(DENSITY_STORAGE_KEY)));
   /** Daily snapshot preference; on unless the user turned it off. */
   autoBackupEnabled = $state(true);
+  closeToTray = $state(loadCloseToTray());
+  autostart = $state(false);
 
   constructor(private readonly deps: PreferencesDeps) {}
 
@@ -84,6 +92,10 @@ export class Preferences {
     this.locale = next;
     writeStored(LOCALE_KEY, next);
     void this.persistSetting(SETTINGS_KEYS.locale, next);
+    void this.persistSetting(
+      SETTINGS_KEYS.reminderFallback,
+      translate(next, "reminder.noContent"),
+    );
   };
 
   setTheme = (next: ThemeMode): void => {
@@ -119,6 +131,20 @@ export class Preferences {
     void this.persistSetting(SETTINGS_KEYS.autoBackup, next ? "1" : "0");
   };
 
+  setCloseToTray = (next: boolean): void => {
+    this.closeToTray = next;
+    saveCloseToTray(next);
+  };
+
+  setAutostart = (next: boolean): void => {
+    const previous = this.autostart;
+    this.autostart = next;
+    void this.deps.setAutostart(next).catch((error) => {
+      this.autostart = previous;
+      this.deps.log("autostart-save", error);
+    });
+  };
+
   /** Reads the current state, so an `$effect` that calls it tracks both. */
   applyCurrentTheme(): void {
     this.deps.applyTheme(this.themeMode, this.darkPalette);
@@ -136,7 +162,7 @@ export class Preferences {
    * Unknown or invalid stored values are replaced with the default in the DB. */
   async hydrate(): Promise<void> {
     try {
-      const [dbLocale, dbTheme, dbPalette, dbFontScale, dbDensity, dbAutoBackup] =
+      const [dbLocale, dbTheme, dbPalette, dbFontScale, dbDensity, dbAutoBackup, dbAutostart] =
         await Promise.all([
           this.deps.getSetting(SETTINGS_KEYS.locale),
           this.deps.getSetting(SETTINGS_KEYS.theme),
@@ -144,6 +170,7 @@ export class Preferences {
           this.deps.getSetting(SETTINGS_KEYS.fontScale),
           this.deps.getSetting(SETTINGS_KEYS.density),
           this.deps.getSetting(SETTINGS_KEYS.autoBackup),
+          this.deps.getAutostart().catch(() => false),
         ]);
 
       if (dbLocale !== null && isLocale(dbLocale)) {
@@ -151,6 +178,10 @@ export class Preferences {
       } else {
         await this.deps.setSetting(SETTINGS_KEYS.locale, this.locale);
       }
+      await this.deps.setSetting(
+        SETTINGS_KEYS.reminderFallback,
+        translate(this.locale, "reminder.noContent"),
+      );
 
       if (isDarkPalette(dbPalette)) {
         this.darkPalette = dbPalette;
@@ -188,6 +219,8 @@ export class Preferences {
           await this.deps.setSetting(SETTINGS_KEYS.autoBackup, "1");
         }
       }
+
+      this.autostart = dbAutostart;
 
       this.applyCurrentTheme();
       this.applyCurrentFont();

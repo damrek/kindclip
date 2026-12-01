@@ -13,13 +13,15 @@
   import RemindersDialog from "./components/RemindersDialog.svelte";
   import ReadingView from "./components/ReadingView.svelte";
   import RestoreDialog from "./components/RestoreDialog.svelte";
-  import ShortcutsDialog from "./components/ShortcutsDialog.svelte";
   import StatsDialog from "./components/StatsDialog.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
   import { getVersion } from "@tauri-apps/api/app";
   import appIcon from "./assets/icon.png";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
-  import { setContext, tick } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
   import {
     readSidebarOpen,
@@ -90,9 +92,51 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
 
   const prefs = createPreferences();
   const t = prefs.t;
-  const reminders = createReminders(() => t("reminder.noContent"));
+  const reminders = createReminders();
   /** Running version, shown beside the settings button; hidden outside Tauri. */
   let appVersion = $state<string | null>(null);
+
+  $effect(() => {
+    void invoke("set_tray_labels", {
+      open: t("tray.open"),
+      quit: t("tray.quit"),
+      tooltip: "kindclip",
+    }).catch((error) => logger.error("tray-labels", error));
+  });
+
+  onMount(() => {
+    const window = getCurrentWindow();
+    let unlisten: Array<() => void> = [];
+    let disposed = false;
+
+    const setup = async (): Promise<void> => {
+      try {
+        const stopReminders = await listen("reminders-delivered", () => {
+          void reminders.refresh();
+        });
+        if (disposed) stopReminders();
+        else unlisten.push(stopReminders);
+
+        if (!(await invoke<boolean>("tray_available"))) return;
+        const stopClose = await window.onCloseRequested(async (event) => {
+          if (!prefs.closeToTray) return;
+          event.preventDefault();
+          await window.hide();
+        });
+        if (disposed) stopClose();
+        else unlisten.push(stopClose);
+      } catch (error) {
+        logger.error("shell-events", error);
+      }
+    };
+
+    void setup();
+    return () => {
+      disposed = true;
+      for (const stop of unlisten) stop();
+      unlisten = [];
+    };
+  });
 
   $effect(() => {
     getVersion()
@@ -217,7 +261,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       stats.open ||
       snapshot.open ||
       overlays.preferences ||
-      overlays.shortcuts ||
       updates.prompt ||
       overlays.reminder ||
       overlays.reminderList,
@@ -331,13 +374,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
   /** Focus returns to the opener, or to the list when it unmounted. */
   const restoreOpener = (): void => overlays.restoreOpener(listRegion);
 
-  const openShortcuts = (): void => overlays.openShortcuts();
-  const closeShortcuts = (): void => overlays.closeShortcuts(listRegion);
-  /** Preferences hands the screen over; closing the list comes back to it. */
-  const openShortcutsFromPreferences = (): void => {
-    closePreferences(false);
-    overlays.openShortcuts("preferences");
-  };
+  const openShortcuts = (): void => openPreferences();
   const openPalette = (): void => overlays.openPalette(modalOpen);
   const closePalette = (): void => overlays.closePalette(listRegion);
 
@@ -474,7 +511,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       reminderList: reminders.busyId !== null,
     }),
     closePalette,
-    closeShortcuts,
     closeUpdates: () => updates.dismiss(),
     closeReset,
     closeExport,
@@ -502,7 +538,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       const layer = escapeLayer({
         reading: reading.session !== null,
         palette: overlays.palette,
-        shortcuts: overlays.shortcuts,
         updates: updates.prompt,
         reset: actions.resetTarget !== null,
         exportOpen: exports.open,
@@ -520,13 +555,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       if (layer === "none" || layer === "reading") return;
       event.preventDefault();
       dispatchEscape(layer, escapeHandlers);
-      return;
-    }
-
-    // ? toggles the help it opened.
-    if (overlays.shortcuts && event.key === "?") {
-      event.preventDefault();
-      closeShortcuts();
       return;
     }
 
@@ -1220,23 +1248,19 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     backingUp={snapshot.backup.busy}
     backupStatus={snapshot.backup.status}
     autoBackup={prefs.autoBackupEnabled}
+    closeToTray={prefs.closeToTray}
+    autostart={prefs.autostart}
     onLocale={prefs.setLocale}
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}
     onFont={prefs.setFontScale}
     onDensity={prefs.setDensity}
     onAutoBackup={prefs.setAutoBackup}
+    onCloseToTray={prefs.setCloseToTray}
+    onAutostart={prefs.setAutostart}
     onOpenDb={revealDatabase}
     onBackup={onBackup}
     onRestore={() => handOffFromPreferences(onRestoreRequest)}
-    onShortcuts={openShortcutsFromPreferences}
     onClose={() => closePreferences()}
-  />
-{/if}
-
-{#if overlays.shortcuts}
-  <ShortcutsDialog
-    onClose={closeShortcuts}
-    fromPreferences={overlays.shortcutsFromPreferences}
   />
 {/if}

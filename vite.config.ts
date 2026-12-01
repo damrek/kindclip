@@ -51,8 +51,18 @@ export default defineConfig(async () => ({
           reporter: ["text", "html"],
           include: ["src/**/*.{ts,svelte}"],
           exclude: ["src/**/*.test.ts", "src/test/**", "src/**/*.d.ts"],
-          // A number picked before the first report would only force a fake
-          // gate, so coverage stays a map of the gaps for now.
+          thresholds: {
+            statements: 60,
+            branches: 55,
+            functions: 55,
+            lines: 60,
+            "src/lib/**": {
+              statements: 85,
+              branches: 80,
+              functions: 75,
+              lines: 85,
+            },
+          },
           reportsDirectory: "coverage",
         },
       },

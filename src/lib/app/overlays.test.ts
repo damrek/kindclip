@@ -4,7 +4,6 @@ import { escapeLayer, Overlays, type EscapeState, type OverlayDom } from "./over
 const closed: EscapeState = {
   reading: false,
   palette: false,
-  shortcuts: false,
   updates: false,
   reset: false,
   exportOpen: false,
@@ -46,7 +45,6 @@ describe("escapeLayer", () => {
     expect(escapeLayer({ ...closed, updates: true, preferences: true })).toBe("updates");
     // A dialog opened on top with the keyboard still closes first.
     expect(escapeLayer({ ...closed, updates: true, palette: true })).toBe("palette");
-    expect(escapeLayer({ ...closed, updates: true, shortcuts: true })).toBe("shortcuts");
   });
 
   it("clears the query, then folds the field, then the selection", () => {
@@ -94,10 +92,10 @@ describe("Overlays", () => {
 
     overlays.openPalette(false);
     overlays.openPalette(false);
-    overlays.openShortcuts();
+    overlays.openPreferences();
 
     expect(overlays.palette).toBe(true);
-    expect(overlays.shortcuts).toBe(true);
+    expect(overlays.preferences).toBe(true);
     expect(fake.renders()).toBe(0);
   });
 
@@ -145,40 +143,12 @@ describe("Overlays", () => {
 
     expect(fake.focused).toEqual([]);
     // The next dialog still returns focus to the original opener.
-    overlays.openShortcuts();
-    overlays.closeShortcuts(null);
+    overlays.openFilters();
+    overlays.closeFilters();
+    overlays.openPalette(false);
+    overlays.closePalette(null);
     await Promise.resolve();
     expect(fake.focused).toEqual([fake.element]);
-  });
-
-  it("returns to the preferences dialog when the list came from there", async () => {
-    const fake = fakeDom();
-    const overlays = new Overlays(fake.dom);
-    fake.setActive(fake.element);
-    overlays.openPreferences();
-    overlays.closePreferences(null, false);
-
-    overlays.openShortcuts("preferences");
-    expect(overlays.shortcutsFromPreferences).toBe(true);
-
-    overlays.closeShortcuts(null);
-    await Promise.resolve();
-
-    expect(overlays.shortcuts).toBe(false);
-    expect(overlays.preferences).toBe(true);
-    // The stack still owns the opener; the shell gets it back at the end.
-    expect(fake.focused).toEqual([]);
-
-    overlays.closePreferences(null);
-    await Promise.resolve();
-    expect(fake.focused).toEqual([fake.element]);
-  });
-
-  it("does not claim a return path when the list opens on its own", () => {
-    const overlays = new Overlays(fakeDom().dom);
-    overlays.openShortcuts();
-
-    expect(overlays.shortcutsFromPreferences).toBe(false);
   });
 
   it("clears a selection and drops its focus ring", () => {

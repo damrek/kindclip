@@ -8,6 +8,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.4.0] - 2026-12-01
+
+### Added
+
+- **Reminders with the window closed**: delivery no longer depends on the
+  window being open. A background task shows the notification while kindclip
+  sits in the system tray, and reminders due before launch arrive right after
+  it starts.
+- **Tray and start at login**: a tray icon opens kindclip or quits it, and a
+  preference starts it hidden at login so reminders survive a reboot. The
+  preference stays off until you turn it on.
+
+### Changed
+
+- **Preferences**: the settings window is now a sidebar with General,
+  Appearance and Data panes and one row per setting, switches and segmented
+  choices on the right. The keyboard shortcut list moved inside it, so `?`
+  opens Preferences instead of a dialog of its own.
+- **Closing the window**: with the new close-to-tray preference on — the
+  default — closing hides kindclip to the tray instead of quitting. Quitting
+  from the tray stops pending reminders, and Preferences explains both toggles.
+
+### Fixed
+
+- **Import dialog language**: the native file picker follows the app language
+  instead of always showing Spanish.
+- **Reduced motion**: animations and transitions stop when the system asks for
+  reduced motion.
+- **Search palette**: screen readers now get the listbox association, which no
+  longer points at an element that is not on screen.
+
 ## [2.3.1] - 2026-11-28
 
 ### Fixed

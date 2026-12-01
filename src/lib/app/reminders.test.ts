@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REMINDER_POLL_MS, Reminders, type ReminderDeps } from "./reminders.svelte";
+import { Reminders, type ReminderDeps } from "./reminders.svelte";
 
 interface StoredRow {
   at: string;
@@ -8,12 +8,10 @@ interface StoredRow {
   notified: string | null;
 }
 
-/** In-memory double with the same semantics as the SQL layer. */
 function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
   const rows = new Map<number, StoredRow>();
-  const notified: Array<{ title: string; body: string }> = [];
   const removed: number[] = [];
-  const calls = { pending: 0, due: 0, permission: 0, writes: 0 };
+  const calls = { pending: 0, permission: 0, writes: 0 };
   const now = new Date("2026-11-17T10:00:00.000Z");
 
   const pendingRows = () =>
@@ -27,25 +25,10 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
         content: row.content,
       }));
 
-  const dueRows = (nowIso: string) =>
-    [...rows.entries()]
-      .filter(([, row]) => row.notified === null && row.at <= nowIso)
-      .sort((a, b) => a[1].at.localeCompare(b[1].at))
-      .map(([id, row]) => ({
-        clipping_id: id,
-        remind_at: row.at,
-        book_title: row.title,
-        content: row.content,
-      }));
-
   const deps: ReminderDeps = {
     listPending: async () => {
       calls.pending += 1;
       return pendingRows();
-    },
-    listDue: async (nowIso) => {
-      calls.due += 1;
-      return dueRows(nowIso);
     },
     upsert: async (clippingId, remindAt) => {
       calls.writes += 1;
@@ -61,19 +44,11 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
       removed.push(clippingId);
       rows.delete(clippingId);
     },
-    markNotified: async (clippingId, at) => {
-      const row = rows.get(clippingId);
-      if (row) rows.set(clippingId, { ...row, notified: at });
-    },
-    notify: (title, body) => {
-      notified.push({ title, body });
-    },
     permission: async () => {
       calls.permission += 1;
       return true;
     },
     now: () => new Date(now.getTime()),
-    noContent: () => "Reminder",
     log: () => {},
     ...overrides,
   };
@@ -81,7 +56,6 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
   return {
     deps,
     rows,
-    notified,
     removed,
     calls,
     now,
@@ -92,29 +66,21 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
 }
 
 describe("Reminders.hydrate", () => {
-  it("loads the pending rows and delivers the overdue ones", async () => {
+  it("loads only the pending rows: delivery belongs to the Rust scheduler", async () => {
     const db = fakeDeps();
-    db.add(4, "2026-11-17T09:00:00.000Z", "Deep Work", "Focus \n is  the skill");
+    db.add(4, "2026-11-17T09:00:00.000Z", "Deep Work", "Focus");
     db.add(9, "2026-12-01T09:00:00.000Z", "Later", null);
     const reminders = new Reminders(db.deps);
 
     await reminders.hydrate();
 
+    expect(reminders.at(4)).toBe("2026-11-17T09:00:00.000Z");
     expect(reminders.at(9)).toBe("2026-12-01T09:00:00.000Z");
-    expect(reminders.at(4)).toBeNull();
-    expect(db.notified).toEqual([{ title: "Deep Work", body: "Focus is the skill" }]);
     expect(reminders.pending).toEqual([
+      { clippingId: 4, at: "2026-11-17T09:00:00.000Z", bookTitle: "Deep Work" },
       { clippingId: 9, at: "2026-12-01T09:00:00.000Z", bookTitle: "Later" },
     ]);
-  });
-
-  it("falls back to the localized body when the clipping has no text", async () => {
-    const db = fakeDeps();
-    db.add(2, "2026-11-17T09:00:00.000Z", "Book", null);
-
-    await new Reminders(db.deps).hydrate();
-
-    expect(db.notified[0]?.body).toBe("Reminder");
+    expect(db.rows.get(4)?.notified).toBeNull();
   });
 
   it("keeps the app usable when the DB read fails", async () => {
@@ -215,108 +181,5 @@ describe("Reminders.cancel", () => {
 
     await expect(reminders.cancel(7)).resolves.toBe(false);
     expect(reminders.at(7)).toBe("2026-12-01T09:00:00.000Z");
-  });
-});
-
-describe("Reminders.deliverDue", () => {
-  it("never repeats a delivery after a restart", async () => {
-    const db = fakeDeps();
-    db.add(1, "2026-11-17T09:00:00.000Z");
-
-    await new Reminders(db.deps).hydrate();
-    // A restart reads the same store: the delivered row must not fire again.
-    await new Reminders(db.deps).hydrate();
-    await new Reminders(db.deps).deliverDue();
-
-    expect(db.notified).toHaveLength(1);
-    expect(db.rows.get(1)?.notified).not.toBeNull();
-  });
-
-  it("never sends when the delivery cannot be recorded", async () => {
-    const db = fakeDeps({
-      markNotified: async () => {
-        throw new Error("db down");
-      },
-    });
-    db.add(1, "2026-11-17T09:00:00.000Z");
-
-    await new Reminders(db.deps).deliverDue();
-
-    expect(db.notified).toEqual([]);
-  });
-
-  it("drops a delivered reminder from the panel", async () => {
-    const db = fakeDeps();
-    db.add(1, "2026-11-17T09:00:00.000Z");
-    db.add(2, "2026-12-01T09:00:00.000Z");
-    const reminders = new Reminders(db.deps);
-    await reminders.hydrate();
-
-    expect(reminders.pending.map((item) => item.clippingId)).toEqual([2]);
-  });
-
-  it("does not overlap two delivery passes", async () => {
-    let queries = 0;
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const db = fakeDeps({
-      listDue: async () => {
-        queries += 1;
-        await gate;
-        return [];
-      },
-    });
-    const reminders = new Reminders(db.deps);
-
-    const first = reminders.deliverDue();
-    await reminders.deliverDue(); // returns at once: a pass is already running
-    expect(queries).toBe(1);
-
-    release();
-    await first;
-    await reminders.deliverDue();
-    expect(queries).toBe(2);
-  });
-});
-
-describe("Reminders.nextDelayMs", () => {
-  it("falls back to the safety poll when nothing is pending", async () => {
-    const reminders = new Reminders(fakeDeps().deps);
-    await reminders.refresh();
-    expect(reminders.nextDelayMs()).toBe(REMINDER_POLL_MS);
-  });
-
-  it("arms for the earliest reminder instead of the fixed poll", async () => {
-    const db = fakeDeps();
-    db.add(1, "2026-11-17T10:05:00.000Z");
-    db.add(2, "2026-11-17T10:00:03.000Z");
-    const reminders = new Reminders(db.deps);
-    await reminders.refresh();
-
-    expect(reminders.nextDelayMs()).toBe(3_000);
-  });
-
-  it("clamps far reminders and never arms below a second", async () => {
-    const db = fakeDeps();
-    db.add(1, "2026-11-17T12:00:00.000Z");
-    const reminders = new Reminders(db.deps);
-    await reminders.refresh();
-    expect(reminders.nextDelayMs()).toBe(REMINDER_POLL_MS);
-
-    const soon = fakeDeps();
-    soon.add(1, "2026-11-17T10:00:00.500Z");
-    const near = new Reminders(soon.deps);
-    await near.refresh();
-    expect(near.nextDelayMs()).toBe(1_000);
-  });
-
-  it("ignores a row whose instant cannot be parsed", async () => {
-    const db = fakeDeps();
-    db.add(1, "not-a-date");
-    const reminders = new Reminders(db.deps);
-    await reminders.refresh();
-    expect(reminders.nextDelayMs()).toBe(REMINDER_POLL_MS);
   });
 });

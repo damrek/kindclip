@@ -76,7 +76,6 @@ export interface EscapeHandlers {
     reminderList: boolean;
   };
   closePalette: () => void;
-  closeShortcuts: () => void;
   closeUpdates: () => void;
   closeReset: () => void;
   closeExport: () => void;
@@ -100,9 +99,6 @@ export function dispatchEscape(layer: EscapeLayer, handlers: EscapeHandlers): vo
       return;
     case "palette":
       handlers.closePalette();
-      return;
-    case "shortcuts":
-      handlers.closeShortcuts();
       return;
     case "updates":
       handlers.closeUpdates();

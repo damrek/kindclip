@@ -197,20 +197,20 @@
           {i18n.t("palette.empty")}
         {/if}
       </p>
-    {:else}
-      {#if !searching}
-        <p class="px-4 pt-3 text-xs font-medium text-fg-subtle">
-          {i18n.t("palette.recent")}
-        </p>
-      {/if}
-      <ul
-        id="palette-listbox"
-        role="listbox"
-        aria-label={i18n.t("palette.placeholder")}
-        aria-busy={loading}
-        use:fade.track
-        class="max-h-[58vh] space-y-0.5 overflow-y-auto p-2"
-      >
+    {/if}
+    {#if !searching && results.length > 0}
+      <p class="px-4 pt-3 text-xs font-medium text-fg-subtle">
+        {i18n.t("palette.recent")}
+      </p>
+    {/if}
+    <ul
+      id="palette-listbox"
+      role="listbox"
+      aria-label={i18n.t("palette.placeholder")}
+      aria-busy={loading}
+      use:fade.track
+      class="max-h-[58vh] space-y-0.5 overflow-y-auto p-2"
+    >
         {#each results as item (item.id)}
           {@const reference = referenceText(i18n.t, item.page, item.location)}
           <li
@@ -258,7 +258,6 @@
           </li>
         {/each}
       </ul>
-    {/if}
 
     <div
       class="relative flex items-center justify-between gap-4 border-t border-line px-4 py-2 text-xs text-fg-subtle"

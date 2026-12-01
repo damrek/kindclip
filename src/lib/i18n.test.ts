@@ -205,25 +205,6 @@ describe("prefs.versionShort", () => {
   });
 });
 
-describe("preferences compact labels", () => {
-  it("keeps each short label shorter than the full text its tooltip shows", () => {
-    const pairs = [
-      ["prefs.autoBackupShort", "prefs.autoBackup"],
-      ["prefs.backupShort", "prefs.backup"],
-      ["prefs.restoreShort", "prefs.restore"],
-      ["db.openShort", "db.open"],
-      ["logs.openShort", "logs.open"],
-    ] as const;
-    for (const locale of LOCALES) {
-      for (const [short, full] of pairs) {
-        const label = translate(locale, short);
-        expect(label, `${locale}.${short}`).not.toBe(short);
-        expect(label.length, `${locale}.${short}`).toBeLessThan(translate(locale, full).length);
-      }
-    }
-  });
-});
-
 describe("update dialog labels", () => {
   it("translates the dialog title and the close button in every locale", () => {
     // The title is the dialog's accessible name and the neutral headline on a

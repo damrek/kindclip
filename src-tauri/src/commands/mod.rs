@@ -40,6 +40,7 @@ mod diagnostics;
 mod export;
 mod parse;
 mod restore;
+mod shell;
 
 #[cfg(test)]
 mod test_support;
@@ -50,3 +51,4 @@ pub(crate) use diagnostics::*;
 pub(crate) use export::*;
 pub(crate) use parse::*;
 pub(crate) use restore::*;
+pub(crate) use shell::*;

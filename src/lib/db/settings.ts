@@ -19,6 +19,7 @@ export const SETTINGS_KEYS = {
   filter: "filter",
   searchFolding: "searchFolding",
   autoBackup: "autoBackup",
+  reminderFallback: "reminderFallback",
 } as const;
 
 export async function getSetting(port: DbPort, key: string): Promise<string | null> {

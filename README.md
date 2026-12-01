@@ -67,8 +67,10 @@ screenshots, palettes and downloads.
   for counts and shares, click to filter) and the top books, with undated
   clippings grouped as “no date”.
 - **Reminders**: a system notification per clipping — tonight, tomorrow, in a
-  week or an exact time — delivered while the app runs, caught up on launch, and
-  managed from the sidebar with a confirmation before deleting.
+  week or an exact time — delivered by a background task even with the window
+  closed in the tray, caught up on launch, and managed from the sidebar with a
+  confirmation before deleting. Quitting from the tray stops them; starting at
+  login is an opt-in preference.
 - **Export**: the filtered view as Markdown, JSON or CSV grouped by book, with
   favorites and tags marked. Markdown can also write one Obsidian-ready file per
   book. JSON/CSV fields stay in English; other labels follow the app language.
@@ -77,11 +79,11 @@ screenshots, palettes and downloads.
   `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
 - **Appearance**: seven dark palettes plus light, five text sizes and three list
   densities; every text pairing clears 4.5:1.
-- **Keyboard-first**: `?` lists the shortcuts; `/`, `Ctrl/Cmd+K` and
-  `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every clipping; `j`/`k`
-  select, `Enter`/`o` read, `*` favorite, `c` copy, `q` quote, `s`/`f` toggle
-  sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens preferences. Esc closes
-  one layer at a time.
+- **Keyboard-first**: `?` opens the shortcut list inside Preferences; `/`,
+  `Ctrl/Cmd+K` and `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every
+  clipping; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c` copy, `q`
+  quote, `s`/`f` toggle sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens
+  preferences. Esc closes one layer at a time.
 - **5 languages** (Spanish default), the bundled Inter font, custom icons, a
   macOS-style shell over the native frame and remembered window state.
 - **Local only**: rotating diagnostic logs record paths, counts, sizes and
@@ -113,9 +115,12 @@ JS, TS and Svelte; `npm run comments` covers the rest.
 
 Component tests opt into jsdom with `// @vitest-environment jsdom` and reuse
 `src/test/component.ts`; every other suite keeps the fast node environment.
+Every dialog also runs axe-core structural checks through `src/test/a11y.ts`.
 
-CI runs on every pull request and on `main`; all three matrix jobs are required.
-Releases run from `workflow_dispatch` or a `v*` tag, refuse a commit outside
+CI runs on every pull request and on `main`; all three matrix jobs are required,
+and the ubuntu leg also runs `npm run coverage`, which fails under the floors set
+in `vite.config.ts`. Releases run from `workflow_dispatch` or a `v*` tag, refuse a
+commit outside
 `main` or version files that disagree, build every platform, and publish the
 `CHANGELOG.md` section as the release body. Windows ships the NSIS `.exe` only;
 macOS and Windows artifacts are unsigned, so Gatekeeper and SmartScreen warn.

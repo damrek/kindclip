@@ -25,7 +25,8 @@ contradicts it.
 - SQLite through `tauri-plugin-sql`; the database is `kindclip.db` in the
   per-OS config dir for identifier `app.kindclip`.
 - Tauri plugins: dialog, clipboard-manager, opener, log, notification, updater,
-  process, window-state.
+  process, window-state, autostart (Rust-side only). The tray icon uses the
+  `tray-icon` feature.
 - Vitest 5, Testing Library + jsdom for component tests, ESLint flat config with
   typescript-eslint and eslint-plugin-svelte, `svelte-check`, rustfmt/clippy.
   No Prettier and no `tailwind.config`.
@@ -50,7 +51,9 @@ cargo test -p kindclip commands::
 
 - Run `npm run build` before any `cargo build`/`test` on a clean tree:
   `generate_context!` validates `frontendDist` at compile time.
-- `npm run coverage` exists but is on demand; it is not part of `verify`.
+- `npm run coverage` exists but is on demand; it is not part of `verify`. The
+  ubuntu leg of CI runs it, and `vite.config.ts` fails below 60/55/55/60 globally
+  and 85/80/75/85 on `src/lib/**` (statements/branches/functions/lines).
 - Linux system dependencies are listed in the README.
 
 ## Conventions and patterns
@@ -63,9 +66,13 @@ cargo test -p kindclip commands::
   `@ts-expect-error`, `<reference>`) are not treated as comments.
 - All UI text goes through `src/lib/i18n.ts` in five locales: `es` (default),
   `en`, `fr`, `de`, `it`. Every locale must have identical keys and no empty
-  values.
-- Application SQL belongs only in `src/lib/db/`. Import from the `src/lib/db`
-  barrel, never a submodule, and keep `DbPort` as the test seam.
+  values. Native dialogs are no exception: `tauriImportDeps(t)` receives the
+  active translate function for the picker title and filter name.
+- Application SQL belongs only in `src/lib/db/`, except the Rust reminder
+  scheduler (`src-tauri/src/reminders.rs`), which reads due rows and marks them
+  through the plugin-sql pool because delivery must survive a hidden window.
+  Import from the `src/lib/db` barrel, never a submodule, and keep `DbPort` as
+  the test seam.
 - Migrations are append-only numbered files in `src-tauri/migrations/`,
   registered in the migration vector in `src-tauri/src/lib.rs`; never edit an
   applied migration.
@@ -77,13 +84,20 @@ cargo test -p kindclip commands::
   `DbLocationDeps`) so most tests run in the node environment.
 - Tests are co-located as `*.test.ts`. A component test needs
   `// @vitest-environment jsdom` as its first line and `src/test/component.ts`
-  (`installDomStubs`, `testI18n`); cleanup is manual.
+  (`installDomStubs`, `testI18n`); cleanup is manual. Dialogs also run
+  `axe-core` structural checks through `src/test/a11y.ts` (color contrast is off
+  because jsdom has no canvas), and `app.css` disables motion under
+  `prefers-reduced-motion`.
 - `src/lib/db.test.ts` mocks `@tauri-apps/plugin-sql`;
   `src/lib/db.sqlite.test.ts` replays its listed migrations through `node:sqlite`.
 - Logging and localStorage are best-effort: failures are swallowed so they never
   break the operation. Logs never include clipping text, notes or queries.
 - Theming uses semantic CSS tokens in `src/app.css`; `data-mode` controls light
   vs dark and `data-palette` selects the palette.
+- Preferences is one wide modal with a vertical `tablist` (General, Appearance,
+  Data) and grouped setting rows (icon, title, trailing control). The keyboard
+  shortcut list lives in the General pane, so `?` opens Preferences instead of a
+  separate dialog.
 - The docs site is dark-first with its own Tokyo Night tokens in
   `docs/site.css` and a light variant via `data-theme="light"`. It pairs Inter
   with JetBrains Mono and uses a `data-palette` lab; the remembered choice is
@@ -119,6 +133,17 @@ cargo test -p kindclip commands::
   compensates for the decoration extent.
 - `npm run dev` alone serves the UI but shows a message instead of running the
   app; use `npx tauri dev`.
+- Reminder delivery lives in `src-tauri/src/reminders.rs`, not the frontend: it
+  polls every 10 s against the plugin-sql pool, marks `notified_at` before
+  showing the notification and emits `reminders-delivered` so the UI refreshes.
+  The pool only exists after the frontend calls `Database.load`, so delivery
+  starts one tick after boot. The frontend only schedules and lists.
+- The tray is built in Rust and its labels arrive through `set_tray_labels`,
+  because Rust never owns UI language. Closing the window hides it only while
+  `prefs.closeToTray` is on and the tray exists; `core:window:allow-hide` is
+  required, and quitting from the tray is the only way to stop reminders.
+- Autostart is opt-in (`set_autostart`), launches the app with `--hidden`, and
+  Linux registers it through the autostart plugin's desktop entry.
 - The app opens one shared SQLite connection, runs migrations at startup and
   backfills search folding; restore closes and reopens it.
 - `odd/`, `.atl/`, `.svelte-check/` and logs are local or generated; don't treat

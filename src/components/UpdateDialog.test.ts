@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svel
 import { I18N_CONTEXT_KEY } from "../lib/i18n";
 import type { UpdateStatus } from "../lib/app/updates.svelte";
 import { installDomStubs, testI18n } from "../test/component";
+import { a11yViolations } from "../test/a11y";
 import UpdateDialog from "./UpdateDialog.svelte";
 
 interface DialogProps {
@@ -87,5 +88,15 @@ describe("UpdateDialog", () => {
 
     expect(screen.getByText("Could not update: endpoint unreachable")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).not.toBeNull();
+  });
+
+  it("has no structural accessibility violations", async () => {
+    const { result } = renderDialog({
+      status: "available",
+      version: "2.2.1",
+      available: true,
+      notes: "### Added\n\n- Faster imports.",
+    });
+    expect(await a11yViolations(result.container)).toEqual([]);
   });
 });
