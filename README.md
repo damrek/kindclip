@@ -23,7 +23,7 @@ screenshots, palettes and downloads.
 <summary>More screenshots</summary>
 
 <p align="center">
-  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: book sidebar with clipping counts, removable filter chips, and clipping cards with page, date and tags">
+  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: book sidebar with book search, one sort menu and clipping counts, removable filter chips, and clipping cards with page, date and tags">
   <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library view with the sidebar and clipping cards">
 </p>
 <p align="center">
