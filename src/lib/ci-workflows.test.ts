@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import ciWorkflowRaw from "../../.github/workflows/ci.yml?raw";
 import releaseWorkflowRaw from "../../.github/workflows/release.yml?raw";
 import tauriConfigRaw from "../../src-tauri/tauri.conf.json?raw";
+import capabilitiesRaw from "../../src-tauri/capabilities/default.json?raw";
 
 // A Windows checkout converts these files to CRLF and ?raw hands the bytes over
 // unchanged, so normalize once and keep every guard below written for plain LF.
 const ciWorkflow = ciWorkflowRaw.replace(/\r\n/g, "\n");
 const releaseWorkflow = releaseWorkflowRaw.replace(/\r\n/g, "\n");
 const tauriConfig = tauriConfigRaw.replace(/\r\n/g, "\n");
+const capabilities = capabilitiesRaw.replace(/\r\n/g, "\n");
 
 // Textual guards for invariants that fail SILENTLY: a wrong release profile or a
 // per-arch macOS split leaves CI green while paying for the same compile twice.
@@ -238,5 +240,12 @@ describe("signed auto-update", () => {
 
   it("tests the manifest check in CI", () => {
     expect(ciWorkflow).toContain("bash .github/scripts/check-updater-manifest.test.sh");
+  });
+});
+
+describe("window capabilities", () => {
+  it("grants the window permissions the close-to-tray handler calls", () => {
+    expect(capabilities).toContain('"core:window:allow-hide"');
+    expect(capabilities).toContain('"core:window:allow-destroy"');
   });
 });

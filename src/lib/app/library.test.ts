@@ -54,13 +54,11 @@ class ScriptedPort implements DbPort {
   #rows: Array<[string, unknown[]]> = [];
   #affected: Array<[string, number]> = [];
 
-  /** Answer every query whose SQL contains `match` with `rows`. */
   answers(match: string, rows: unknown[]): this {
     this.#rows.push([match, rows]);
     return this;
   }
 
-  /** Report `rowsAffected` for every statement whose SQL contains `match`. */
   affects(match: string, rowsAffected: number): this {
     this.#affected.push([match, rowsAffected]);
     return this;

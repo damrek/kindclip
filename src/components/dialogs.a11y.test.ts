@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, setup } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY } from "../lib/i18n";
 import type { ReadingStats } from "../lib/stats";
 import type { ClippingRow } from "../lib/types";
@@ -62,34 +62,46 @@ const clipping: ClippingRow = {
   tags: [],
 };
 
+function renderPreferences() {
+  return render(PreferencesDialog, {
+    props: {
+      locale: "en",
+      theme: "system",
+      palette: "atom-one-dark",
+      font: "medium",
+      density: "comfortable",
+      backingUp: false,
+      backupStatus: null,
+      autoBackup: false,
+      closeToTray: true,
+      autostart: false,
+      onLocale: noop,
+      onTheme: noop,
+      onPalette: noop,
+      onFont: noop,
+      onDensity: noop,
+      onAutoBackup: noop,
+      onCloseToTray: noop,
+      onAutostart: noop,
+      onOpenDb: async () => null,
+      onBackup: noop,
+      onRestore: noop,
+      onClose: noop,
+    },
+    context,
+  });
+}
+
 describe("dialogs have no structural accessibility violations", () => {
   it("PreferencesDialog", async () => {
-    const { container } = render(PreferencesDialog, {
-      props: {
-        locale: "en",
-        theme: "system",
-        palette: "atom-one-dark",
-        font: "medium",
-        density: "comfortable",
-        backingUp: false,
-        backupStatus: null,
-        autoBackup: false,
-        closeToTray: true,
-        autostart: false,
-        onLocale: noop,
-        onTheme: noop,
-        onPalette: noop,
-        onFont: noop,
-        onDensity: noop,
-        onAutoBackup: noop,
-        onCloseToTray: noop,
-        onAutostart: noop,
-        onOpenDb: async () => null,
-        onBackup: noop,
-        onRestore: noop,
-        onClose: noop,
-      },
-      context,
+    const { container } = renderPreferences();
+    expect(await a11yViolations(container)).toEqual([]);
+  });
+
+  it("PreferencesDialog while searching", async () => {
+    const { container } = renderPreferences();
+    await fireEvent.input(screen.getByRole("searchbox", { name: /search options/i }), {
+      target: { value: "backup" },
     });
     expect(await a11yViolations(container)).toEqual([]);
   });

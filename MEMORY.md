@@ -95,9 +95,9 @@ cargo test -p kindclip commands::
 - Theming uses semantic CSS tokens in `src/app.css`; `data-mode` controls light
   vs dark and `data-palette` selects the palette.
 - Preferences is one wide modal with a vertical `tablist` (General, Appearance,
-  Data) and grouped setting rows (icon, title, trailing control). The keyboard
-  shortcut list lives in the General pane, so `?` opens Preferences instead of a
-  separate dialog.
+  Data, Shortcuts), grouped setting rows (icon, title, trailing control) and a
+  search box that filters options across panes. The shortcut list has its own
+  pane, and `?` opens Preferences there instead of a separate dialog.
 - The docs site is dark-first with its own Tokyo Night tokens in
   `docs/site.css` and a light variant via `data-theme="light"`. It pairs Inter
   with JetBrains Mono and uses a `data-palette` lab; the remembered choice is
@@ -116,6 +116,11 @@ cargo test -p kindclip commands::
   workflow refuses mismatches. The same commit updates `package-lock.json`,
   `Cargo.lock`, the `data-release-version` badge in `docs/index.html`, and adds
   the `CHANGELOG.md` section (user-visible entries only).
+- The release workflow recomputes the bump from commits since the last tag, so
+  the release commit must be the branch's last change: a `feat` or `fix` after
+  a `chore(release)` commit needs a new version and the changelog section
+  rewritten, not a second section. `src/lib/release-version.test.ts` pins both
+  lockfiles and the docs badge to `package.json` so the next drift fails a test.
 - Signing a local release needs `TAURI_SIGNING_PRIVATE_KEY` and
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; never commit their values. The public key
   is embedded in `tauri.conf.json`.
@@ -139,9 +144,13 @@ cargo test -p kindclip commands::
   The pool only exists after the frontend calls `Database.load`, so delivery
   starts one tick after boot. The frontend only schedules and lists.
 - The tray is built in Rust and its labels arrive through `set_tray_labels`,
-  because Rust never owns UI language. Closing the window hides it only while
-  `prefs.closeToTray` is on and the tray exists; `core:window:allow-hide` is
-  required, and quitting from the tray is the only way to stop reminders.
+  because Rust never owns UI language. Close-to-tray is opt-in: only while
+  `prefs.closeToTray` is on and the tray exists does closing hide the window;
+  with it off the window is destroyed and the app quits. Tauri's JS
+  `onCloseRequested` calls `window.destroy()` when the handler does not call
+  `preventDefault`, so `capabilities/default.json` must keep
+  `core:window:allow-destroy` beside `core:window:allow-hide`; a missing one
+  fails only at runtime and leaves the close button dead.
 - Autostart is opt-in (`set_autostart`), launches the app with `--hidden`, and
   Linux registers it through the autostart plugin's desktop entry.
 - The app opens one shared SQLite connection, runs migrations at startup and

@@ -111,10 +111,12 @@ describe("Preferences.hydrate", () => {
     expect(prefs.autostart).toBe(true);
   });
 
-  it("closes to tray by default and remembers the choice", () => {
+  it("closes to tray only when the user enables it", () => {
     const { deps } = fakeDeps();
     const prefs = new Preferences(deps);
 
+    expect(prefs.closeToTray).toBe(false);
+    prefs.setCloseToTray(true);
     expect(prefs.closeToTray).toBe(true);
     prefs.setCloseToTray(false);
     expect(prefs.closeToTray).toBe(false);

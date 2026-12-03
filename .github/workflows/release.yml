@@ -66,7 +66,6 @@ jobs:
           COMMITS=$(git log "$RANGE" --format=%s 2>/dev/null || true)
           BUMP="none"
 
-          # Breaking change -> major
           if git log "$RANGE" --format=%B 2>/dev/null | grep -q "BREAKING CHANGE"; then
             BUMP="major"
           fi
@@ -74,12 +73,10 @@ jobs:
             BUMP="major"
           fi
 
-          # feat -> minor
           if [ "$BUMP" = "none" ] && echo "$COMMITS" | grep -qE '^(feat|feature)(\(.+\))?:'; then
             BUMP="minor"
           fi
 
-          # fix/perf/refactor -> patch
           if [ "$BUMP" = "none" ] && echo "$COMMITS" | grep -qE '^(fix|perf|refactor)(\(.+\))?:'; then
             BUMP="patch"
           fi

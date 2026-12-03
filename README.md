@@ -1,9 +1,8 @@
 # <img src="src/assets/icon.png" width="32" height="32" alt="kindclip logo"> kindclip
 
 Desktop viewer for your Kindle highlights. Import `My Clippings.txt`, search and
-filter across text, books and authors, star favorites, tag, edit notes, schedule
-reminders, export to Markdown, JSON or CSV, and track your reading stats.
-Local-only, native, on Windows, Linux and macOS.
+filter, organize, export, back up and schedule reminders. Local-only and native
+on Windows, Linux and macOS.
 
 **[https://damrek.github.io/kindclip/](https://damrek.github.io/kindclip/)** ·
 screenshots, palettes and downloads.
@@ -24,7 +23,7 @@ screenshots, palettes and downloads.
 <summary>More screenshots</summary>
 
 <p align="center">
-  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: book sidebar with clipping counts, removable filter chips, and clipping cards with page, date and tags">
+  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: book sidebar with book search, one sort menu and clipping counts, removable filter chips, and clipping cards with page, date and tags">
   <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library view with the sidebar and clipping cards">
 </p>
 <p align="center">
@@ -37,8 +36,7 @@ screenshots, palettes and downloads.
 ## Usage
 
 1. Install from [Releases](https://github.com/damrek/kindclip/releases/latest):
-   `.AppImage`/`.deb` (Linux), `.exe` (Windows), `.dmg` (macOS). Changes
-   per version live in [CHANGELOG.md](CHANGELOG.md).
+   `.AppImage`/`.deb` (Linux), `.exe` (Windows), `.dmg` (macOS); see [CHANGELOG.md](CHANGELOG.md).
 2. Copy `documents/My Clippings.txt` from your Kindle.
 3. **Import** → pick the file, or drag a `.txt` onto the window. Re-import any
    time: duplicates are skipped by content hash and new highlights are added.
@@ -47,47 +45,52 @@ screenshots, palettes and downloads.
 
 ## Features
 
-- **Import**: UTF-8/16 files (BOM or mid-file), six date locales, highlight,
-  note and bookmark kinds; drag & drop runs the same parse, dedupe and progress
-  report.
-- **Read**: a full-window reading view moves through the filtered list with
-  ←/→, and Esc returns you to your place. Notes edit inline with an **Edited**
-  badge, reset to the original and filter as edited; the Kindle file is never
-  modified.
-- **Organize**: favorites live in SQLite. Tags are free-form per clipping, added
-  inline with suggestions and clickable to filter (AND), then renamed, merged or
-  deleted from **Library → Tags**; orphan tags stay listed. Books filter by title
-  or author, rename, merge or delete with their clippings, and one import can be
-  undone. Destructive actions confirm.
-- **Search**: content, title and author, accent- and case-insensitive, every word
-  required and every hit highlighted. Combine with book, author, type, status and
-  tag filters; chips remove them one by one, sorting persists, and pages hold 20,
-  50 or 100 rows.
-- **Stats**: library totals, clippings per year, an interactive kind donut (hover
-  for counts and shares, click to filter) and the top books, with undated
-  clippings grouped as “no date”.
-- **Reminders**: a system notification per clipping — tonight, tomorrow, in a
-  week or an exact time — delivered by a background task even with the window
-  closed in the tray, caught up on launch, and managed from the sidebar with a
-  confirmation before deleting. Quitting from the tray stops them; starting at
-  login is an opt-in preference.
-- **Export**: the filtered view as Markdown, JSON or CSV grouped by book, with
-  favorites and tags marked. Markdown can also write one Obsidian-ready file per
-  book. JSON/CSV fields stay in English; other labels follow the app language.
-- **Backup**: consistent `kindclip.db` snapshots from **Preferences → Data**,
-  verified and previewed before restoring, keeping the replaced file as
-  `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
-- **Appearance**: seven dark palettes plus light, five text sizes and three list
-  densities; every text pairing clears 4.5:1.
-- **Keyboard-first**: `?` opens the shortcut list inside Preferences; `/`,
-  `Ctrl/Cmd+K` and `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every
-  clipping; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c` copy, `q`
-  quote, `s`/`f` toggle sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens
-  preferences. Esc closes one layer at a time.
-- **5 languages** (Spanish default), the bundled Inter font, custom icons, a
-  macOS-style shell over the native frame and remembered window state.
+### Library
+
+- **Import**: UTF-8/16 (BOM or mid-file), six date locales, highlight/note/bookmark
+  kinds; drag & drop uses the same parse, hash dedupe and progress report.
+- **Read**: full-window reading view moved with ←/→, Esc returns to your place.
+  Notes edit inline with an **Edited** badge, reset to the original and filter as
+  edited; the Kindle file is never modified.
+- **Organize**: favorites in SQLite; inline tags filter (AND) and are renamed,
+  merged or deleted from **Library → Tags**. Books filter by title or author,
+  rename/merge/delete with their clippings; one import can be undone. Destructive
+  actions confirm.
+- **Search**: content, title and author, accent- and case-insensitive, all words
+  required and hits highlighted. Combine with book, author, type, status and tag
+  filters; chips remove them, sorting persists, pages hold 20/50/100 rows.
+- **Stats**: totals, clippings per year, an interactive kind donut (hover for
+  counts, click to filter) and top books; undated clippings group as “no date”.
+
+### Workflow
+
+- **Reminders**: a notification per clipping (tonight, tomorrow, a week or a time)
+  from a background task while the window sits in the tray; caught up on launch and
+  managed from the sidebar (confirm before deleting). Quitting stops them; autostart
+  is opt-in.
+- **Export**: filtered view as Markdown, JSON or CSV grouped by book, with favorites
+  and tags; Markdown can write one Obsidian-ready file per book. Field names stay in
+  English; other labels follow the app language.
+- **Keyboard-first**: `?` Shortcuts, `/` and `Ctrl/Cmd+K/F` search,
+  `Ctrl/Cmd+P` global search; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c`
+  copy, `q` quote, `s`/`f` sidebar/filters, `n`/`p` page, `Ctrl/Cmd+,` preferences.
+  Esc closes one layer at a time.
+
+### Data and safety
+
+- **Backup**: verified `kindclip.db` snapshots from **Preferences → Data**, previewed
+  before restore; keeps `kindclip.db.before-restore`. Daily snapshots: `backups/`, newest seven.
 - **Local only**: rotating diagnostic logs record paths, counts, sizes and
   errors, never clipping text, notes or queries. Nothing is uploaded.
+
+### Personalization
+
+- **Appearance**: seven dark palettes plus light, five text sizes and three list
+  densities; every text pairing clears 4.5:1.
+- **Preferences**: search finds any setting across General, Appearance, Data and
+  Shortcuts; the shortcut list has its own pane.
+- **5 languages** (Spanish default), the bundled Inter font, custom icons, a
+  macOS-style shell over the native frame and remembered window state.
 
 ## Development
 
@@ -109,21 +112,16 @@ cargo clippy --workspace --all-targets
 cargo fmt --all -- --check
 ```
 
-Comments are banned outside `.comments-baseline.json`, a per-file count that may
-only shrink: delete a comment and run `npm run comments:update`. ESLint covers
-JS, TS and Svelte; `npm run comments` covers the rest.
+Comments are banned outside the shrinking `.comments-baseline.json`; delete one and run
+`npm run comments:update`. ESLint covers JS/TS/Svelte, `npm run comments` the rest.
+Component tests opt into jsdom via `// @vitest-environment jsdom` and `src/test/component.ts`;
+dialogs also run axe-core checks through `src/test/a11y.ts`.
 
-Component tests opt into jsdom with `// @vitest-environment jsdom` and reuse
-`src/test/component.ts`; every other suite keeps the fast node environment.
-Every dialog also runs axe-core structural checks through `src/test/a11y.ts`.
-
-CI runs on every pull request and on `main`; all three matrix jobs are required,
-and the ubuntu leg also runs `npm run coverage`, which fails under the floors set
-in `vite.config.ts`. Releases run from `workflow_dispatch` or a `v*` tag, refuse a
-commit outside
-`main` or version files that disagree, build every platform, and publish the
-`CHANGELOG.md` section as the release body. Windows ships the NSIS `.exe` only;
-macOS and Windows artifacts are unsigned, so Gatekeeper and SmartScreen warn.
+CI runs on every PR and `main`; all three matrix jobs are required and Ubuntu also runs
+`npm run coverage` with the floors in `vite.config.ts`. Releases run from
+`workflow_dispatch` or a `v*` tag, refuse commits outside `main` or mismatched versions,
+build every platform and publish the CHANGELOG section. Windows ships NSIS `.exe` only;
+macOS and Windows artifacts are unsigned (Gatekeeper/SmartScreen warnings).
 
 ## Structure
 
@@ -150,32 +148,23 @@ Resolved to the per-OS config dir (identifier `app.kindclip`):
 | Windows | `%APPDATA%\app.kindclip\kindclip.db` |
 | macOS | `~/Library/Application Support/app.kindclip/kindclip.db` |
 
-Delete the file to wipe the library and note edits, then re-import. A restore
-keeps `kindclip.db.before-restore`; daily snapshots live in `backups/` next to
-the database. Logs open from **Preferences → Diagnostics**.
+Delete the file to wipe the library and note edits, then re-import. Restores keep
+`kindclip.db.before-restore`; daily snapshots live in `backups/`; logs open from **Preferences → Diagnostics**.
 
 ## Updates
 
-kindclip checks for a release on launch and again when you click the version in
-the header; a dot means one is waiting. The dialog opens immediately, renders the
-release notes as formatted headings, bullets and links, and offers to install a
-newer signed release. When the installed version is already current, it shows
-that release's changelog instead. Bundles are signed and verified against the
-public key embedded in the app, then the app restarts. Nothing is downloaded
-unless the version is newer and its signature matches. The AppImage updates in
-place; `.deb` asks the system for authorization; Windows and macOS update in
-place.
+kindclip checks for a release on launch and when you click the version in the header;
+a dot means one is waiting. The dialog renders formatted release notes and offers a signed
+update, or shows the installed release's changelog when you are current. Bundles are
+verified against the embedded public key before install and the app restarts; nothing is
+downloaded unless the version is newer and the signature matches. The AppImage updates in
+place, `.deb` asks for authorization, Windows and macOS update in place.
 
-`.rpm` packages are no longer published. An rpm install from an earlier release
-cannot update itself — reinstall from the AppImage or the `.deb` you prefer,
-after which updates work again.
+`.rpm` is no longer published: reinstall from the AppImage or `.deb` to get updates.
 
-Releases are signed with a minisign key: the public half is embedded in
-`src-tauri/tauri.conf.json`, the private half lives only in the repository's
-encrypted secrets, and a local release build needs it supplied through the
-environment. Each release serves one `latest.json`: the build matrix lets
-`tauri-action` assemble it, then a job adds the CHANGELOG section, checks every
-entry against the published assets and `.sig` files, and uploads the final file.
+Releases use minisign: the public key is in `src-tauri/tauri.conf.json`, the private key
+lives in encrypted secrets. `tauri-action` builds `latest.json`, then a job checks every
+entry against the published assets and `.sig` files before uploading.
 
 ## Roadmap
 

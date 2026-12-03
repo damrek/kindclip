@@ -8,6 +8,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.5.0] - 2026-12-03
+
+### Added
+
+- **Preferences search**: a search box filters every option by name across the
+  General, Appearance, Data and Shortcuts panes.
+- **Book search**: the library sidebar filters books by title or author, with a
+  clear action and an empty state when nothing matches.
+
+### Changed
+
+- **Keyboard shortcuts**: the list now has its own pane below Data, and `?`
+  opens Preferences directly on it.
+- **Close to tray**: the preference now starts off. Turn it on to keep kindclip
+  in the tray when the window closes, so reminders keep arriving.
+- **Library sidebar**: the view switch, one sort menu for key and direction,
+  and the book search share a header above the list, which leaves more room for
+  titles.
+- **Filter panel**: the live result count sits in the header and each facet
+  labels its selected count, the rows use one column, and a "Show N more"
+  control replaces the bottom fade on long author lists. A short hint explains
+  how to filter when no tags exist.
+
+### Fixed
+
+- **Closing the window**: with close-to-tray off, the close button did nothing
+  and kindclip stayed alive in the tray. Closing now quits the app.
+- **Preferences**: the selected pane is no longer named twice in the panel.
+
 ## [2.4.0] - 2026-12-01
 
 ### Added

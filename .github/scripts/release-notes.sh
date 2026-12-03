@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Builds the GitHub release body from the CHANGELOG.md section of one version.
 #
 #   release-notes.sh <version> <owner/repo> [changelog]
 #

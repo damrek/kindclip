@@ -374,7 +374,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
   /** Focus returns to the opener, or to the list when it unmounted. */
   const restoreOpener = (): void => overlays.restoreOpener(listRegion);
 
-  const openShortcuts = (): void => openPreferences();
+  const openShortcuts = (): void => overlays.openPreferences("shortcuts");
   const openPalette = (): void => overlays.openPalette(modalOpen);
   const closePalette = (): void => overlays.closePalette(listRegion);
 
@@ -834,7 +834,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       {/if}
       <aside
         id="book-sidebar"
-        class="absolute inset-y-0 left-0 z-30 w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
+        class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
           ? ''
           : 'hidden'}"
       >
@@ -917,6 +917,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
             editedOnly={filters.values.editedOnly}
             tagIds={filters.values.tagIds}
             tags={view.filterTags}
+            resultCount={list.result?.total ?? 0}
             onToggleAuthor={toggleAuthor}
             onToggleKind={toggleKind}
             onToggleFavorites={toggleFavoritesOnly}
@@ -989,13 +990,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
                 </button>
               </span>
             {/each}
-            <button
-              type="button"
-              onclick={clearFilters}
-              class="ml-1 text-xs font-medium text-fg-muted underline-offset-2 transition hover:text-fg hover:underline"
-            >
-              {t("results.clear")}
-            </button>
           </div>
         {/if}
 
@@ -1250,6 +1244,8 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     autoBackup={prefs.autoBackupEnabled}
     closeToTray={prefs.closeToTray}
     autostart={prefs.autostart}
+    initialPanel={overlays.preferencesPanel}
+    request={overlays.preferencesRequest}
     onLocale={prefs.setLocale}
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Tests for release-notes.sh. Dependency-free: run with
-#   bash .github/scripts/release-notes.test.sh
+# Dependency-free: run with `bash .github/scripts/release-notes.test.sh`.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
