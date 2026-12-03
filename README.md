@@ -16,6 +16,10 @@ screenshots, palettes and downloads.
 ![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 
+**Contents:** [Usage](#usage) · [Features](#features) · [Development](#development) ·
+[Structure](#structure) · [Database location](#database-location) · [Updates](#updates) ·
+[Roadmap](#roadmap) · [License](#license)
+
 <p>
   <img src="docs/og.png" width="100%" alt="kindclip social card: the app in the Tokyo Night palette beside the tagline “Your Kindle highlights, finally in one place.”">
 </p>
@@ -47,6 +51,8 @@ screenshots, palettes and downloads.
 
 ## Features
 
+### Library
+
 - **Import**: UTF-8/16 files (BOM or mid-file), six date locales, highlight,
   note and bookmark kinds; drag & drop runs the same parse, dedupe and progress
   report.
@@ -66,6 +72,9 @@ screenshots, palettes and downloads.
 - **Stats**: library totals, clippings per year, an interactive kind donut (hover
   for counts and shares, click to filter) and the top books, with undated
   clippings grouped as “no date”.
+
+### Workflow
+
 - **Reminders**: a system notification per clipping — tonight, tomorrow, in a
   week or an exact time — delivered by a background task even with the window
   closed in the tray, caught up on launch, and managed from the sidebar with a
@@ -74,34 +83,45 @@ screenshots, palettes and downloads.
 - **Export**: the filtered view as Markdown, JSON or CSV grouped by book, with
   favorites and tags marked. Markdown can also write one Obsidian-ready file per
   book. JSON/CSV fields stay in English; other labels follow the app language.
-- **Backup**: consistent `kindclip.db` snapshots from **Preferences → Data**,
-  verified and previewed before restoring, keeping the replaced file as
-  `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
-- **Appearance**: seven dark palettes plus light, five text sizes and three list
-  densities; every text pairing clears 4.5:1.
-- **Preferences**: a search box finds any setting by name across the General,
-  Appearance, Data and Shortcuts panes; the keyboard shortcut list has a pane of
-  its own.
 - **Keyboard-first**: `?` opens Preferences → Shortcuts; `/`,
   `Ctrl/Cmd+K` and `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every
   clipping; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c` copy, `q`
   quote, `s`/`f` toggle sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens
   preferences. Esc closes one layer at a time.
-- **5 languages** (Spanish default), the bundled Inter font, custom icons, a
-  macOS-style shell over the native frame and remembered window state.
+
+### Data and safety
+
+- **Backup**: consistent `kindclip.db` snapshots from **Preferences → Data**,
+  verified and previewed before restoring, keeping the replaced file as
+  `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
 - **Local only**: rotating diagnostic logs record paths, counts, sizes and
   errors, never clipping text, notes or queries. Nothing is uploaded.
+
+### Personalization
+
+- **Appearance**: seven dark palettes plus light, five text sizes and three list
+  densities; every text pairing clears 4.5:1.
+- **Preferences**: a search box finds any setting by name across the General,
+  Appearance, Data and Shortcuts panes; the keyboard shortcut list has a pane of
+  its own.
+- **5 languages** (Spanish default), the bundled Inter font, custom icons, a
+  macOS-style shell over the native frame and remembered window state.
 
 ## Development
 
 **Requirements**: Node.js 22.22+, 24.15+ or 26+, and a stable Rust toolchain.
 
+Linux build dependencies (Ubuntu):
+
 ```bash
-# Linux build deps (Ubuntu)
 sudo apt update && sudo apt install -y libwebkit2gtk-4.1-dev build-essential \
   curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev \
   librsvg2-dev patchelf
+```
 
+Build and checks:
+
+```bash
 npm install
 npx tauri dev                    # not `npm run dev`: no Tauri IPC bridge
 npx tauri build                  # bundles land in target/release/bundle
