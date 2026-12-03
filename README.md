@@ -79,7 +79,10 @@ screenshots, palettes and downloads.
   `kindclip.db.before-restore`. Daily snapshots land in `backups/`, newest seven.
 - **Appearance**: seven dark palettes plus light, five text sizes and three list
   densities; every text pairing clears 4.5:1.
-- **Keyboard-first**: `?` opens the shortcut list inside Preferences; `/`,
+- **Preferences**: a search box finds any setting by name across the General,
+  Appearance, Data and Shortcuts panes; the keyboard shortcut list has a pane of
+  its own.
+- **Keyboard-first**: `?` opens Preferences → Shortcuts; `/`,
   `Ctrl/Cmd+K` and `Ctrl/Cmd+F` focus search; `Ctrl/Cmd+P` searches every
   clipping; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c` copy, `q`
   quote, `s`/`f` toggle sidebar and filters, `n`/`p` page, `Ctrl/Cmd+,` opens

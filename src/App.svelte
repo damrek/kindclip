@@ -374,7 +374,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
   /** Focus returns to the opener, or to the list when it unmounted. */
   const restoreOpener = (): void => overlays.restoreOpener(listRegion);
 
-  const openShortcuts = (): void => openPreferences();
+  const openShortcuts = (): void => overlays.openPreferences("shortcuts");
   const openPalette = (): void => overlays.openPalette(modalOpen);
   const closePalette = (): void => overlays.closePalette(listRegion);
 
@@ -1250,6 +1250,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     autoBackup={prefs.autoBackupEnabled}
     closeToTray={prefs.closeToTray}
     autostart={prefs.autostart}
+    initialPanel={overlays.preferencesPanel}
     onLocale={prefs.setLocale}
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}

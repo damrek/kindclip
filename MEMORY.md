@@ -95,9 +95,9 @@ cargo test -p kindclip commands::
 - Theming uses semantic CSS tokens in `src/app.css`; `data-mode` controls light
   vs dark and `data-palette` selects the palette.
 - Preferences is one wide modal with a vertical `tablist` (General, Appearance,
-  Data) and grouped setting rows (icon, title, trailing control). The keyboard
-  shortcut list lives in the General pane, so `?` opens Preferences instead of a
-  separate dialog.
+  Data, Shortcuts), grouped setting rows (icon, title, trailing control) and a
+  search box that filters options across panes. The shortcut list has its own
+  pane, and `?` opens Preferences there instead of a separate dialog.
 - The docs site is dark-first with its own Tokyo Night tokens in
   `docs/site.css` and a light variant via `data-theme="light"`. It pairs Inter
   with JetBrains Mono and uses a `data-palette` lab; the remembered choice is

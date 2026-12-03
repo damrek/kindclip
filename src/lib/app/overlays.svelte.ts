@@ -83,6 +83,8 @@ function browserDom(): OverlayDom {
   };
 }
 
+export type PreferencesPanel = "general" | "appearance" | "data" | "shortcuts";
+
 /** Open dialogs and the selection cursor, plus the opener that focus returns
  * to when the last of them closes. A dialog opened from another one keeps the
  * original opener, so focus never lands on a panel that unmounted. */
@@ -91,6 +93,7 @@ export class Overlays {
   /** Popover that filters the list; it never makes the shell inert. */
   filters = $state(false);
   preferences = $state(false);
+  preferencesPanel = $state<PreferencesPanel>("general");
   reminder = $state(false);
   reminderList = $state(false);
   selectedId = $state<number | null>(null);
@@ -176,9 +179,10 @@ export class Overlays {
     this.filters = false;
   }
 
-  openPreferences(): void {
+  openPreferences(panel: PreferencesPanel = "general"): void {
     if (this.preferences) return;
     this.rememberOpener();
+    this.preferencesPanel = panel;
     this.preferences = true;
   }
 

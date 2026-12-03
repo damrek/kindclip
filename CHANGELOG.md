@@ -10,8 +10,15 @@ listed. History before v1.0.0 is left to the release list.
 
 ## [2.5.0] - 2026-12-03
 
+### Added
+
+- **Preferences search**: a search box filters every option by name across the
+  General, Appearance, Data and Shortcuts panes.
+
 ### Changed
 
+- **Keyboard shortcuts**: the list now has its own pane below Data, and `?`
+  opens Preferences directly on it.
 - **Close to tray**: the preference now starts off. Turn it on to keep kindclip
   in the tray when the window closes, so reminders keep arriving.
 

@@ -1,8 +1,14 @@
 <script lang="ts">
   import { getContext } from "svelte";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
+  import { foldText } from "../lib/library";
   import { commandKeyLabel, isMacPlatform } from "../lib/shortcuts";
 
+  interface Props {
+    filter?: string;
+  }
+
+  const { filter = "" }: Props = $props();
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
   const mod = commandKeyLabel(isMacPlatform(navigator.userAgent));
 
@@ -54,10 +60,28 @@
       ],
     },
   ]);
+
+  const needle = $derived(foldText(filter.trim()));
+  const visibleGroups = $derived.by(() => {
+    if (needle === "") {
+      return groups;
+    }
+    return groups
+      .map((group) => {
+        const titleMatches = foldText(group.title).includes(needle);
+        return {
+          ...group,
+          rows: group.rows.filter(
+            (row) => titleMatches || foldText(row.label).includes(needle),
+          ),
+        };
+      })
+      .filter((group) => group.rows.length > 0);
+  });
 </script>
 
 <div class="divide-y divide-line-subtle">
-  {#each groups as group (group.title)}
+  {#each visibleGroups as group (group.title)}
     <div class="px-3 py-2.5">
       <p class="text-[11px] font-medium text-fg-muted">{group.title}</p>
       <dl class="mt-1.5 space-y-1">

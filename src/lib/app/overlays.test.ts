@@ -99,6 +99,13 @@ describe("Overlays", () => {
     expect(fake.renders()).toBe(0);
   });
 
+  it("remembers the pane a preferences dialog opens on", () => {
+    const overlays = new Overlays(fakeDom().dom);
+
+    overlays.openPreferences("shortcuts");
+    expect(overlays.preferencesPanel).toBe("shortcuts");
+  });
+
   it("refuses the palette while another dialog blocks it", () => {
     const overlays = new Overlays(fakeDom().dom);
     overlays.openPalette(true);

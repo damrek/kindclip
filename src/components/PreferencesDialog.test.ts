@@ -19,6 +19,7 @@ interface DialogProps {
   autoBackup: boolean;
   closeToTray: boolean;
   autostart: boolean;
+  initialPanel?: "general" | "appearance" | "data" | "shortcuts";
   onLocale: (locale: Locale) => void;
   onTheme: (choice: ThemeMode) => void;
   onPalette: (palette: DarkPalette) => void;
@@ -76,14 +77,38 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("PreferencesDialog", () => {
-  it("opens on General with the language row and the shortcut list", () => {
+  it("opens on General with the language row and no shortcut list", () => {
     renderDialog();
 
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe(
       "true",
     );
     expect(screen.getByRole("combobox", { name: "Language" })).not.toBeNull();
+    expect(screen.queryByText("Keyboard shortcuts")).toBeNull();
+  });
+
+  it("lists the keyboard shortcuts in their own pane below Data", async () => {
+    renderDialog();
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual([
+      "General",
+      "Appearance",
+      "Data",
+      "Shortcuts",
+    ]);
+
+    await fireEvent.click(screen.getByRole("tab", { name: "Shortcuts" }));
+
     expect(screen.getByText("Keyboard shortcuts")).not.toBeNull();
+    expect(screen.getByText("Search all clippings")).not.toBeNull();
+  });
+
+  it("opens on a requested pane", () => {
+    renderDialog({ initialPanel: "shortcuts" });
+
+    expect(screen.getByRole("tab", { name: "Shortcuts" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(screen.getByText("Search all clippings")).not.toBeNull();
   });
 
@@ -104,7 +129,44 @@ describe("PreferencesDialog", () => {
 
     await fireEvent.keyDown(screen.getByRole("tab", { name: "Appearance" }), { key: "End" });
 
-    expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Shortcuts" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+  });
+
+  it("filters options across panes from the search box", async () => {
+    renderDialog();
+    const search = screen.getByRole("searchbox", { name: /search options/i });
+
+    await fireEvent.input(search, { target: { value: "backup" } });
+
+    expect(screen.getByText("Daily backups on launch (keep the last 7)")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Back up library…" })).not.toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
+    expect(screen.queryByText("Keyboard shortcuts")).toBeNull();
+  });
+
+  it("finds a keyboard shortcut by its label", async () => {
+    renderDialog();
+    const search = screen.getByRole("searchbox", { name: /search options/i });
+
+    await fireEvent.input(search, { target: { value: "quote" } });
+
+    expect(screen.getByText("Copy as quote")).not.toBeNull();
+    expect(screen.queryByText("Search all clippings")).toBeNull();
+  });
+
+  it("reports when nothing matches and clears with Escape", async () => {
+    renderDialog();
+    const search = screen.getByRole("searchbox", { name: /search options/i });
+
+    await fireEvent.input(search, { target: { value: "nonsense" } });
+    expect(screen.getByText("No options match “nonsense”.")).not.toBeNull();
+
+    await fireEvent.keyDown(search, { key: "Escape" });
+
+    expect(screen.getByRole("combobox", { name: "Language" })).not.toBeNull();
+    expect(screen.getByText("General", { selector: "h3" })).not.toBeNull();
   });
 
   it("applies a change from every control shape", async () => {
