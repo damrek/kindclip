@@ -26,6 +26,8 @@ listed. History before v1.0.0 is left to the release list.
 
 - **Closing the window**: with close-to-tray off, the close button did nothing
   and kindclip stayed alive in the tray. Closing now quits the app.
+- **Preferences**: `?` switches to Shortcuts even when the dialog is already
+  open, and the selected pane is no longer named twice in the panel.
 
 ## [2.4.0] - 2026-12-01
 

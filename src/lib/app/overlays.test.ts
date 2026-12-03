@@ -106,6 +106,25 @@ describe("Overlays", () => {
     expect(overlays.preferencesPanel).toBe("shortcuts");
   });
 
+  it("switches an open preferences dialog to a requested pane", () => {
+    const overlays = new Overlays(fakeDom().dom);
+    overlays.openPreferences();
+
+    overlays.openPreferences("shortcuts");
+
+    expect(overlays.preferences).toBe(true);
+    expect(overlays.preferencesPanel).toBe("shortcuts");
+  });
+
+  it("keeps the current pane when preferences reopens without a request", () => {
+    const overlays = new Overlays(fakeDom().dom);
+    overlays.openPreferences("data");
+
+    overlays.openPreferences();
+
+    expect(overlays.preferencesPanel).toBe("data");
+  });
+
   it("refuses the palette while another dialog blocks it", () => {
     const overlays = new Overlays(fakeDom().dom);
     overlays.openPalette(true);

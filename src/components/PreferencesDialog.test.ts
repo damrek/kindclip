@@ -63,11 +63,11 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     ...mocks,
     ...overrides,
   };
-  render(PreferencesDialog, {
+  const view = render(PreferencesDialog, {
     props,
     context: new Map([[I18N_CONTEXT_KEY, testI18n()]]),
   });
-  return mocks;
+  return { ...mocks, props, rerender: view.rerender };
 }
 
 beforeAll(installDomStubs);
@@ -85,6 +85,7 @@ describe("PreferencesDialog", () => {
     );
     expect(screen.getByRole("combobox", { name: "Language" })).not.toBeNull();
     expect(screen.queryByText("Keyboard shortcuts")).toBeNull();
+    expect(screen.queryByText("General", { selector: "h3" })).toBeNull();
   });
 
   it("lists the keyboard shortcuts in their own pane below Data", async () => {
@@ -110,6 +111,30 @@ describe("PreferencesDialog", () => {
       "true",
     );
     expect(screen.getByText("Search all clippings")).not.toBeNull();
+  });
+
+  it("switches pane when the requested pane changes while open", async () => {
+    const view = renderDialog();
+
+    await view.rerender({ ...view.props, initialPanel: "shortcuts" });
+
+    expect(screen.getByRole("tab", { name: "Shortcuts" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(screen.getByText("Search all clippings")).not.toBeNull();
+  });
+
+  it("points every tab at the results region while searching", async () => {
+    renderDialog();
+    const search = screen.getByRole("searchbox", { name: /search options/i });
+
+    await fireEvent.input(search, { target: { value: "backup" } });
+
+    expect(screen.getByRole("region", { name: "Search results" })).not.toBeNull();
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab.getAttribute("aria-controls")).toBe("prefs-search-results");
+      expect(tab.getAttribute("aria-selected")).toBe("false");
+    }
   });
 
   it("moves between panes with the arrow keys", async () => {
@@ -140,7 +165,7 @@ describe("PreferencesDialog", () => {
 
     await fireEvent.input(search, { target: { value: "backup" } });
 
-    expect(screen.getByText("Daily backups on launch (keep the last 7)")).not.toBeNull();
+    expect(screen.getByText("Daily backups on launch (keep 7)")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Back up library…" })).not.toBeNull();
     expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
     expect(screen.queryByText("Keyboard shortcuts")).toBeNull();
@@ -166,7 +191,7 @@ describe("PreferencesDialog", () => {
     await fireEvent.keyDown(search, { key: "Escape" });
 
     expect(screen.getByRole("combobox", { name: "Language" })).not.toBeNull();
-    expect(screen.getByText("General", { selector: "h3" })).not.toBeNull();
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe("prefs-tab-general");
   });
 
   it("applies a change from every control shape", async () => {
@@ -198,7 +223,7 @@ describe("PreferencesDialog", () => {
     await fireEvent.click(screen.getByRole("tab", { name: "Data" }));
 
     const toggle = screen.getByRole("switch", {
-      name: "Daily backups on launch (keep the last 7)",
+      name: "Daily backups on launch (keep 7)",
     });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await fireEvent.click(toggle);
@@ -238,7 +263,7 @@ describe("PreferencesDialog", () => {
     await fireEvent.click(screen.getByRole("switch", { name: "Start with the system" }));
     expect(mocks.onAutostart).toHaveBeenCalledWith(true);
     expect(
-      screen.getByText("Reminders keep arriving while kindclip stays in the tray. Quitting stops them."),
+      screen.getByText("Reminders keep arriving in the tray; quitting stops them."),
     ).not.toBeNull();
   });
 

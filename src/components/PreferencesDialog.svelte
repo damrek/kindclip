@@ -233,6 +233,11 @@
     }
   }
 
+  $effect(() => {
+    const requested = initialPanel;
+    if (requested !== untrack(() => panel)) selectPanel(requested);
+  });
+
   function onTabKeydown(event: KeyboardEvent, index: number): void {
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     const target =
@@ -275,7 +280,7 @@
 </script>
 
 {#snippet sectionLabel(id: string, key: I18nKey)}
-  <h4 id={id} class="text-[11px] font-medium text-fg-muted">{i18n.t(key)}</h4>
+  <h3 id={id} class="text-[11px] font-medium text-fg-muted">{i18n.t(key)}</h3>
 {/snippet}
 
 {#snippet switchRow(
@@ -452,8 +457,8 @@
           type="button"
           role="tab"
           id={`prefs-tab-${item.id}`}
-          aria-selected={panel === item.id}
-          aria-controls={`prefs-panel-${item.id}`}
+          aria-selected={!searching && panel === item.id}
+          aria-controls={searching ? "prefs-search-results" : `prefs-panel-${item.id}`}
           tabindex={panel === item.id ? 0 : -1}
           onclick={() => selectPanel(item.id)}
           onkeydown={(event) => onTabKeydown(event, index)}
@@ -495,7 +500,9 @@
                 ? "mt-8 border-t border-line-subtle pt-5 first:mt-0 first:border-t-0 first:pt-0"
                 : ""}
             >
-              <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.general")}</h3>
+              {#if searching}
+                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.general")}</h3>
+              {/if}
 
               {#if sectionMatches("general", "prefs.section.app", ["lang.label"])}
                 <section class="mt-3" aria-labelledby="prefs-section-app">
@@ -549,7 +556,9 @@
                 ? "mt-8 border-t border-line-subtle pt-5 first:mt-0 first:border-t-0 first:pt-0"
                 : ""}
             >
-              <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
+              {#if searching}
+                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
+              {/if}
 
               {#if sectionMatches("appearance", "prefs.section.color", [
                 "prefs.theme",
@@ -653,7 +662,9 @@
                 ? "mt-8 border-t border-line-subtle pt-5 first:mt-0 first:border-t-0 first:pt-0"
                 : ""}
             >
-              <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.data")}</h3>
+              {#if searching}
+                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.data")}</h3>
+              {/if}
 
               {#if sectionMatches("data", "prefs.section.backups", [
                 "prefs.autoBackup",
@@ -738,7 +749,9 @@
                 ? "mt-8 border-t border-line-subtle pt-5 first:mt-0 first:border-t-0 first:pt-0"
                 : ""}
             >
-              <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
+              {#if searching}
+                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
+              {/if}
 
               <section class="mt-3" aria-labelledby="prefs-shortcuts">
                 {@render sectionLabel("prefs-shortcuts", "shortcuts.title")}

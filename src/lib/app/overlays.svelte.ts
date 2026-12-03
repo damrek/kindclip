@@ -179,10 +179,13 @@ export class Overlays {
     this.filters = false;
   }
 
-  openPreferences(panel: PreferencesPanel = "general"): void {
-    if (this.preferences) return;
+  openPreferences(panel?: PreferencesPanel): void {
+    if (this.preferences) {
+      if (panel !== undefined) this.preferencesPanel = panel;
+      return;
+    }
     this.rememberOpener();
-    this.preferencesPanel = panel;
+    this.preferencesPanel = panel ?? "general";
     this.preferences = true;
   }
 
