@@ -176,7 +176,7 @@ describe("PreferencesDialog", () => {
     await fireEvent.click(screen.getByRole("switch", { name: "Start with the system" }));
     expect(mocks.onAutostart).toHaveBeenCalledWith(true);
     expect(
-      screen.getByText("Reminders are delivered even when the window is closed. Quitting from the tray stops them."),
+      screen.getByText("Reminders keep arriving while kindclip stays in the tray. Quitting stops them."),
     ).not.toBeNull();
   });
 

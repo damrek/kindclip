@@ -139,9 +139,13 @@ cargo test -p kindclip commands::
   The pool only exists after the frontend calls `Database.load`, so delivery
   starts one tick after boot. The frontend only schedules and lists.
 - The tray is built in Rust and its labels arrive through `set_tray_labels`,
-  because Rust never owns UI language. Closing the window hides it only while
-  `prefs.closeToTray` is on and the tray exists; `core:window:allow-hide` is
-  required, and quitting from the tray is the only way to stop reminders.
+  because Rust never owns UI language. Close-to-tray is opt-in: only while
+  `prefs.closeToTray` is on and the tray exists does closing hide the window;
+  with it off the window is destroyed and the app quits. Tauri's JS
+  `onCloseRequested` calls `window.destroy()` when the handler does not call
+  `preventDefault`, so `capabilities/default.json` must keep
+  `core:window:allow-destroy` beside `core:window:allow-hide`; a missing one
+  fails only at runtime and leaves the close button dead.
 - Autostart is opt-in (`set_autostart`), launches the app with `--hidden`, and
   Linux registers it through the autostart plugin's desktop entry.
 - The app opens one shared SQLite connection, runs migrations at startup and

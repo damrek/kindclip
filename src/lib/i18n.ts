@@ -100,7 +100,7 @@ const es = {
   "prefs.closeToTray": "Cerrar la ventana a la bandeja",
   "prefs.autostart": "Arrancar con el sistema",
   "prefs.remindersHint":
-    "Los recordatorios se entregan aunque la ventana esté cerrada. Salir desde la bandeja los detiene.",
+    "Los recordatorios siguen llegando mientras kindclip permanezca en la bandeja. Si sales, se detienen.",
   "tray.open": "Abrir kindclip",
   "tray.quit": "Salir",
   "prefs.diagnostics": "Diagnóstico",
@@ -507,7 +507,7 @@ export const DICTIONARIES: Record<Locale, Record<I18nKey, string>> = {
     "prefs.closeToTray": "Close the window to the tray",
     "prefs.autostart": "Start with the system",
     "prefs.remindersHint":
-      "Reminders are delivered even when the window is closed. Quitting from the tray stops them.",
+      "Reminders keep arriving while kindclip stays in the tray. Quitting stops them.",
     "tray.open": "Open kindclip",
     "tray.quit": "Quit",
     "prefs.diagnostics": "Diagnostics",
@@ -818,7 +818,7 @@ export const DICTIONARIES: Record<Locale, Record<I18nKey, string>> = {
     "prefs.closeToTray": "Fermer la fenêtre dans la barre d'état",
     "prefs.autostart": "Lancer au démarrage",
     "prefs.remindersHint":
-      "Les rappels arrivent même fenêtre fermée. Quitter depuis la barre d'état les arrête.",
+      "Les rappels continuent d'arriver tant que kindclip reste dans la barre d'état. Quitter les arrête.",
     "tray.open": "Ouvrir kindclip",
     "tray.quit": "Quitter",
     "prefs.diagnostics": "Diagnostic",
@@ -1130,7 +1130,7 @@ export const DICTIONARIES: Record<Locale, Record<I18nKey, string>> = {
     "prefs.closeToTray": "Fenster in den Infobereich schließen",
     "prefs.autostart": "Mit dem System starten",
     "prefs.remindersHint":
-      "Erinnerungen kommen auch bei geschlossenem Fenster an. Beenden über den Infobereich stoppt sie.",
+      "Erinnerungen kommen weiter an, solange kindclip im Infobereich bleibt. Beenden stoppt sie.",
     "tray.open": "kindclip öffnen",
     "tray.quit": "Beenden",
     "prefs.diagnostics": "Diagnose",
@@ -1442,7 +1442,7 @@ export const DICTIONARIES: Record<Locale, Record<I18nKey, string>> = {
     "prefs.closeToTray": "Chiudi la finestra nella barra delle applicazioni",
     "prefs.autostart": "Avvia con il sistema",
     "prefs.remindersHint":
-      "I promemoria arrivano anche a finestra chiusa. Uscire dalla barra delle applicazioni li interrompe.",
+      "I promemoria continuano ad arrivare finché kindclip resta nella barra delle applicazioni. Uscendo si fermano.",
     "tray.open": "Apri kindclip",
     "tray.quit": "Esci",
     "prefs.diagnostics": "Diagnostica",
