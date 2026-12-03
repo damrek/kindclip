@@ -116,6 +116,11 @@ cargo test -p kindclip commands::
   workflow refuses mismatches. The same commit updates `package-lock.json`,
   `Cargo.lock`, the `data-release-version` badge in `docs/index.html`, and adds
   the `CHANGELOG.md` section (user-visible entries only).
+- The release workflow recomputes the bump from commits since the last tag, so
+  the release commit must be the branch's last change: a `feat` or `fix` after
+  a `chore(release)` commit needs a new version and the changelog section
+  rewritten, not a second section. `src/lib/release-version.test.ts` pins both
+  lockfiles and the docs badge to `package.json` so the next drift fails a test.
 - Signing a local release needs `TAURI_SIGNING_PRIVATE_KEY` and
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; never commit their values. The public key
   is embedded in `tauri.conf.json`.

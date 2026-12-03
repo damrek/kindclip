@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.5.0] - 2026-12-03
+
+### Changed
+
+- **Close to tray**: the preference now starts off. Turn it on to keep kindclip
+  in the tray when the window closes, so reminders keep arriving.
+
+### Fixed
+
+- **Closing the window**: with close-to-tray off, the close button did nothing
+  and kindclip stayed alive in the tray. Closing now quits the app.
+
 ## [2.4.0] - 2026-12-01
 
 ### Added
