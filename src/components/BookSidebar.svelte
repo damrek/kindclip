@@ -71,7 +71,12 @@
       (view === "books" ? shownBooks.length === 0 : shownGroups.length === 0),
   );
 
+  function groupOpen(key: string): boolean {
+    return bookQuery.trim() !== "" || !collapsed.has(key);
+  }
+
   function toggleGroup(key: string): void {
+    if (bookQuery.trim() !== "") return;
     if (collapsed.has(key)) {
       collapsed.delete(key);
     } else {
@@ -185,7 +190,6 @@
         onclick={() => (sortOpen = !sortOpen)}
         aria-expanded={sortOpen}
         aria-haspopup="menu"
-        aria-label={i18n.t("sidebar.sortLabel")}
         class="flex w-full items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-xs text-fg-muted transition hover:bg-surface-hover"
       >
         <span class="min-w-0 truncate">
@@ -295,7 +299,7 @@
       </span>
     </button>
 
-    {#if view === "authors" && !noMatches}
+    {#if view === "authors" && !noMatches && bookQuery.trim() === ""}
       <div class="mt-2 flex items-center justify-end gap-1">
         <button
           type="button"
@@ -335,7 +339,7 @@
             <button
               type="button"
               onclick={() => toggleGroup(group.key)}
-              aria-expanded={!collapsed.has(group.key)}
+              aria-expanded={groupOpen(group.key)}
               aria-controls={`author-group-${index}`}
               class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface-hover"
             >
@@ -354,14 +358,14 @@
               </span>
               <Icon
                 name="chevron"
-                class="h-4 w-4 shrink-0 text-fg-subtle transition-transform {collapsed.has(group.key)
-                  ? ''
-                  : 'rotate-90'}"
+                class="h-4 w-4 shrink-0 text-fg-subtle transition-transform {groupOpen(group.key)
+                  ? 'rotate-90'
+                  : ''}"
               />
             </button>
             <div
               id={`author-group-${index}`}
-              hidden={collapsed.has(group.key)}
+              hidden={!groupOpen(group.key)}
               class="ml-3 space-y-1 border-l border-line-subtle pl-2"
             >
               {#each group.books as book (book.id)}

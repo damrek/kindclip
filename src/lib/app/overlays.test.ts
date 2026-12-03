@@ -114,6 +114,7 @@ describe("Overlays", () => {
 
     expect(overlays.preferences).toBe(true);
     expect(overlays.preferencesPanel).toBe("shortcuts");
+    expect(overlays.preferencesRequest).toBe(2);
   });
 
   it("keeps the current pane when preferences reopens without a request", () => {

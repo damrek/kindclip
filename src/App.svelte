@@ -1245,6 +1245,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     closeToTray={prefs.closeToTray}
     autostart={prefs.autostart}
     initialPanel={overlays.preferencesPanel}
+    request={overlays.preferencesRequest}
     onLocale={prefs.setLocale}
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}

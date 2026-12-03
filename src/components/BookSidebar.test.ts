@@ -112,6 +112,20 @@ describe("sidebar search", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Limpiar búsqueda" }));
     expect(screen.getByText("Dracula")).toBeTruthy();
   });
+
+  it("reveals matches inside a collapsed author group", async () => {
+    renderSidebar({ view: "authors" });
+    await fireEvent.click(screen.getByRole("button", { name: /Charles Dickens/ }));
+    expect(screen.queryByRole("button", { name: /A Tale of Two Cities/ })).toBeNull();
+
+    const input = screen.getByRole("searchbox", { name: /Buscar libro o autor/ });
+    await fireEvent.input(input, { target: { value: "tale" } });
+
+    expect(screen.getByRole("button", { name: /A Tale of Two Cities/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Charles Dickens/ }).getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
 });
 
 describe("sidebar counts and rhythm", () => {

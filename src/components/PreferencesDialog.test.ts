@@ -20,6 +20,7 @@ interface DialogProps {
   closeToTray: boolean;
   autostart: boolean;
   initialPanel?: "general" | "appearance" | "data" | "shortcuts";
+  request?: number;
   onLocale: (locale: Locale) => void;
   onTheme: (choice: ThemeMode) => void;
   onPalette: (palette: DarkPalette) => void;
@@ -124,16 +125,30 @@ describe("PreferencesDialog", () => {
     expect(screen.getByText("Search all clippings")).not.toBeNull();
   });
 
-  it("points every tab at the results region while searching", async () => {
+  it("switches to a repeated request for the same pane", async () => {
+    const view = renderDialog({ initialPanel: "shortcuts" });
+    await fireEvent.click(screen.getByRole("tab", { name: "General" }));
+
+    await view.rerender({ ...view.props, request: 1 });
+
+    expect(screen.getByRole("tab", { name: "Shortcuts" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(screen.getByText("Search all clippings")).not.toBeNull();
+  });
+
+  it("points every tab at the results panel while searching", async () => {
     renderDialog();
     const search = screen.getByRole("searchbox", { name: /search options/i });
 
     await fireEvent.input(search, { target: { value: "backup" } });
 
-    expect(screen.getByRole("region", { name: "Search results" })).not.toBeNull();
+    expect(screen.getByRole("tabpanel", { name: "Search results" })).not.toBeNull();
     for (const tab of screen.getAllByRole("tab")) {
       expect(tab.getAttribute("aria-controls")).toBe("prefs-search-results");
-      expect(tab.getAttribute("aria-selected")).toBe("false");
+      expect(tab.getAttribute("aria-selected")).toBe(
+        tab.textContent?.trim() === "General" ? "true" : "false",
+      );
     }
   });
 

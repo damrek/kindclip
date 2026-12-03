@@ -112,11 +112,13 @@ describe("filter panel facets", () => {
   it("replaces the bottom fade with a show-more control", async () => {
     renderMenu();
     const remaining = GROUPS.length - 5;
+    expect(screen.queryByText("Mary Shelley")).toBeNull();
     const button = screen.getByRole("button", {
       name: `Ver ${countText("es", "author", remaining)} más`,
     });
     await fireEvent.click(button);
     expect(screen.getByRole("button", { name: "Ver menos" })).toBeTruthy();
+    expect(screen.getByText("Mary Shelley")).toBeTruthy();
   });
 
   it("uses one consistent column of rows instead of two unequal columns", () => {

@@ -94,6 +94,7 @@ export class Overlays {
   filters = $state(false);
   preferences = $state(false);
   preferencesPanel = $state<PreferencesPanel>("general");
+  preferencesRequest = $state(0);
   reminder = $state(false);
   reminderList = $state(false);
   selectedId = $state<number | null>(null);
@@ -181,11 +182,15 @@ export class Overlays {
 
   openPreferences(panel?: PreferencesPanel): void {
     if (this.preferences) {
-      if (panel !== undefined) this.preferencesPanel = panel;
+      if (panel !== undefined) {
+        this.preferencesPanel = panel;
+        this.preferencesRequest += 1;
+      }
       return;
     }
     this.rememberOpener();
     this.preferencesPanel = panel ?? "general";
+    this.preferencesRequest += 1;
     this.preferences = true;
   }
 

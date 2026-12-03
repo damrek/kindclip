@@ -57,6 +57,7 @@
     closeToTray: boolean;
     autostart: boolean;
     initialPanel?: PanelId;
+    request?: number;
     onLocale: (locale: Locale) => void;
     onTheme: (choice: ThemeMode) => void;
     onPalette: (palette: DarkPalette) => void;
@@ -83,6 +84,7 @@
     closeToTray,
     autostart,
     initialPanel = "general",
+    request = 0,
     onLocale,
     onTheme,
     onPalette,
@@ -235,7 +237,8 @@
 
   $effect(() => {
     const requested = initialPanel;
-    if (requested !== untrack(() => panel)) selectPanel(requested);
+    const revision = request;
+    if (revision >= 0 && requested !== untrack(() => panel)) selectPanel(requested);
   });
 
   function onTabKeydown(event: KeyboardEvent, index: number): void {
@@ -457,7 +460,7 @@
           type="button"
           role="tab"
           id={`prefs-tab-${item.id}`}
-          aria-selected={!searching && panel === item.id}
+          aria-selected={panel === item.id}
           aria-controls={searching ? "prefs-search-results" : `prefs-panel-${item.id}`}
           tabindex={panel === item.id ? 0 : -1}
           onclick={() => selectPanel(item.id)}
@@ -479,9 +482,8 @@
         use:fade.track
         class="h-full overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
       >
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
-          role={searching ? "region" : "tabpanel"}
+          role="tabpanel"
           id={searching ? "prefs-search-results" : `prefs-panel-${panel}`}
           aria-labelledby={searching ? undefined : `prefs-tab-${panel}`}
           aria-label={searching ? i18n.t("prefs.searchResults") : undefined}

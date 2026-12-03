@@ -122,7 +122,11 @@
     return [...pinned, ...rest];
   });
 
-  const hiddenAuthors = $derived(Math.max(0, visibleAuthors.length - 5));
+  const authorLimit = $derived(Math.max(5, activePinnedAuthors.length));
+  const hiddenAuthors = $derived(Math.max(0, visibleAuthors.length - authorLimit));
+  const shownAuthors = $derived(
+    authorsExpanded ? visibleAuthors : visibleAuthors.slice(0, authorLimit),
+  );
 
   const tagsFade = new ScrollFade();
 
@@ -259,10 +263,10 @@
       aria-label={i18n.t("filters.title")}
       tabindex="-1"
       bind:this={panel}
-      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised p-2 shadow-lg outline-none"
+      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none"
     >
       <div
-        class="sticky top-0 z-10 -mx-2 -mt-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"
+        class="sticky top-0 z-10 -mx-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"
       >
         <span class="flex items-center gap-1.5 text-sm font-semibold text-fg">
           <Icon name="filter" class="h-3.5 w-3.5 text-fg-muted" />
@@ -352,7 +356,7 @@
             {#if visibleAuthors.length === 0}
               <p class="px-2 py-2 text-sm text-fg-muted">{i18n.t("filters.noMatch")}</p>
             {:else}
-              {#each visibleAuthors as group (group.key)}
+              {#each shownAuthors as group (group.key)}
                 <label
                   class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-hover"
                 >
