@@ -1,6 +1,6 @@
 /** One shape for everything the list, the sidebar and the saved filter agree
  * on. Adding a filter means touching this interface, its two mappers and the
- * snapshot in App — the compiler flags any mapper that forgets it. */
+ * snapshot in boot.svelte.ts — the compiler flags any mapper that forgets it. */
 import type { StoredFilterState } from "./db";
 import {
   DEFAULT_CLIPPING_SORT,

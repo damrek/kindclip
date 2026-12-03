@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Verify the updater manifest tauri-action published.
 #
 # The action merges each leg's platform entry into latest.json as the leg
 # finishes, and two failures are invisible from the release page: a platform

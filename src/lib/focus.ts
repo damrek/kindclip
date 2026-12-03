@@ -10,7 +10,6 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
-/** Svelte action: take focus as soon as the dialog panel mounts. */
 export function focusOnMount(node: HTMLElement): { destroy: () => void } {
   node.focus();
   return { destroy: () => {} };
@@ -37,7 +36,6 @@ export function selectOnInteraction(
   };
 }
 
-/** Svelte action: keep Tab and Shift+Tab inside the dialog panel. */
 export function trapFocus(node: HTMLElement): { destroy: () => void } {
   function onKeydown(event: KeyboardEvent): void {
     if (event.key !== "Tab") {

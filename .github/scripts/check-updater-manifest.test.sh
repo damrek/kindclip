@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Tests for check-updater-manifest.sh. Dependency-free apart from jq, which the
-# release job already requires: run with
+# Dependency-free apart from jq, which the release job already requires: run with
 #   bash .github/scripts/check-updater-manifest.test.sh
 set -euo pipefail
 

@@ -240,8 +240,6 @@ code {
   overflow: hidden;
 }
 
-/* Header */
-
 .site-header {
   position: sticky;
   top: 0;
@@ -360,8 +358,6 @@ code {
   height: 14px;
 }
 
-/* Buttons */
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -420,8 +416,6 @@ code {
 .btn-block {
   width: 100%;
 }
-
-/* Hero */
 
 .hero {
   padding: clamp(56px, 7vw, 92px) 0 clamp(44px, 5vw, 64px);
@@ -570,8 +564,6 @@ code {
   font-weight: 600;
 }
 
-/* Ledger */
-
 .ledger {
   border-block: 1px solid var(--line);
   background: var(--page-alt);
@@ -619,8 +611,6 @@ code {
   line-height: 1.45;
   text-wrap: pretty;
 }
-
-/* Proof band */
 
 .proof {
   border-bottom: 1px solid var(--line);
@@ -680,8 +670,6 @@ code {
   font-weight: 600;
 }
 
-/* Sections */
-
 .section {
   padding: clamp(64px, 8vw, 104px) 0;
   scroll-margin-top: 84px;
@@ -717,8 +705,6 @@ code {
   line-height: 1.7;
   text-wrap: pretty;
 }
-
-/* Features */
 
 .features {
   display: grid;
@@ -762,8 +748,6 @@ code {
   line-height: 1.62;
   text-wrap: pretty;
 }
-
-/* Screenshot plates */
 
 .plate {
   margin: 0;
@@ -811,8 +795,6 @@ code {
   max-width: 980px;
   margin: clamp(44px, 6vw, 64px) auto 0;
 }
-
-/* My Clippings.txt */
 
 .spread {
   display: grid;
@@ -980,8 +962,6 @@ code {
   background: var(--sheet-panel);
   color: var(--sheet-fg);
 }
-
-/* Theme lab */
 
 .theme-lab {
   display: grid;
@@ -1259,8 +1239,6 @@ code {
   --p-soft: #2b3350;
 }
 
-/* Keyboard */
-
 .split {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
@@ -1346,8 +1324,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* Install */
-
 .install-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -1427,8 +1403,6 @@ kbd {
   text-align: center;
 }
 
-/* FAQ */
-
 .faq-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
@@ -1504,8 +1478,6 @@ kbd {
   white-space: normal;
 }
 
-/* Closing */
-
 .closing {
   padding: clamp(56px, 8vw, 88px) 0;
   background: var(--sheet);
@@ -1580,8 +1552,6 @@ kbd {
   letter-spacing: 0;
 }
 
-/* Footer */
-
 .site-footer {
   padding: 44px 0 36px;
   border-top: 1px solid var(--line);
@@ -1653,8 +1623,6 @@ kbd {
   color: var(--subtle);
   font-size: 12px;
 }
-
-/* Responsive */
 
 @media (max-width: 960px) {
   .nav {

@@ -1,4 +1,4 @@
-/** Locale, theme, palette, font scale and the auto-backup preference.
+/** Locale, theme, palette, font scale, density, auto-backup, close-to-tray and autostart.
  *
  * The module owns the state, the fast localStorage cache that the pre-paint
  * script reads, and the DB hydration rules; the DOM application arrives as a

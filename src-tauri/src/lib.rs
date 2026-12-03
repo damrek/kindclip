@@ -1,5 +1,3 @@
-//! kindclip application library entry point.
-//!
 //! Data layer: schema migrations run automatically when the
 //! `sqlite:kindclip.db` pool is (pre)loaded. All SQL goes through the
 //! frontend data layer (`src/lib/db/`); Rust owns parsing and the import and
