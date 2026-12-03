@@ -834,7 +834,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       {/if}
       <aside
         id="book-sidebar"
-        class="absolute inset-y-0 left-0 z-30 w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
+        class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
           ? ''
           : 'hidden'}"
       >

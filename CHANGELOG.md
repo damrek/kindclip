@@ -14,6 +14,8 @@ listed. History before v1.0.0 is left to the release list.
 
 - **Preferences search**: a search box filters every option by name across the
   General, Appearance, Data and Shortcuts panes.
+- **Book search**: the library sidebar filters books by title or author, with a
+  clear action and an empty state when nothing matches.
 
 ### Changed
 
@@ -21,6 +23,9 @@ listed. History before v1.0.0 is left to the release list.
   opens Preferences directly on it.
 - **Close to tray**: the preference now starts off. Turn it on to keep kindclip
   in the tray when the window closes, so reminders keep arriving.
+- **Library sidebar**: the view switch, one sort menu for key and direction,
+  and the book search share a header above the list, which leaves more room for
+  titles.
 
 ### Fixed
 
