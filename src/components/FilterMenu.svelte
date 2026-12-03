@@ -164,9 +164,9 @@
 
 {#snippet sectionLabel(label: string, selected: number, divided: boolean, authorTotal?: number)}
   <p
-    class="flex items-center justify-between gap-2 px-2 pb-1 text-xs font-medium text-fg-muted {divided
-      ? 'mt-1 border-t border-line-subtle pt-2'
-      : 'pt-1'}"
+    class="flex items-center justify-between gap-2 px-2 pb-1.5 text-xs font-medium text-fg-muted {divided
+      ? 'mt-2 border-t border-line-subtle pt-3'
+      : 'pt-2'}"
   >
     <span class="flex min-w-0 items-center gap-1.5">
       <span class="min-w-0 truncate">{label}</span>
@@ -262,7 +262,7 @@
       class="absolute right-0 z-20 mt-1 max-h-[70vh] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised p-2 shadow-lg outline-none"
     >
       <div
-        class="sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"
+        class="sticky top-0 z-10 -mx-2 -mt-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"
       >
         <span class="flex items-center gap-1.5 text-sm font-semibold text-fg">
           <Icon name="filter" class="h-3.5 w-3.5 text-fg-muted" />
@@ -388,7 +388,7 @@
           <button
             type="button"
             onclick={() => (authorsExpanded = !authorsExpanded)}
-            class="w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium text-accent-text transition hover:bg-surface-hover"
+            class="mt-1.5 w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium text-accent-text transition hover:bg-surface-hover"
           >
             {authorsExpanded
               ? i18n.t("filters.showLess")
@@ -401,10 +401,10 @@
 
       {#if tags.length === 0}
         <div
-          class="mt-1 flex items-center justify-between gap-2 border-t border-line-subtle px-2 pt-2 text-xs"
+          class="mt-2 flex flex-col gap-0.5 border-t border-line-subtle px-2 pb-1 pt-3 text-xs"
         >
-          <span class="shrink-0 font-medium text-fg-muted">{i18n.t("filters.tags")}</span>
-          <span class="min-w-0 truncate text-fg-subtle">{i18n.t("filters.tagsHint")}</span>
+          <span class="font-medium text-fg-muted">{i18n.t("filters.tags")}</span>
+          <span class="text-fg-subtle">{i18n.t("filters.tagsHint")}</span>
         </div>
       {:else}
         {@render sectionLabel(i18n.t("filters.tags"), tagIds.length, true)}
