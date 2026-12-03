@@ -26,6 +26,10 @@ listed. History before v1.0.0 is left to the release list.
 - **Library sidebar**: the view switch, one sort menu for key and direction,
   and the book search share a header above the list, which leaves more room for
   titles.
+- **Filter panel**: the live result count and the selected-filter count sit in
+  the header, the rows use one column, and a "Show N more" control replaces the
+  bottom fade on long tag lists. A short hint explains how to filter when no
+  tags exist.
 
 ### Fixed
 

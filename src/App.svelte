@@ -917,6 +917,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
             editedOnly={filters.values.editedOnly}
             tagIds={filters.values.tagIds}
             tags={view.filterTags}
+            resultCount={list.result?.total ?? 0}
             onToggleAuthor={toggleAuthor}
             onToggleKind={toggleKind}
             onToggleFavorites={toggleFavoritesOnly}
@@ -989,13 +990,6 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
                 </button>
               </span>
             {/each}
-            <button
-              type="button"
-              onclick={clearFilters}
-              class="ml-1 text-xs font-medium text-fg-muted underline-offset-2 transition hover:text-fg hover:underline"
-            >
-              {t("results.clear")}
-            </button>
           </div>
         {/if}
 
