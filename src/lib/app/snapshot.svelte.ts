@@ -14,15 +14,20 @@ import {
   backupDate,
   baseName,
   inspectBackupFile,
-  isBackupError,
-  schemaVersion,
   selectAutoBackupsToDelete,
   type AutoBackup,
   type AutoBackupPaths,
   type AutoBackupPruneReport,
-  type BackupInfo,
 } from "../backup";
-import { closeDb, getDb, type DbPort } from "../db";
+import {
+  closeDb,
+  getDb,
+  isBackupError,
+  schemaVersion,
+  writeSnapshot,
+  type BackupInfo,
+  type DbPort,
+} from "../db";
 import { commandError, describeError } from "../errors";
 import type { Translate } from "../format";
 import { logger, type Logger } from "../log";
@@ -143,7 +148,7 @@ export class SnapshotState {
       }
       await this.deps.backend.clearTarget(path);
       const port = await this.deps.getPort();
-      await port.execute("VACUUM INTO $1", [path]);
+      await writeSnapshot(port, path);
       this.deps.log.info(`backup: wrote ${baseName(path)}`);
       this.backup.status = this.deps.t("backup.done", { file: baseName(path) });
       return true;
@@ -174,7 +179,7 @@ export class SnapshotState {
 
       const paths = await this.deps.backend.prepare(date);
       const port = await this.deps.getPort();
-      await port.execute("VACUUM INTO $1", [paths.tempPath]);
+      await writeSnapshot(port, paths.tempPath);
       await this.deps.backend.commit(paths);
       this.deps.log.info(`auto-backup: wrote ${finalName}`);
 

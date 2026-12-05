@@ -3,7 +3,7 @@
   import { donutSegments } from "../lib/donut";
   import { I18N_CONTEXT_KEY, type I18nContext, countText } from "../lib/i18n";
   import { ScrollFade } from "../lib/scrollFade.svelte";
-  import type { ReadingStats } from "../lib/stats";
+  import type { ReadingStats } from "../lib/db";
   import type { ClippingKind } from "../lib/types";
   import Modal from "./Modal.svelte";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";

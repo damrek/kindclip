@@ -6,8 +6,8 @@
     autoBackupDate,
     formatBackupSize,
     type AutoBackup,
-    type BackupInfo,
   } from "../lib/backup";
+  import type { BackupInfo } from "../lib/db";
 
   interface Props {
     fileName: string;

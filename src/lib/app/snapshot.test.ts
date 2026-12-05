@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BackupError, backupDate, type AutoBackup } from "../backup";
-import type { DbPort } from "../db";
+import { backupDate, type AutoBackup } from "../backup";
+import { BackupError, type DbPort } from "../db";
 import type { I18nKey, TranslateParams } from "../i18n";
 import {
   SnapshotState,

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StatsState, type StatsStateDeps } from "./stats.svelte";
-import type { DbPort } from "../db";
+import type { DbPort, ReadingStats } from "../db";
 import type { I18nKey, TranslateParams } from "../i18n";
-import type { ReadingStats } from "../stats";
 
 const t = (key: I18nKey, params?: TranslateParams): string =>
   params === undefined ? key : `${key} ${JSON.stringify(params)}`;

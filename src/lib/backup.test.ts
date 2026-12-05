@@ -1,20 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   AUTO_BACKUP_KEEP,
-  BackupError,
   autoBackupDate,
   autoBackupDue,
   backupDate,
   baseName,
   formatBackupSize,
-  inspectBackup,
   inspectBackupFile,
   isAutoBackupName,
-  schemaVersion,
   selectAutoBackupsToDelete,
   type BackupFileDeps,
 } from "./backup";
-import type { DbPort } from "./db";
+import { BackupError, inspectBackup, schemaVersion, type DbPort } from "./db";
 
 /** Query answers keyed by a substring of the SQL, in lookup order. */
 interface Answer {

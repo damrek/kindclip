@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY } from "../lib/i18n";
-import type { ReadingStats } from "../lib/stats";
+import type { ReadingStats } from "../lib/db";
 import type { ClippingRow } from "../lib/types";
 import { a11yViolations } from "../test/a11y";
 import { installDomStubs, testI18n } from "../test/component";

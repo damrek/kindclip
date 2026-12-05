@@ -5,18 +5,19 @@ import {
   cancelReminder,
   deleteBook,
   importParsedClippings,
+  inspectBackup,
   listPendingReminders,
+  loadReadingStats,
   mergeBooks,
   removeImportedFile,
   setReminder,
+  TOP_BOOKS,
   buildCountQuery,
   buildListQuery,
   buildSearchQuery,
   type DbPort,
 } from "./db";
-import { inspectBackup } from "./backup";
 import { emptyFilter } from "./library";
-import { loadReadingStats, TOP_BOOKS } from "./stats";
 import type { ClippingDto, ClippingFilter } from "./types";
 
 /** Applied in order, exactly like tauri-plugin-sql does at startup. */
