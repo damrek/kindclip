@@ -1,6 +1,9 @@
-use serde::Serialize;
+use std::path::Path;
 
-use super::CommandError;
+use serde::Serialize;
+use tauri::State;
+
+use super::{CommandError, PathGrants};
 use sha2::{Digest, Sha256};
 
 #[derive(Debug, Serialize)]
@@ -15,8 +18,22 @@ pub struct ParsedFile {
 
 /// Read `My Clippings.txt` from disk, hash it (dedupe key) and parse it.
 #[tauri::command]
-pub fn parse_clippings_file(path: String) -> Result<ParsedFile, CommandError> {
-    let bytes = std::fs::read(&path).map_err(|err| {
+pub fn parse_clippings_file(
+    grants: State<'_, PathGrants>,
+    path: String,
+) -> Result<ParsedFile, CommandError> {
+    parse_clippings_file_at(&grants, &path)
+}
+
+pub(crate) fn parse_clippings_file_at(
+    grants: &PathGrants,
+    path: &str,
+) -> Result<ParsedFile, CommandError> {
+    grants.require_import_file(Path::new(path)).map_err(|err| {
+        log::warn!("import: rejected '{path}': {err}");
+        CommandError::new("parse", err)
+    })?;
+    let bytes = std::fs::read(path).map_err(|err| {
         log::warn!("import: cannot read '{path}': {err}");
         CommandError::new("parse", format!("cannot read file '{path}': {err}"))
     })?;
@@ -33,7 +50,7 @@ pub fn parse_clippings_file(path: String) -> Result<ParsedFile, CommandError> {
         parsed.skipped
     );
     Ok(ParsedFile {
-        path,
+        path: path.to_string(),
         file_hash,
         clippings: parsed.clippings,
         skipped: parsed.skipped,
@@ -43,6 +60,7 @@ pub fn parse_clippings_file(path: String) -> Result<ParsedFile, CommandError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::test_support::fresh_dir;
 
     #[test]
     fn parses_a_real_file_from_disk() {
@@ -52,7 +70,9 @@ mod tests {
             "Title (Author)\n- Your Highlight on page 1 | Location 1-2 | Added on Monday, January 6, 2020 10:15:00 AM\n\nHi.\n==========\n",
         )
         .unwrap();
-        let parsed = parse_clippings_file(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_import_file(&path).unwrap();
+        let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(parsed.clippings.len(), 1);
         assert_eq!(parsed.clippings[0].title, "Title");
         assert_eq!(parsed.file_hash.len(), 64);
@@ -69,7 +89,9 @@ mod tests {
              broken block without a meta line\n==========\n\n==========\n",
         )
         .unwrap();
-        let parsed = parse_clippings_file(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_import_file(&path).unwrap();
+        let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(parsed.clippings.len(), 1);
         assert_eq!(parsed.skipped, 1);
         std::fs::remove_file(&path).ok();
@@ -83,7 +105,9 @@ mod tests {
             "broken block without a meta line\n==========\njust some text\n==========\n",
         )
         .unwrap();
-        let parsed = parse_clippings_file(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_import_file(&path).unwrap();
+        let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert!(parsed.clippings.is_empty());
         assert_eq!(parsed.skipped, 2);
         std::fs::remove_file(&path).ok();
@@ -91,7 +115,42 @@ mod tests {
 
     #[test]
     fn missing_file_is_an_error() {
-        let result = parse_clippings_file("/definitely/not/here/clippings.txt".to_string());
+        let grants = PathGrants::default();
+        let result = parse_clippings_file_at(&grants, "/definitely/not/here/clippings.txt");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn rejects_a_file_outside_the_dialog_grant() {
+        let dir = fresh_dir("kindclip-t4-parse-grant");
+        let chosen = dir.join("chosen.txt");
+        let foreign = dir.join("foreign.txt");
+        std::fs::write(&chosen, "chosen").unwrap();
+        std::fs::write(&foreign, "secret").unwrap();
+        let grants = PathGrants::default();
+        grants.grant_import_file(&chosen).unwrap();
+
+        let result = parse_clippings_file_at(&grants, &foreign.to_string_lossy());
+
+        assert!(result.is_err());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn accepts_a_file_dropped_on_the_window() {
+        let dir = fresh_dir("kindclip-t4-parse-drop");
+        let dropped = dir.join("My Clippings.txt");
+        std::fs::write(
+            &dropped,
+            "Title (Author)\n- Your Highlight on page 1 | Location 1-2 | Added on Monday, January 6, 2020 10:15:00 AM\n\nHi.\n==========\n",
+        )
+        .unwrap();
+        let grants = PathGrants::default();
+        grants.grant_dropped(std::slice::from_ref(&dropped));
+
+        let parsed = parse_clippings_file_at(&grants, &dropped.to_string_lossy()).unwrap();
+
+        assert_eq!(parsed.clippings.len(), 1);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

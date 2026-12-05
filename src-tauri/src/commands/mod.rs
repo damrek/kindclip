@@ -39,6 +39,7 @@ mod backup;
 mod diagnostics;
 mod export;
 mod parse;
+mod paths;
 mod restore;
 mod shell;
 
@@ -50,5 +51,6 @@ pub(crate) use backup::*;
 pub(crate) use diagnostics::*;
 pub(crate) use export::*;
 pub(crate) use parse::*;
+pub(crate) use paths::*;
 pub(crate) use restore::*;
 pub(crate) use shell::*;

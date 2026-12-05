@@ -5,7 +5,7 @@
  * `SnapshotBackend`, so the state machine is unit-tested and the shell keeps
  * only the wiring. */
 import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import { AsyncTask } from "../asyncTask.svelte";
 import {
   AUTO_BACKUP_KEEP,
@@ -48,13 +48,13 @@ export interface SnapshotBackend {
 
 export function tauriSnapshotBackend(): SnapshotBackend {
   return {
-    saveDialog: async (defaultPath, filterName) => {
-      const picked = await save({
+    saveDialog: (defaultPath, filterName) =>
+      invoke<string | null>("pick_path", {
+        kind: "backupFile",
+        filterName,
+        extension: BACKUP_EXTENSION,
         defaultPath,
-        filters: [{ name: filterName, extensions: [BACKUP_EXTENSION] }],
-      });
-      return typeof picked === "string" ? picked : null;
-    },
+      }),
     openDialog: async (filterName) => {
       const picked = await open({
         multiple: false,

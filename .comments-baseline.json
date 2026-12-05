@@ -45,7 +45,7 @@
     "src/lib/app/actions.svelte.ts": 14,
     "src/lib/app/boot.svelte.ts": 22,
     "src/lib/app/catalog.svelte.ts": 8,
-    "src/lib/app/export.svelte.ts": 15,
+    "src/lib/app/export.svelte.ts": 14,
     "src/lib/app/filters.svelte.ts": 11,
     "src/lib/app/filters.test.ts": 1,
     "src/lib/app/import.svelte.ts": 6,

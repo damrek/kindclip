@@ -2,7 +2,7 @@
  * Markdown file per book), with the overwrite confirmation and the outcome
  * line in one place. */
 import { invoke } from "@tauri-apps/api/core";
-import { confirm, open, save } from "@tauri-apps/plugin-dialog";
+import { confirm } from "@tauri-apps/plugin-dialog";
 import { AsyncTask } from "../asyncTask.svelte";
 import { describeError } from "../errors";
 import {
@@ -39,17 +39,6 @@ export interface ExportBackend {
   writeFile: (path: string, contents: string) => Promise<void>;
 }
 
-/** Wrap the plugin save dialog; the other seams come straight from the shell. */
-export function saveDialog(
-  defaultPath: string,
-  extension: string,
-): Promise<string | null> {
-  return save({
-    defaultPath,
-    filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
-  }).then((path) => (typeof path === "string" ? path : null));
-}
-
 export interface ExportStateDeps {
   /** Rows the export writes, already filtered and sorted. */
   loadRows: () => Promise<ClippingRow[]>;
@@ -75,10 +64,7 @@ export function createExportState(
     ...deps,
     now: nowDate,
     backend: {
-      pickFolder: async (title) => {
-        const picked = await open({ directory: true, multiple: false, title });
-        return typeof picked === "string" ? picked : null;
-      },
+      pickFolder: (title) => invoke<string | null>("pick_path", { kind: "exportDir", title }),
       checkTargets: (dir, names) => invoke<string[]>("check_export_targets", { dir, names }),
       confirmReplace: (message, title) => confirm(message, { title, kind: "warning" }),
       writeFiles: (dir, files) => invoke<number>("write_export_files", { dir, files }),
@@ -90,7 +76,14 @@ export function createExportState(
           return fileName;
         }
       },
-      saveFile: saveDialog,
+      saveFile: (defaultPath, extension) =>
+        invoke<string | null>("pick_path", {
+          kind: "exportFile",
+          title: deps.t("export.title"),
+          filterName: extension.toUpperCase(),
+          extension,
+          defaultPath,
+        }),
       writeFile: (path, contents) => invoke("write_export_file", { path, contents }),
     },
     log: logger,

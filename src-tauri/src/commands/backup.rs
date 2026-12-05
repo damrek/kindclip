@@ -1,6 +1,8 @@
 use std::path::Path;
 
-use super::CommandError;
+use tauri::State;
+
+use super::{CommandError, PathGrants};
 
 /// Every SQLite database starts with this 16-byte header.
 const SQLITE_MAGIC: &[u8] = b"SQLite format 3\0";
@@ -40,25 +42,45 @@ pub fn validate_backup_file(path: String) -> Result<u64, CommandError> {
 /// The native save dialog already asked the user to confirm an overwrite;
 /// this only clears a regular file or accepts a path that does not exist yet.
 #[tauri::command]
-pub fn clear_backup_target(path: String) -> Result<(), CommandError> {
-    let path = Path::new(&path);
-    if path.is_dir() {
-        return Err(CommandError::new(
-            "backup-target",
-            format!("'{}' is a directory", path.display()),
-        ));
+pub fn clear_backup_target(
+    grants: State<'_, PathGrants>,
+    path: String,
+) -> Result<(), CommandError> {
+    clear_backup_target_at(&grants, &path)
+}
+
+pub(crate) fn clear_backup_target_at(grants: &PathGrants, path: &str) -> Result<(), CommandError> {
+    let target = Path::new(path);
+    grants
+        .require_backup_file(target)
+        .map_err(|err| CommandError::new("backup-target", err))?;
+    match std::fs::symlink_metadata(target) {
+        Ok(metadata) if !metadata.is_file() => {
+            return Err(CommandError::new(
+                "backup-target",
+                format!("'{}' is not a regular file", target.display()),
+            ));
+        }
+        Ok(_) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return Err(CommandError::new(
+                "backup-target",
+                format!("cannot inspect '{}': {err}", target.display()),
+            ));
+        }
     }
-    match std::fs::remove_file(path) {
+    match std::fs::remove_file(target) {
         Ok(()) => {
-            log::info!("backup: cleared existing target '{}'", path.display());
+            log::info!("backup: cleared existing target '{}'", target.display());
             Ok(())
         }
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(err) => {
-            log::warn!("backup: cannot clear '{}': {err}", path.display());
+            log::warn!("backup: cannot clear '{}': {err}", target.display());
             Err(CommandError::new(
                 "backup-target",
-                format!("cannot clear '{}': {err}", path.display()),
+                format!("cannot clear '{}': {err}", target.display()),
             ))
         }
     }
@@ -101,7 +123,9 @@ mod tests {
         let dir = backup_dir("clear-existing");
         let path = dir.join("backup.db");
         std::fs::write(&path, b"old").unwrap();
-        clear_backup_target(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_file(&path).unwrap();
+        clear_backup_target_at(&grants, &path.to_string_lossy()).unwrap();
         assert!(!path.exists());
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -110,7 +134,61 @@ mod tests {
     fn clear_backup_target_accepts_a_missing_file() {
         let dir = backup_dir("clear-missing");
         let path = dir.join("backup.db");
-        clear_backup_target(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_file(&path).unwrap();
+        clear_backup_target_at(&grants, &path.to_string_lossy()).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn clear_backup_target_rejects_a_file_outside_the_dialog_grant() {
+        let dir = backup_dir("clear-foreign");
+        let chosen = dir.join("chosen.db");
+        let foreign = dir.join("foreign.db");
+        std::fs::write(&foreign, b"keep").unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_file(&chosen).unwrap();
+
+        let result = clear_backup_target_at(&grants, &foreign.to_string_lossy());
+
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&foreign).unwrap(), b"keep");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn clear_backup_target_rejects_a_directory_target() {
+        let dir = backup_dir("clear-directory");
+        let target = dir.join("folder.db");
+        std::fs::create_dir_all(&target).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_file(&target).unwrap();
+
+        let result = clear_backup_target_at(&grants, &target.to_string_lossy());
+
+        assert!(result.is_err());
+        assert!(target.is_dir());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clear_backup_target_rejects_a_symlink_target() {
+        use std::os::unix::fs::symlink;
+
+        let dir = backup_dir("clear-symlink");
+        let file = dir.join("real.db");
+        std::fs::write(&file, b"keep").unwrap();
+        let link = dir.join("link.db");
+        symlink(&file, &link).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_file(&link).unwrap();
+
+        let result = clear_backup_target_at(&grants, &link.to_string_lossy());
+
+        assert!(result.is_err());
+        assert!(link.exists());
+        assert_eq!(std::fs::read(&file).unwrap(), b"keep");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

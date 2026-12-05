@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
+use tauri::State;
 
-use super::CommandError;
+use super::{CommandError, PathGrants};
 
 /// The separator set a file name must never carry: it is joined onto a folder.
 fn has_path_separator(name: &str) -> bool {
@@ -26,9 +27,33 @@ pub(crate) fn validate_file_name(name: &str) -> Result<(), String> {
 /// Write the exported document to disk: the frontend picks the target
 /// path through the native save dialog and this command persists the contents.
 #[tauri::command]
-pub fn write_export_file(path: String, contents: String) -> Result<(), CommandError> {
+pub fn write_export_file(
+    grants: State<'_, PathGrants>,
+    path: String,
+    contents: String,
+) -> Result<(), CommandError> {
+    write_export_file_at(&grants, &path, contents)
+}
+
+pub(crate) fn write_export_file_at(
+    grants: &PathGrants,
+    path: &str,
+    contents: String,
+) -> Result<(), CommandError> {
+    grants
+        .require_export_file(Path::new(path))
+        .map_err(|err| CommandError::new("export", err))?;
+    if std::fs::symlink_metadata(path)
+        .map(|meta| meta.file_type().is_symlink())
+        .unwrap_or(false)
+    {
+        return Err(CommandError::new(
+            "export",
+            format!("'{path}' is a symbolic link"),
+        ));
+    }
     let bytes = contents.len();
-    std::fs::write(&path, contents).map_err(|err| {
+    std::fs::write(path, contents).map_err(|err| {
         log::warn!("export: cannot write '{path}': {err}");
         CommandError::new("export", format!("cannot write file '{path}': {err}"))
     })?;
@@ -79,8 +104,23 @@ pub struct ExportFile {
 
 /// Report which per-book targets already exist, before replacing anything.
 #[tauri::command]
-pub fn check_export_targets(dir: String, names: Vec<String>) -> Result<Vec<String>, CommandError> {
-    let path = export_dir(&dir).map_err(|err| CommandError::new("export", err))?;
+pub fn check_export_targets(
+    grants: State<'_, PathGrants>,
+    dir: String,
+    names: Vec<String>,
+) -> Result<Vec<String>, CommandError> {
+    check_export_targets_in(&grants, &dir, names)
+}
+
+pub(crate) fn check_export_targets_in(
+    grants: &PathGrants,
+    dir: &str,
+    names: Vec<String>,
+) -> Result<Vec<String>, CommandError> {
+    grants
+        .require_export_dir(Path::new(dir))
+        .map_err(|err| CommandError::new("export", err))?;
+    let path = export_dir(dir).map_err(|err| CommandError::new("export", err))?;
     let mut existing = Vec::new();
     for name in names {
         validate_export_name(&name).map_err(|err| CommandError::new("export", err))?;
@@ -119,8 +159,23 @@ pub(crate) fn per_book_failure_message(index: usize, total: usize) -> String {
 /// Writes are per-file atomic, not all-or-nothing; a mid-run failure
 /// reports how many files were written.
 #[tauri::command]
-pub fn write_export_files(dir: String, files: Vec<ExportFile>) -> Result<usize, CommandError> {
-    let path = export_dir(&dir).map_err(|err| CommandError::new("export", err))?;
+pub fn write_export_files(
+    grants: State<'_, PathGrants>,
+    dir: String,
+    files: Vec<ExportFile>,
+) -> Result<usize, CommandError> {
+    write_export_files_in(&grants, &dir, files)
+}
+
+pub(crate) fn write_export_files_in(
+    grants: &PathGrants,
+    dir: &str,
+    files: Vec<ExportFile>,
+) -> Result<usize, CommandError> {
+    grants
+        .require_export_dir(Path::new(dir))
+        .map_err(|err| CommandError::new("export", err))?;
+    let path = export_dir(dir).map_err(|err| CommandError::new("export", err))?;
     let total = files.len();
     for file in &files {
         validate_export_name(&file.name).map_err(|err| CommandError::new("export", err))?;
@@ -202,19 +257,59 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("export.md");
         let contents = "# Title\n> Hola\n".to_string();
-        write_export_file(path.to_string_lossy().to_string(), contents.clone()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_export_file(&path).unwrap();
+        write_export_file_at(&grants, &path.to_string_lossy(), contents.clone()).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), contents);
         std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
-    fn write_export_file_errors_when_directory_is_missing() {
+    fn write_export_file_rejects_a_path_outside_the_dialog_grant() {
+        let dir = fresh_dir("kindclip-t3-export-grant");
+        let chosen = dir.join("chosen.md");
+        let foreign = dir.join("foreign.md");
+        let grants = PathGrants::default();
+        grants.grant_export_file(&chosen).unwrap();
+
+        let result = write_export_file_at(&grants, &foreign.to_string_lossy(), "x".to_string());
+
+        assert!(result.is_err());
+        assert!(!foreign.exists());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn write_export_file_rejects_a_target_that_was_never_granted() {
         let path = std::env::temp_dir()
             .join("kindclip-t3-missing-dir")
             .join("export.md");
-        let result = write_export_file(path.to_string_lossy().to_string(), "hola".to_string());
+        let grants = PathGrants::default();
+
+        let result = write_export_file_at(&grants, &path.to_string_lossy(), "hola".to_string());
+
         assert!(result.is_err());
-        assert!(result.unwrap_err().message.contains("cannot write file"));
+        assert!(!path.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_export_file_rejects_a_granted_symlink() {
+        use std::os::unix::fs::symlink;
+
+        let dir = fresh_dir("kindclip-t3-export-symlink");
+        let target = dir.join("target.md");
+        std::fs::write(&target, "old").unwrap();
+        let link = dir.join("link.md");
+        symlink(&target, &link).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_export_file(&link).unwrap();
+
+        let result = write_export_file_at(&grants, &link.to_string_lossy(), "new".to_string());
+
+        assert!(result.is_err());
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "old");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -235,8 +330,11 @@ mod tests {
         let dir = per_book_dir("check-existing");
         std::fs::write(dir.join("a.md"), "# A").unwrap();
         std::fs::create_dir_all(dir.join("b.md")).unwrap();
-        let found = check_export_targets(
-            dir.to_string_lossy().to_string(),
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&dir).unwrap();
+        let found = check_export_targets_in(
+            &grants,
+            &dir.to_string_lossy(),
             vec!["a.md".to_string(), "b.md".to_string(), "c.md".to_string()],
         )
         .unwrap();
@@ -246,24 +344,32 @@ mod tests {
 
     #[test]
     fn check_export_targets_rejects_bad_directories_and_names() {
+        let grants = PathGrants::default();
         let missing = std::env::temp_dir().join("kindclip-t6-per-book-definitely-missing");
-        assert!(check_export_targets(
-            missing.to_string_lossy().to_string(),
+        assert!(check_export_targets_in(
+            &grants,
+            &missing.to_string_lossy(),
             vec!["a.md".to_string()],
         )
         .is_err());
 
         let file = std::env::temp_dir().join("kindclip-t6-per-book-not-a-dir");
         std::fs::write(&file, "x").unwrap();
-        assert!(
-            check_export_targets(file.to_string_lossy().to_string(), vec!["a.md".to_string()],)
-                .is_err()
-        );
+        let file_grants = PathGrants::default();
+        file_grants.grant_export_dir(&file).unwrap();
+        assert!(check_export_targets_in(
+            &file_grants,
+            &file.to_string_lossy(),
+            vec!["a.md".to_string()]
+        )
+        .is_err());
         std::fs::remove_file(&file).ok();
 
         let dir = per_book_dir("check-unsafe");
-        assert!(check_export_targets(
-            dir.to_string_lossy().to_string(),
+        grants.grant_export_dir(&dir).unwrap();
+        assert!(check_export_targets_in(
+            &grants,
+            &dir.to_string_lossy(),
             vec!["../escape.md".to_string()],
         )
         .is_err());
@@ -271,12 +377,32 @@ mod tests {
     }
 
     #[test]
+    fn check_export_targets_rejects_a_directory_outside_the_dialog_grant() {
+        let granted = per_book_dir("check-granted");
+        let foreign = per_book_dir("check-foreign");
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&granted).unwrap();
+
+        assert!(check_export_targets_in(
+            &grants,
+            &foreign.to_string_lossy(),
+            vec!["a.md".to_string()],
+        )
+        .is_err());
+        std::fs::remove_dir_all(&granted).ok();
+        std::fs::remove_dir_all(&foreign).ok();
+    }
+
+    #[test]
     fn write_export_files_writes_every_file_and_replaces_only_targets() {
         let dir = per_book_dir("write-all");
         std::fs::write(dir.join("a.md"), "old").unwrap();
         std::fs::write(dir.join("keep.txt"), "foreign").unwrap();
-        let written = write_export_files(
-            dir.to_string_lossy().to_string(),
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&dir).unwrap();
+        let written = write_export_files_in(
+            &grants,
+            &dir.to_string_lossy(),
             vec![export_file("a.md", "# New A"), export_file("b.md", "# B")],
         )
         .unwrap();
@@ -297,8 +423,11 @@ mod tests {
     fn write_export_files_reports_written_count_on_mid_run_failure() {
         let dir = per_book_dir("write-mid-failure");
         std::fs::create_dir_all(dir.join("b.md")).unwrap();
-        let result = write_export_files(
-            dir.to_string_lossy().to_string(),
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&dir).unwrap();
+        let result = write_export_files_in(
+            &grants,
+            &dir.to_string_lossy(),
             vec![
                 export_file("a.md", "# A"),
                 export_file("b.md", "# B"),
@@ -328,8 +457,11 @@ mod tests {
     #[test]
     fn write_export_files_rejects_traversal_before_writing_anything() {
         let dir = per_book_dir("write-traversal");
-        let result = write_export_files(
-            dir.to_string_lossy().to_string(),
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&dir).unwrap();
+        let result = write_export_files_in(
+            &grants,
+            &dir.to_string_lossy(),
             vec![
                 export_file("a.md", "# A"),
                 export_file("../escape.md", "# X"),
@@ -338,5 +470,24 @@ mod tests {
         assert!(result.is_err());
         assert!(!dir.join("a.md").exists());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn write_export_files_rejects_a_directory_outside_the_dialog_grant() {
+        let granted = per_book_dir("write-granted");
+        let foreign = per_book_dir("write-foreign");
+        let grants = PathGrants::default();
+        grants.grant_export_dir(&granted).unwrap();
+
+        let result = write_export_files_in(
+            &grants,
+            &foreign.to_string_lossy(),
+            vec![export_file("a.md", "# A")],
+        );
+
+        assert!(result.is_err());
+        assert!(!foreign.join("a.md").exists());
+        std::fs::remove_dir_all(&granted).ok();
+        std::fs::remove_dir_all(&foreign).ok();
     }
 }
