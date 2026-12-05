@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyFontFamily,
   applyFontScale,
+  FONT_FAMILIES,
   FONT_SCALES,
+  loadFontFamily,
   loadFontScale,
   nextFontScale,
   resolveFontPercent,
@@ -58,5 +61,30 @@ describe("applyFontScale", () => {
     expect(style.fontSize).toBe("112.5%");
     applyFontScale(element, "medium");
     expect(style.fontSize).toBe("100%");
+  });
+});
+
+describe("loadFontFamily", () => {
+  it("defaults to inter", () => {
+    expect(loadFontFamily(null)).toBe("inter");
+    expect(loadFontFamily("comic")).toBe("inter");
+    expect(loadFontFamily("")).toBe("inter");
+  });
+
+  it("keeps every supported stored choice", () => {
+    for (const family of FONT_FAMILIES) {
+      expect(loadFontFamily(family)).toBe(family);
+    }
+  });
+});
+
+describe("applyFontFamily", () => {
+  it("marks the chosen family on the document element", () => {
+    const dataset: Record<string, string> = {};
+    const element = { dataset } as unknown as HTMLElement;
+    applyFontFamily(element, "system");
+    expect(dataset.font).toBe("system");
+    applyFontFamily(element, "inter");
+    expect(dataset.font).toBe("inter");
   });
 });

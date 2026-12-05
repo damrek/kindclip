@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY, type Locale } from "../lib/i18n";
 import type { DarkPalette, ThemeMode } from "../lib/theme";
-import type { FontScale } from "../lib/font";
+import type { FontFamily, FontScale } from "../lib/font";
 import type { Density } from "../lib/density";
 import { installDomStubs, testI18n } from "../test/component";
 import PreferencesDialog from "./PreferencesDialog.svelte";
@@ -13,6 +13,7 @@ interface DialogProps {
   theme: ThemeMode;
   palette: DarkPalette;
   font: FontScale;
+  fontFamily: FontFamily;
   density: Density;
   backingUp: boolean;
   backupStatus: string | null;
@@ -25,6 +26,7 @@ interface DialogProps {
   onTheme: (choice: ThemeMode) => void;
   onPalette: (palette: DarkPalette) => void;
   onFont: (scale: FontScale) => void;
+  onFontFamily: (family: FontFamily) => void;
   onDensity: (level: Density) => void;
   onAutoBackup: (enabled: boolean) => void;
   onCloseToTray: (enabled: boolean) => void;
@@ -42,6 +44,7 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     onTheme: vi.fn((): void => {}),
     onPalette: vi.fn((): void => {}),
     onFont: vi.fn((): void => {}),
+    onFontFamily: vi.fn((): void => {}),
     onDensity: vi.fn((): void => {}),
     onAutoBackup: vi.fn((): void => {}),
     onCloseToTray: vi.fn((): void => {}),
@@ -57,6 +60,7 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     theme: "system",
     palette: "atom-one-dark",
     font: "medium",
+    fontFamily: "inter",
     density: "comfortable",
     backingUp: false,
     backupStatus: null,
@@ -227,6 +231,11 @@ describe("PreferencesDialog", () => {
       target: { value: "large" },
     });
     expect(mocks.onFont).toHaveBeenCalledWith("large");
+
+    await fireEvent.change(screen.getByRole("combobox", { name: "Font" }), {
+      target: { value: "system" },
+    });
+    expect(mocks.onFontFamily).toHaveBeenCalledWith("system");
 
     await fireEvent.click(screen.getByRole("button", { name: "Spacious" }));
     expect(mocks.onDensity).toHaveBeenCalledWith("spacious");

@@ -41,6 +41,10 @@
         var storedDensity = localStorage.getItem("kindclip-density");
         document.documentElement.dataset.density =
           densities.indexOf(storedDensity) >= 0 ? storedDensity : "comfortable";
+        var fonts = ["inter", "system"];
+        var storedFont = localStorage.getItem("kindclip-font-family");
+        document.documentElement.dataset.font =
+          fonts.indexOf(storedFont) >= 0 ? storedFont : "inter";
       } catch (e) {}
     </script>
   </head>

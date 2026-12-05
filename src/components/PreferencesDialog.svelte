@@ -22,7 +22,7 @@
     type DarkPalette,
     type ThemeMode,
   } from "../lib/theme";
-  import { FONT_SCALES, type FontScale } from "../lib/font";
+  import { FONT_FAMILIES, FONT_SCALES, type FontFamily, type FontScale } from "../lib/font";
   import { DENSITIES, type Density } from "../lib/density";
   import { ScrollFade } from "../lib/scrollFade.svelte";
 
@@ -48,6 +48,7 @@
     theme: ThemeMode;
     palette: DarkPalette;
     font: FontScale;
+    fontFamily: FontFamily;
     density: Density;
     backingUp: boolean;
     backupStatus: string | null;
@@ -60,6 +61,7 @@
     onTheme: (choice: ThemeMode) => void;
     onPalette: (palette: DarkPalette) => void;
     onFont: (scale: FontScale) => void;
+    onFontFamily: (family: FontFamily) => void;
     onDensity: (level: Density) => void;
     onAutoBackup: (enabled: boolean) => void;
     onCloseToTray: (enabled: boolean) => void;
@@ -76,6 +78,7 @@
     theme,
     palette,
     font,
+    fontFamily,
     density,
     backingUp,
     backupStatus,
@@ -88,6 +91,7 @@
     onTheme,
     onPalette,
     onFont,
+    onFontFamily,
     onDensity,
     onAutoBackup,
     onCloseToTray,
@@ -146,7 +150,7 @@
     {
       panel: "appearance",
       title: "prefs.section.text",
-      rows: ["prefs.font", "prefs.density"],
+      rows: ["prefs.fontFamily", "prefs.font", "prefs.density"],
     },
     {
       panel: "data",
@@ -219,6 +223,9 @@
   );
   const fontOptions = $derived(
     FONT_SCALES.map((scale) => ({ value: scale, label: i18n.t(`font.${scale}`) })),
+  );
+  const fontFamilyOptions = $derived(
+    FONT_FAMILIES.map((family) => ({ value: family, label: i18n.t(`fontFamily.${family}`) })),
   );
   const densityOptions = $derived(
     DENSITIES.map((level) => ({ value: level, label: i18n.t(`density.${level}`) })),
@@ -623,12 +630,21 @@
               {/if}
 
               {#if sectionMatches("appearance", "prefs.section.text", [
+                "prefs.fontFamily",
                 "prefs.font",
                 "prefs.density",
               ])}
                 <section class="mt-5" aria-labelledby="prefs-section-text">
                   {@render sectionLabel("prefs-section-text", "prefs.section.text")}
                   <div class={CARD}>
+                    {@render selectRow(
+                      "type",
+                      i18n.t("prefs.fontFamily"),
+                      fontFamilyOptions,
+                      fontFamily,
+                      (next: string) => onFontFamily(next as FontFamily),
+                      rowMatches("appearance", "prefs.section.text", "prefs.fontFamily"),
+                    )}
                     {@render selectRow(
                       "type",
                       i18n.t("prefs.font"),

@@ -1249,6 +1249,7 @@
     theme={prefs.themeMode}
     palette={prefs.darkPalette}
     font={prefs.fontScale}
+    fontFamily={prefs.fontFamily}
     density={prefs.density}
     backingUp={snapshot.backup.busy}
     backupStatus={snapshot.backup.status}
@@ -1261,6 +1262,7 @@
     onTheme={prefs.setTheme}
     onPalette={prefs.setDarkPalette}
     onFont={prefs.setFontScale}
+    onFontFamily={prefs.setFontFamily}
     onDensity={prefs.setDensity}
     onAutoBackup={prefs.setAutoBackup}
     onCloseToTray={prefs.setCloseToTray}

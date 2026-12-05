@@ -1,10 +1,13 @@
 import { writeStored } from "./storage";
 
 export type FontScale = "xs" | "small" | "medium" | "large" | "xl";
+export type FontFamily = "inter" | "system";
 
 export const FONT_SCALES: FontScale[] = ["xs", "small", "medium", "large", "xl"];
+export const FONT_FAMILIES: FontFamily[] = ["inter", "system"];
 
 const STORAGE_KEY = "kindclip-font-scale";
+export const FONT_FAMILY_STORAGE_KEY = "kindclip-font-family";
 
 /** Equal 12.5-point steps; the three original values keep their exact size. */
 const PERCENTS: Record<FontScale, number> = {
@@ -35,4 +38,22 @@ export function loadFontScale(stored: string | null): FontScale {
 
 export function saveFontScale(scale: FontScale): void {
   writeStored(STORAGE_KEY, scale);
+}
+
+export function isFontFamily(value: unknown): value is FontFamily {
+  return (
+    typeof value === "string" && (FONT_FAMILIES as readonly string[]).includes(value)
+  );
+}
+
+export function loadFontFamily(stored: string | null): FontFamily {
+  return isFontFamily(stored) ? stored : "inter";
+}
+
+export function saveFontFamily(family: FontFamily): void {
+  writeStored(FONT_FAMILY_STORAGE_KEY, family);
+}
+
+export function applyFontFamily(element: HTMLElement, family: FontFamily): void {
+  element.dataset.font = family;
 }

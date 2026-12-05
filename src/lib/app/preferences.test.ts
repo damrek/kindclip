@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Preferences, type PreferencesDeps } from "./preferences.svelte";
 import { SETTINGS_KEYS } from "../db";
+import { loadFontFamily } from "../font";
+import { readStored } from "../storage";
 
 function fakeDeps(stored: Record<string, string> = {}) {
   const settings = new Map(Object.entries(stored));
@@ -18,6 +20,7 @@ function fakeDeps(stored: Record<string, string> = {}) {
     },
     applyTheme: (mode, palette) => applied.push({ kind: "theme", value: `${mode}:${palette}` }),
     applyFontScale: (scale) => applied.push({ kind: "font", value: scale }),
+    applyFontFamily: (family) => applied.push({ kind: "fontFamily", value: family }),
     applyDensity: (level) => applied.push({ kind: "density", value: level }),
     log: () => {},
   };
@@ -31,6 +34,7 @@ describe("Preferences.hydrate", () => {
       [SETTINGS_KEYS.theme]: "dark",
       [SETTINGS_KEYS.darkPalette]: "nord",
       [SETTINGS_KEYS.fontScale]: "large",
+      [SETTINGS_KEYS.fontFamily]: "system",
       [SETTINGS_KEYS.density]: "compact",
       [SETTINGS_KEYS.autoBackup]: "0",
     });
@@ -41,10 +45,12 @@ describe("Preferences.hydrate", () => {
     expect(prefs.themeMode).toBe("dark");
     expect(prefs.darkPalette).toBe("nord");
     expect(prefs.fontScale).toBe("large");
+    expect(prefs.fontFamily).toBe("system");
     expect(prefs.density).toBe("compact");
     expect(prefs.autoBackupEnabled).toBe(false);
     expect(applied).toContainEqual({ kind: "theme", value: "dark:nord" });
     expect(applied).toContainEqual({ kind: "font", value: "large" });
+    expect(applied).toContainEqual({ kind: "fontFamily", value: "system" });
     expect(applied).toContainEqual({ kind: "density", value: "compact" });
     expect(settings.get(SETTINGS_KEYS.theme)).toBe("dark");
   });
@@ -55,6 +61,7 @@ describe("Preferences.hydrate", () => {
       [SETTINGS_KEYS.theme]: "neon",
       [SETTINGS_KEYS.darkPalette]: "neon",
       [SETTINGS_KEYS.fontScale]: "huge",
+      [SETTINGS_KEYS.fontFamily]: "comic",
       [SETTINGS_KEYS.density]: "crowded",
     });
     const prefs = new Preferences(deps);
@@ -64,8 +71,10 @@ describe("Preferences.hydrate", () => {
     expect(settings.get(SETTINGS_KEYS.theme)).toBe(prefs.themeMode);
     expect(settings.get(SETTINGS_KEYS.darkPalette)).toBe(prefs.darkPalette);
     expect(settings.get(SETTINGS_KEYS.fontScale)).toBe(prefs.fontScale);
+    expect(settings.get(SETTINGS_KEYS.fontFamily)).toBe("inter");
     expect(settings.get(SETTINGS_KEYS.density)).toBe(prefs.density);
     expect(prefs.fontScale).not.toBe("huge");
+    expect(prefs.fontFamily).toBe("inter");
     expect(prefs.density).toBe("comfortable");
   });
 
@@ -130,6 +139,24 @@ describe("Preferences.hydrate", () => {
     expect(prefs.t("header.import")).toBe("Import");
   });
 
+  it("caches the font family before the DB agrees", () => {
+    const cache = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => cache.get(key) ?? null,
+      setItem: (key: string, value: string) => void cache.set(key, value),
+    });
+    try {
+      const { deps } = fakeDeps();
+      const prefs = new Preferences(deps);
+
+      prefs.setFontFamily("system");
+
+      expect(loadFontFamily(readStored("kindclip-font-family"))).toBe("system");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("survives a failing settings port", async () => {
     const deps: PreferencesDeps = {
       getSetting: async () => {
@@ -142,6 +169,7 @@ describe("Preferences.hydrate", () => {
       setAutostart: async () => {},
       applyTheme: () => {},
       applyFontScale: () => {},
+      applyFontFamily: () => {},
       applyDensity: () => {},
       log: () => {},
     };
@@ -162,6 +190,7 @@ describe("Preferences mutators as plain callbacks", () => {
       setTheme,
       setDarkPalette,
       setFontScale,
+      setFontFamily,
       setDensity,
       setAutoBackup,
       setCloseToTray,
@@ -172,6 +201,7 @@ describe("Preferences mutators as plain callbacks", () => {
     expect(() => setTheme("dark")).not.toThrow();
     expect(() => setDarkPalette("nord")).not.toThrow();
     expect(() => setFontScale("large")).not.toThrow();
+    expect(() => setFontFamily("system")).not.toThrow();
     expect(() => setDensity("spacious")).not.toThrow();
     expect(() => setAutoBackup(false)).not.toThrow();
     expect(() => setCloseToTray(false)).not.toThrow();
@@ -180,10 +210,12 @@ describe("Preferences mutators as plain callbacks", () => {
     expect(prefs.themeMode).toBe("dark");
     expect(prefs.darkPalette).toBe("nord");
     expect(prefs.fontScale).toBe("large");
+    expect(prefs.fontFamily).toBe("system");
     expect(prefs.density).toBe("spacious");
     expect(prefs.autoBackupEnabled).toBe(false);
     expect(applied).toContainEqual({ kind: "theme", value: "dark:nord" });
     expect(applied).toContainEqual({ kind: "font", value: "large" });
+    expect(applied).toContainEqual({ kind: "fontFamily", value: "system" });
     expect(applied).toContainEqual({ kind: "density", value: "spacious" });
   });
 });

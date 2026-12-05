@@ -415,6 +415,13 @@
   --card-meta-gap: 0.625rem;
 }
 
+html[data-font="system"] {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --default-font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 /* `inline` is required: utilities must emit `var(--surface)` so a nested
    `data-palette` block (the picker previews) can re-scope the whole theme. */
 @theme inline {
