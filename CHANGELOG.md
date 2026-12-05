@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.5.1] - 2026-12-05
+
+### Fixed
+
+- **CSV exports**: cells whose text starts with `=`, `+`, `-` or `@` are
+  prefixed with an apostrophe, so a spreadsheet cannot evaluate exported
+  clipping text as a formula.
+- **Backups and restore**: filesystem commands only touch the paths you pick
+  in a dialog, and each command's access is granted for its own purpose and
+  directory. Restore and backup validation reject anything outside the chosen
+  paths.
+
 ## [2.5.0] - 2026-12-03
 
 ### Added
