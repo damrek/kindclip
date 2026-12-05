@@ -2,7 +2,7 @@ use std::path::Path;
 
 use tauri::State;
 
-use super::{CommandError, PathGrants};
+use super::{CommandError, PathGrants, PathUse};
 
 /// Every SQLite database starts with this 16-byte header.
 const SQLITE_MAGIC: &[u8] = b"SQLite format 3\0";
@@ -39,10 +39,7 @@ pub(crate) fn validate_backup_file_at(
     grants: &PathGrants,
     path: &str,
 ) -> Result<u64, CommandError> {
-    grants.require_backup_path(Path::new(path)).map_err(|err| {
-        log::warn!("backup: rejected '{path}': {err}");
-        CommandError::new("invalid-backup", err)
-    })?;
+    grants.check(PathUse::BackupSource, Path::new(path), "invalid-backup")?;
     let size = read_sqlite_magic(Path::new(path)).map_err(|err| {
         log::warn!("backup: rejected '{path}': {err}");
         CommandError::new("invalid-backup", err)
@@ -65,9 +62,7 @@ pub fn clear_backup_target(
 
 pub(crate) fn clear_backup_target_at(grants: &PathGrants, path: &str) -> Result<(), CommandError> {
     let target = Path::new(path);
-    grants
-        .require_backup_file(target)
-        .map_err(|err| CommandError::new("backup-target", err))?;
+    grants.check(PathUse::BackupTarget, target, "backup-target")?;
     match std::fs::symlink_metadata(target) {
         Ok(metadata) if !metadata.is_file() => {
             return Err(CommandError::new(
@@ -111,7 +106,7 @@ mod tests {
         let path = dir.join("backup.db");
         write_sqlite(&path, b"payload");
         let grants = PathGrants::default();
-        grants.grant_backup_open(&path).unwrap();
+        grants.grant_for_test(PathUse::BackupSource, &path).unwrap();
         let size = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(size, 23);
         std::fs::remove_dir_all(&dir).ok();
@@ -123,7 +118,7 @@ mod tests {
         let path = dir.join("notes.txt");
         std::fs::write(&path, b"not a database at all").unwrap();
         let grants = PathGrants::default();
-        grants.grant_backup_open(&path).unwrap();
+        grants.grant_for_test(PathUse::BackupSource, &path).unwrap();
         let error = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap_err();
         assert!(error.message.contains("SQLite"), "{error}");
         std::fs::remove_dir_all(&dir).ok();
@@ -137,20 +132,25 @@ mod tests {
         write_sqlite(&chosen, b"chosen");
         write_sqlite(&foreign, b"foreign");
         let grants = PathGrants::default();
-        grants.grant_backup_open(&chosen).unwrap();
+        grants
+            .grant_for_test(PathUse::BackupSource, &chosen)
+            .unwrap();
 
         let error = validate_backup_file_at(&grants, &foreign.to_string_lossy()).unwrap_err();
 
-        assert!(error.message.contains("was not chosen"), "{error}");
+        assert!(error.message.contains("is not the file chosen"), "{error}");
         std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
     fn validate_backup_file_rejects_a_missing_file() {
-        let path = std::env::temp_dir().join("kindclip-t5-definitely-missing.db");
+        let dir = backup_dir("validate-missing");
+        let path = dir.join("definitely-missing.db");
         let grants = PathGrants::default();
+        grants.grant_for_test(PathUse::BackupSource, &path).unwrap();
         let error = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap_err();
         assert!(error.message.contains("cannot read file"), "{error}");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -159,7 +159,7 @@ mod tests {
         let path = dir.join("backup.db");
         std::fs::write(&path, b"old").unwrap();
         let grants = PathGrants::default();
-        grants.grant_backup_file(&path).unwrap();
+        grants.grant_for_test(PathUse::BackupTarget, &path).unwrap();
         clear_backup_target_at(&grants, &path.to_string_lossy()).unwrap();
         assert!(!path.exists());
         std::fs::remove_dir_all(&dir).ok();
@@ -170,7 +170,7 @@ mod tests {
         let dir = backup_dir("clear-missing");
         let path = dir.join("backup.db");
         let grants = PathGrants::default();
-        grants.grant_backup_file(&path).unwrap();
+        grants.grant_for_test(PathUse::BackupTarget, &path).unwrap();
         clear_backup_target_at(&grants, &path.to_string_lossy()).unwrap();
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -182,7 +182,9 @@ mod tests {
         let foreign = dir.join("foreign.db");
         std::fs::write(&foreign, b"keep").unwrap();
         let grants = PathGrants::default();
-        grants.grant_backup_file(&chosen).unwrap();
+        grants
+            .grant_for_test(PathUse::BackupTarget, &chosen)
+            .unwrap();
 
         let result = clear_backup_target_at(&grants, &foreign.to_string_lossy());
 
@@ -197,7 +199,9 @@ mod tests {
         let target = dir.join("folder.db");
         std::fs::create_dir_all(&target).unwrap();
         let grants = PathGrants::default();
-        grants.grant_backup_file(&target).unwrap();
+        grants
+            .grant_for_test(PathUse::BackupTarget, &target)
+            .unwrap();
 
         let result = clear_backup_target_at(&grants, &target.to_string_lossy());
 
@@ -217,7 +221,7 @@ mod tests {
         let link = dir.join("link.db");
         symlink(&file, &link).unwrap();
         let grants = PathGrants::default();
-        grants.grant_backup_file(&link).unwrap();
+        grants.grant_for_test(PathUse::BackupTarget, &link).unwrap();
 
         let result = clear_backup_target_at(&grants, &link.to_string_lossy());
 

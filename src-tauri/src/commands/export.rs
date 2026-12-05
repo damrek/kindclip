@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use tauri::State;
 
-use super::{CommandError, PathGrants};
+use super::{CommandError, PathGrants, PathUse};
 
 /// The separator set a file name must never carry: it is joined onto a folder.
 fn has_path_separator(name: &str) -> bool {
@@ -40,9 +40,7 @@ pub(crate) fn write_export_file_at(
     path: &str,
     contents: String,
 ) -> Result<(), CommandError> {
-    grants
-        .require_export_file(Path::new(path))
-        .map_err(|err| CommandError::new("export", err))?;
+    grants.check(PathUse::ExportFile, Path::new(path), "export")?;
     if std::fs::symlink_metadata(path)
         .map(|meta| meta.file_type().is_symlink())
         .unwrap_or(false)
@@ -117,9 +115,7 @@ pub(crate) fn check_export_targets_in(
     dir: &str,
     names: Vec<String>,
 ) -> Result<Vec<String>, CommandError> {
-    grants
-        .require_export_dir(Path::new(dir))
-        .map_err(|err| CommandError::new("export", err))?;
+    grants.check(PathUse::ExportDir, Path::new(dir), "export")?;
     let path = export_dir(dir).map_err(|err| CommandError::new("export", err))?;
     let mut existing = Vec::new();
     for name in names {
@@ -172,9 +168,7 @@ pub(crate) fn write_export_files_in(
     dir: &str,
     files: Vec<ExportFile>,
 ) -> Result<usize, CommandError> {
-    grants
-        .require_export_dir(Path::new(dir))
-        .map_err(|err| CommandError::new("export", err))?;
+    grants.check(PathUse::ExportDir, Path::new(dir), "export")?;
     let path = export_dir(dir).map_err(|err| CommandError::new("export", err))?;
     let total = files.len();
     for file in &files {
@@ -258,7 +252,7 @@ mod tests {
         let path = dir.join("export.md");
         let contents = "# Title\n> Hola\n".to_string();
         let grants = PathGrants::default();
-        grants.grant_export_file(&path).unwrap();
+        grants.grant_for_test(PathUse::ExportFile, &path).unwrap();
         write_export_file_at(&grants, &path.to_string_lossy(), contents.clone()).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), contents);
         std::fs::remove_dir_all(&dir).ok();
@@ -270,7 +264,7 @@ mod tests {
         let chosen = dir.join("chosen.md");
         let foreign = dir.join("foreign.md");
         let grants = PathGrants::default();
-        grants.grant_export_file(&chosen).unwrap();
+        grants.grant_for_test(PathUse::ExportFile, &chosen).unwrap();
 
         let result = write_export_file_at(&grants, &foreign.to_string_lossy(), "x".to_string());
 
@@ -303,7 +297,7 @@ mod tests {
         let link = dir.join("link.md");
         symlink(&target, &link).unwrap();
         let grants = PathGrants::default();
-        grants.grant_export_file(&link).unwrap();
+        grants.grant_for_test(PathUse::ExportFile, &link).unwrap();
 
         let result = write_export_file_at(&grants, &link.to_string_lossy(), "new".to_string());
 
@@ -331,7 +325,7 @@ mod tests {
         std::fs::write(dir.join("a.md"), "# A").unwrap();
         std::fs::create_dir_all(dir.join("b.md")).unwrap();
         let grants = PathGrants::default();
-        grants.grant_export_dir(&dir).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &dir).unwrap();
         let found = check_export_targets_in(
             &grants,
             &dir.to_string_lossy(),
@@ -356,7 +350,9 @@ mod tests {
         let file = std::env::temp_dir().join("kindclip-t6-per-book-not-a-dir");
         std::fs::write(&file, "x").unwrap();
         let file_grants = PathGrants::default();
-        file_grants.grant_export_dir(&file).unwrap();
+        file_grants
+            .grant_for_test(PathUse::ExportDir, &file)
+            .unwrap();
         assert!(check_export_targets_in(
             &file_grants,
             &file.to_string_lossy(),
@@ -366,7 +362,7 @@ mod tests {
         std::fs::remove_file(&file).ok();
 
         let dir = per_book_dir("check-unsafe");
-        grants.grant_export_dir(&dir).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &dir).unwrap();
         assert!(check_export_targets_in(
             &grants,
             &dir.to_string_lossy(),
@@ -381,7 +377,7 @@ mod tests {
         let granted = per_book_dir("check-granted");
         let foreign = per_book_dir("check-foreign");
         let grants = PathGrants::default();
-        grants.grant_export_dir(&granted).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &granted).unwrap();
 
         assert!(check_export_targets_in(
             &grants,
@@ -399,7 +395,7 @@ mod tests {
         std::fs::write(dir.join("a.md"), "old").unwrap();
         std::fs::write(dir.join("keep.txt"), "foreign").unwrap();
         let grants = PathGrants::default();
-        grants.grant_export_dir(&dir).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &dir).unwrap();
         let written = write_export_files_in(
             &grants,
             &dir.to_string_lossy(),
@@ -424,7 +420,7 @@ mod tests {
         let dir = per_book_dir("write-mid-failure");
         std::fs::create_dir_all(dir.join("b.md")).unwrap();
         let grants = PathGrants::default();
-        grants.grant_export_dir(&dir).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &dir).unwrap();
         let result = write_export_files_in(
             &grants,
             &dir.to_string_lossy(),
@@ -458,7 +454,7 @@ mod tests {
     fn write_export_files_rejects_traversal_before_writing_anything() {
         let dir = per_book_dir("write-traversal");
         let grants = PathGrants::default();
-        grants.grant_export_dir(&dir).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &dir).unwrap();
         let result = write_export_files_in(
             &grants,
             &dir.to_string_lossy(),
@@ -477,7 +473,7 @@ mod tests {
         let granted = per_book_dir("write-granted");
         let foreign = per_book_dir("write-foreign");
         let grants = PathGrants::default();
-        grants.grant_export_dir(&granted).unwrap();
+        grants.grant_for_test(PathUse::ExportDir, &granted).unwrap();
 
         let result = write_export_files_in(
             &grants,

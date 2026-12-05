@@ -36,4 +36,8 @@ the code contradicts it.
   section.
 - Reminder delivery starts one tick after boot: the plugin-sql pool only exists
   after the frontend calls `Database.load`.
+- A path grant binds a directory entry (canonical parent plus file name), with
+  the resolved target only as a second check. Matching on the canonical target
+  alone lets a grant on a symlink authorise its target; requiring the path to
+  still exist refuses a save target deleted after the pick.
 - `npm run dev` alone shows a placeholder instead of the app; use `npx tauri dev`.

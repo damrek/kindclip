@@ -37,9 +37,14 @@
 
 - Filesystem commands never trust a webview path: the native dialog runs in Rust
   through `pick_path`, which records the chosen path as a grant in `PathGrants`
-  (`src-tauri/src/commands/paths.rs`). `write_export_file`,
-  `check_export_targets`, `write_export_files`, `clear_backup_target` and
-  `parse_clippings_file` reject a target that does not match a grant.
+  (`src-tauri/src/commands/paths.rs`). A command names its purpose (`PathUse`)
+  and calls `PathGrants::check`; `parse_clippings_file`, `write_export_file`,
+  `check_export_targets`, `write_export_files`, `clear_backup_target`,
+  `validate_backup_file` and `restore_database_file` reject a target outside it.
+- The grant store owns the source map: a path dropped on the window is an import
+  source, and a snapshot listed by `list_auto_backups` is a backup source. A
+  dialog pick replaces the previous grant for its purpose; source grants
+  accumulate for the session.
 - Native drops are granted from `Builder::on_window_event`
   (`WindowEvent::DragDrop`, not the webview event, for config-created windows).
   `capabilities/default.json` must keep `core:window:allow-destroy` beside

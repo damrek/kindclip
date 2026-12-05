@@ -5,7 +5,7 @@ use tauri::State;
 use super::backup::read_sqlite_magic;
 use super::diagnostics::db_path;
 use super::export::with_suffix;
-use super::{CommandError, PathGrants};
+use super::{CommandError, PathGrants, PathUse};
 
 pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
     match (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
@@ -114,9 +114,7 @@ pub fn restore_database_file(
     grants: State<'_, PathGrants>,
     backup_path: String,
 ) -> Result<(), CommandError> {
-    grants
-        .require_backup_path(Path::new(&backup_path))
-        .map_err(|err| CommandError::new("restore", err))?;
+    grants.check(PathUse::BackupSource, Path::new(&backup_path), "restore")?;
     let db_path = db_path(&app)?;
     restore_database_at(Path::new(&backup_path), Path::new(&db_path))
         .map_err(|err| CommandError::new("restore", err))?;

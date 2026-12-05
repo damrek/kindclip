@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use tauri::State;
 
-use super::{CommandError, PathGrants};
+use super::{CommandError, PathGrants, PathUse};
 use sha2::{Digest, Sha256};
 
 #[derive(Debug, Serialize)]
@@ -29,10 +29,7 @@ pub(crate) fn parse_clippings_file_at(
     grants: &PathGrants,
     path: &str,
 ) -> Result<ParsedFile, CommandError> {
-    grants.require_import_file(Path::new(path)).map_err(|err| {
-        log::warn!("import: rejected '{path}': {err}");
-        CommandError::new("parse", err)
-    })?;
+    grants.check(PathUse::ImportFile, Path::new(path), "parse")?;
     let bytes = std::fs::read(path).map_err(|err| {
         log::warn!("import: cannot read '{path}': {err}");
         CommandError::new("parse", format!("cannot read file '{path}': {err}"))
@@ -71,7 +68,7 @@ mod tests {
         )
         .unwrap();
         let grants = PathGrants::default();
-        grants.grant_import_file(&path).unwrap();
+        grants.grant_for_test(PathUse::ImportFile, &path).unwrap();
         let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(parsed.clippings.len(), 1);
         assert_eq!(parsed.clippings[0].title, "Title");
@@ -90,7 +87,7 @@ mod tests {
         )
         .unwrap();
         let grants = PathGrants::default();
-        grants.grant_import_file(&path).unwrap();
+        grants.grant_for_test(PathUse::ImportFile, &path).unwrap();
         let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(parsed.clippings.len(), 1);
         assert_eq!(parsed.skipped, 1);
@@ -106,7 +103,7 @@ mod tests {
         )
         .unwrap();
         let grants = PathGrants::default();
-        grants.grant_import_file(&path).unwrap();
+        grants.grant_for_test(PathUse::ImportFile, &path).unwrap();
         let parsed = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert!(parsed.clippings.is_empty());
         assert_eq!(parsed.skipped, 2);
@@ -115,9 +112,15 @@ mod tests {
 
     #[test]
     fn missing_file_is_an_error() {
+        let dir = fresh_dir("kindclip-t4-parse-missing");
+        let path = dir.join("clippings.txt");
         let grants = PathGrants::default();
-        let result = parse_clippings_file_at(&grants, "/definitely/not/here/clippings.txt");
-        assert!(result.is_err());
+        grants.grant_for_test(PathUse::ImportFile, &path).unwrap();
+
+        let error = parse_clippings_file_at(&grants, &path.to_string_lossy()).unwrap_err();
+
+        assert!(error.message.contains("cannot read file"), "{error}");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
@@ -128,7 +131,7 @@ mod tests {
         std::fs::write(&chosen, "chosen").unwrap();
         std::fs::write(&foreign, "secret").unwrap();
         let grants = PathGrants::default();
-        grants.grant_import_file(&chosen).unwrap();
+        grants.grant_for_test(PathUse::ImportFile, &chosen).unwrap();
 
         let result = parse_clippings_file_at(&grants, &foreign.to_string_lossy());
 
