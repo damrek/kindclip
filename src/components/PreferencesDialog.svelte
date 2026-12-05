@@ -1,12 +1,10 @@
 <script lang="ts">
   import { getContext, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import { invoke } from "@tauri-apps/api/core";
   import Icon from "./Icon.svelte";
   import Modal from "./Modal.svelte";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
   import ShortcutList from "./ShortcutList.svelte";
-  import { describeError, logger } from "../lib/log";
   import { foldText } from "../lib/library";
   import type { PreferencesPanel } from "../lib/app/overlays.svelte";
   import {
@@ -67,6 +65,7 @@
     onCloseToTray: (enabled: boolean) => void;
     onAutostart: (enabled: boolean) => void;
     onOpenDb: () => Promise<string | null>;
+    onOpenLogs: () => Promise<string | null>;
     onBackup: () => void;
     onRestore: () => void;
     onClose: () => void;
@@ -94,6 +93,7 @@
     onCloseToTray,
     onAutostart,
     onOpenDb,
+    onOpenLogs,
     onBackup,
     onRestore,
     onClose,
@@ -271,14 +271,7 @@
   }
 
   async function openLogs(): Promise<void> {
-    logsError = null;
-    try {
-      await invoke("open_logs_dir");
-      logger.info("logs: opened the logs folder");
-    } catch (error) {
-      logger.error("logs-open", error);
-      logsError = i18n.t("logs.error", { message: describeError(error) });
-    }
+    logsError = await onOpenLogs();
   }
 </script>
 

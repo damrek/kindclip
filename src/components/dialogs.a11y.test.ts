@@ -84,6 +84,7 @@ function renderPreferences() {
       onCloseToTray: noop,
       onAutostart: noop,
       onOpenDb: async () => null,
+      onOpenLogs: async () => null,
       onBackup: noop,
       onRestore: noop,
       onClose: noop,
@@ -159,7 +160,10 @@ describe("dialogs have no structural accessibility violations", () => {
 
   it("ReleaseNotes", async () => {
     const { container } = render(ReleaseNotes, {
-      props: { notes: "### Added\n\n- One highlight.\n- **Faster** imports." },
+      props: {
+        notes: "### Added\n\n- One highlight.\n- **Faster** imports.",
+        onOpenLink: noop,
+      },
       context,
     });
     expect(await a11yViolations(container)).toEqual([]);

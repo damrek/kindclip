@@ -30,6 +30,7 @@ interface DialogProps {
   onCloseToTray: (enabled: boolean) => void;
   onAutostart: (enabled: boolean) => void;
   onOpenDb: () => Promise<string | null>;
+  onOpenLogs: () => Promise<string | null>;
   onBackup: () => void;
   onRestore: () => void;
   onClose: () => void;
@@ -46,6 +47,7 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     onCloseToTray: vi.fn((): void => {}),
     onAutostart: vi.fn((): void => {}),
     onOpenDb: vi.fn(async (): Promise<string | null> => null),
+    onOpenLogs: vi.fn(async (): Promise<string | null> => null),
     onBackup: vi.fn((): void => {}),
     onRestore: vi.fn((): void => {}),
     onClose: vi.fn((): void => {}),
@@ -252,6 +254,9 @@ describe("PreferencesDialog", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Open database location" }));
     expect(mocks.onOpenDb).toHaveBeenCalledTimes(1);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Open logs folder" }));
+    expect(mocks.onOpenLogs).toHaveBeenCalledTimes(1);
   });
 
   it("reports a backup status and a database failure in place", async () => {

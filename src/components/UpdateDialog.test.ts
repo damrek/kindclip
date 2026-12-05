@@ -17,12 +17,14 @@ interface DialogProps {
   available: boolean;
   onClose: () => void;
   onInstall: () => void;
+  onOpenLink: (href: string) => void;
 }
 
 function renderDialog(overrides: Partial<DialogProps> = {}) {
   const mocks = {
     onClose: vi.fn((): void => {}),
     onInstall: vi.fn((): void => {}),
+    onOpenLink: vi.fn((_href: string): void => {}),
   };
   const props: DialogProps = {
     status: "current",
@@ -77,6 +79,19 @@ describe("UpdateDialog", () => {
     expect(onInstall).toHaveBeenCalledTimes(1);
     await fireEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a release-note link through the injected callback", async () => {
+    const { onOpenLink } = renderDialog({
+      status: "available",
+      version: "2.2.1",
+      available: true,
+      notes: "### Added\n\n- See [the docs](https://example.com/docs).",
+    });
+
+    await fireEvent.click(screen.getByRole("link", { name: "the docs" }));
+
+    expect(onOpenLink).toHaveBeenCalledWith("https://example.com/docs");
   });
 
   it("reports a failed check as the dialog headline", () => {

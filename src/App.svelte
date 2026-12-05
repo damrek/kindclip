@@ -20,6 +20,7 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
@@ -41,15 +42,9 @@
   import { runImportFlow } from "./lib/importer";
   import { describeError, logger } from "./lib/log";
   import { revealDbLocation, tauriDbLocationDeps } from "./lib/db-location";
-  import {
-                  type ExportFormat,
-  } from "./lib/exporter";
-  import {
-    withoutTagId,
-  } from "./lib/library";
-  import {
-    type ReadingDirection,
-  } from "./lib/reading";
+  import type { ExportFormat } from "./lib/exporter";
+  import { withoutTagId } from "./lib/library";
+  import type { ReadingDirection } from "./lib/reading";
   import {
     isInteractiveTarget,
     isPaletteCombo,
@@ -59,7 +54,7 @@
     type SelectionDirection,
   } from "./lib/shortcuts";
   import type { BookSortKey } from "./lib/sorting";
-import type { Book, ClippingKind, ClippingRow } from "./lib/types";
+  import type { Book, ClippingKind, ClippingRow } from "./lib/types";
   import type { ReminderItem } from "./lib/reminders";
   import { createBookShelf, createClippingList } from "./lib/app/catalog.svelte";
   import { createPreferences } from "./lib/app/preferences.svelte";
@@ -455,6 +450,21 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
       logger.error("db-location", error);
       return t("db.error", { message: describeError(error) });
     }
+  }
+
+  async function openLogsDirectory(): Promise<string | null> {
+    try {
+      await invoke("open_logs_dir");
+      logger.info("logs: opened the logs folder");
+      return null;
+    } catch (error) {
+      logger.error("logs-open", error);
+      return t("logs.error", { message: describeError(error) });
+    }
+  }
+
+  function openExternalLink(href: string): void {
+    void openUrl(href).catch((cause) => logger.error("open-release-link", cause));
   }
 
   /** Focus a visible card so it becomes the j/k, Enter, * and c target. */
@@ -1229,6 +1239,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     available={updates.available}
     onClose={() => updates.dismiss()}
     onInstall={() => void updates.install()}
+    onOpenLink={openExternalLink}
   />
 {/if}
 
@@ -1255,6 +1266,7 @@ import type { Book, ClippingKind, ClippingRow } from "./lib/types";
     onCloseToTray={prefs.setCloseToTray}
     onAutostart={prefs.setAutostart}
     onOpenDb={revealDatabase}
+    onOpenLogs={openLogsDirectory}
     onBackup={onBackup}
     onRestore={() => handOffFromPreferences(onRestoreRequest)}
     onClose={() => closePreferences()}

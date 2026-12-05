@@ -18,6 +18,7 @@
     available: boolean;
     onClose: () => void;
     onInstall: () => void;
+    onOpenLink: (href: string) => void;
   }
 
   const {
@@ -30,6 +31,7 @@
     available,
     onClose,
     onInstall,
+    onOpenLink,
   }: Props = $props();
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
   const fade = new ScrollFade();
@@ -115,7 +117,7 @@
           use:fade.track
           class="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-3 [scrollbar-color:var(--line-strong)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-transparent [&::-webkit-scrollbar-thumb]:bg-line-strong [&::-webkit-scrollbar-thumb]:bg-clip-content [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2.5"
         >
-          <ReleaseNotes {notes} />
+          <ReleaseNotes {notes} {onOpenLink} />
         </div>
         <ScrollFadeOverlay
           visible={fade.moreBelow}
