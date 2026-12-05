@@ -82,6 +82,14 @@ cargo test -p kindclip commands::
   with `describeError`/`commandError`.
 - Pure modules accept injected dependencies (`DbPort`, `tauriImportDeps()`,
   `DbLocationDeps`) so most tests run in the node environment.
+- Filesystem commands never trust a webview path: the native dialog runs in
+  Rust through `pick_path`, which records the chosen path as a grant in
+  `PathGrants` (`src-tauri/src/commands/paths.rs`). `write_export_file`,
+  `check_export_targets`, `write_export_files`, `clear_backup_target` and
+  `parse_clippings_file` reject a target that does not match a grant, and
+  native drops are granted from `Builder::on_window_event`
+  (`WindowEvent::DragDrop`, not the webview event, for config-created
+  windows).
 - Tests are co-located as `*.test.ts`. A component test needs
   `// @vitest-environment jsdom` as its first line and `src/test/component.ts`
   (`installDomStubs`, `testI18n`); cleanup is manual. Dialogs also run
