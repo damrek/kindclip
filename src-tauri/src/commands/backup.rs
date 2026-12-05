@@ -28,8 +28,22 @@ pub(crate) fn read_sqlite_magic(path: &Path) -> Result<u64, String> {
 }
 
 #[tauri::command]
-pub fn validate_backup_file(path: String) -> Result<u64, CommandError> {
-    let size = read_sqlite_magic(Path::new(&path)).map_err(|err| {
+pub fn validate_backup_file(
+    grants: State<'_, PathGrants>,
+    path: String,
+) -> Result<u64, CommandError> {
+    validate_backup_file_at(&grants, &path)
+}
+
+pub(crate) fn validate_backup_file_at(
+    grants: &PathGrants,
+    path: &str,
+) -> Result<u64, CommandError> {
+    grants.require_backup_path(Path::new(path)).map_err(|err| {
+        log::warn!("backup: rejected '{path}': {err}");
+        CommandError::new("invalid-backup", err)
+    })?;
+    let size = read_sqlite_magic(Path::new(path)).map_err(|err| {
         log::warn!("backup: rejected '{path}': {err}");
         CommandError::new("invalid-backup", err)
     })?;
@@ -96,7 +110,9 @@ mod tests {
         let dir = backup_dir("validate-ok");
         let path = dir.join("backup.db");
         write_sqlite(&path, b"payload");
-        let size = validate_backup_file(path.to_string_lossy().to_string()).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_open(&path).unwrap();
+        let size = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap();
         assert_eq!(size, 23);
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -106,15 +122,34 @@ mod tests {
         let dir = backup_dir("validate-text");
         let path = dir.join("notes.txt");
         std::fs::write(&path, b"not a database at all").unwrap();
-        let error = validate_backup_file(path.to_string_lossy().to_string()).unwrap_err();
+        let grants = PathGrants::default();
+        grants.grant_backup_open(&path).unwrap();
+        let error = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap_err();
         assert!(error.message.contains("SQLite"), "{error}");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn validate_backup_file_rejects_a_file_outside_the_grant() {
+        let dir = backup_dir("validate-foreign");
+        let chosen = dir.join("chosen.db");
+        let foreign = dir.join("foreign.db");
+        write_sqlite(&chosen, b"chosen");
+        write_sqlite(&foreign, b"foreign");
+        let grants = PathGrants::default();
+        grants.grant_backup_open(&chosen).unwrap();
+
+        let error = validate_backup_file_at(&grants, &foreign.to_string_lossy()).unwrap_err();
+
+        assert!(error.message.contains("was not chosen"), "{error}");
         std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
     fn validate_backup_file_rejects_a_missing_file() {
         let path = std::env::temp_dir().join("kindclip-t5-definitely-missing.db");
-        let error = validate_backup_file(path.to_string_lossy().to_string()).unwrap_err();
+        let grants = PathGrants::default();
+        let error = validate_backup_file_at(&grants, &path.to_string_lossy()).unwrap_err();
         assert!(error.message.contains("cannot read file"), "{error}");
     }
 

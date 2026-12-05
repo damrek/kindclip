@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime};
 use serde::Serialize;
 
 use super::backup::read_sqlite_magic;
-use super::CommandError;
+use super::{CommandError, PathGrants};
 
 /// Automatic snapshots live in a `backups` folder next to the live database.
 const AUTO_BACKUP_PREFIX: &str = "kindclip-backup-";
@@ -276,7 +276,10 @@ pub fn prepare_auto_backup(
 }
 
 #[tauri::command]
-pub fn list_auto_backups(app: tauri::AppHandle) -> Result<Vec<AutoBackup>, CommandError> {
+pub fn list_auto_backups(
+    app: tauri::AppHandle,
+    grants: tauri::State<'_, PathGrants>,
+) -> Result<Vec<AutoBackup>, CommandError> {
     use tauri::Manager;
     let dir = app.path().app_config_dir().map_err(|err| {
         CommandError::new(
@@ -284,8 +287,14 @@ pub fn list_auto_backups(app: tauri::AppHandle) -> Result<Vec<AutoBackup>, Comma
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    list_auto_backups_in(&auto_backup_dir_at(&dir))
-        .map_err(|err| CommandError::new("auto-backup", err))
+    let snapshots = list_auto_backups_in(&auto_backup_dir_at(&dir))
+        .map_err(|err| CommandError::new("auto-backup", err))?;
+    let paths: Vec<PathBuf> = snapshots
+        .iter()
+        .map(|snapshot| PathBuf::from(&snapshot.path))
+        .collect();
+    grants.grant_snapshots(&paths);
+    Ok(snapshots)
 }
 
 /// Validate and rename the in-flight snapshot; never overwrites a snapshot.

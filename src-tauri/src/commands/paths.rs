@@ -13,6 +13,7 @@ pub enum PathKind {
     ExportFile,
     ImportFile,
     BackupFile,
+    BackupOpen,
 }
 
 #[derive(Debug, Default)]
@@ -24,6 +25,8 @@ struct Grants {
     export_file: Option<FileGrant>,
     import_file: Option<PathBuf>,
     backup_file: Option<FileGrant>,
+    backup_open: Option<PathBuf>,
+    snapshots: Vec<PathBuf>,
     dropped: Vec<PathBuf>,
 }
 
@@ -91,6 +94,23 @@ impl PathGrants {
         Ok(())
     }
 
+    pub(crate) fn grant_backup_open(&self, path: &Path) -> Result<(), String> {
+        let path = canonical(path)?;
+        self.lock().backup_open = Some(path);
+        Ok(())
+    }
+
+    pub(crate) fn grant_snapshots(&self, paths: &[PathBuf]) {
+        let mut grants = self.lock();
+        for path in paths {
+            if let Ok(path) = std::fs::canonicalize(path) {
+                if !grants.snapshots.contains(&path) {
+                    grants.snapshots.push(path);
+                }
+            }
+        }
+    }
+
     pub(crate) fn grant_dropped(&self, paths: &[PathBuf]) {
         let mut grants = self.lock();
         for path in paths {
@@ -146,12 +166,27 @@ impl PathGrants {
         }
     }
 
+    pub(crate) fn require_backup_path(&self, path: &Path) -> Result<(), String> {
+        let path = std::fs::canonicalize(path)
+            .map_err(|err| format!("cannot read file '{}': {err}", path.display()))?;
+        let grants = self.lock();
+        if grants.backup_open.as_deref() == Some(path.as_path()) || grants.snapshots.contains(&path)
+        {
+            return Ok(());
+        }
+        Err(format!(
+            "'{}' was not chosen as a backup file",
+            path.display()
+        ))
+    }
+
     fn record(&self, kind: PathKind, path: &Path) -> Result<(), String> {
         match kind {
             PathKind::ExportDir => self.grant_export_dir(path),
             PathKind::ExportFile => self.grant_export_file(path),
             PathKind::ImportFile => self.grant_import_file(path),
             PathKind::BackupFile => self.grant_backup_file(path),
+            PathKind::BackupOpen => self.grant_backup_open(path),
         }
     }
 }
@@ -184,7 +219,7 @@ fn pick(
     }
     let picked = match kind {
         PathKind::ExportDir => builder.blocking_pick_folder(),
-        PathKind::ImportFile => builder.blocking_pick_file(),
+        PathKind::ImportFile | PathKind::BackupOpen => builder.blocking_pick_file(),
         PathKind::ExportFile | PathKind::BackupFile => builder.blocking_save_file(),
     };
     picked.and_then(|path| path.into_path().ok())
@@ -277,6 +312,26 @@ mod tests {
 
         assert!(grants.require_backup_file(&chosen).is_ok());
         assert!(grants.require_backup_file(&dir.join("foreign.db")).is_err());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn backup_path_accepts_the_dialog_file_and_listed_snapshots_only() {
+        let dir = fresh_dir("kindclip-paths-backup-open");
+        let dialog = dir.join("chosen.db");
+        let snapshot = dir.join("kindclip-backup-2026-01-01.db");
+        let foreign = dir.join("foreign.db");
+        for path in [&dialog, &snapshot, &foreign] {
+            std::fs::write(path, "x").unwrap();
+        }
+        let grants = PathGrants::default();
+
+        grants.grant_backup_open(&dialog).unwrap();
+        grants.grant_snapshots(std::slice::from_ref(&snapshot));
+
+        assert!(grants.require_backup_path(&dialog).is_ok());
+        assert!(grants.require_backup_path(&snapshot).is_ok());
+        assert!(grants.require_backup_path(&foreign).is_err());
         std::fs::remove_dir_all(&dir).ok();
     }
 }
