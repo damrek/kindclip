@@ -631,7 +631,7 @@ dependencies = [
 
 [[package]]
 name = "clippings-parser"
-version = "2.5.1"
+version = "2.6.0"
 dependencies = [
  "serde",
  "sha2 0.11.1",
@@ -2463,7 +2463,7 @@ dependencies = [
 
 [[package]]
 name = "kindclip"
-version = "2.5.1"
+version = "2.6.0"
 dependencies = [
  "chrono",
  "clippings-parser",

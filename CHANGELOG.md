@@ -8,7 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
-## [2.5.1] - 2026-12-05
+## [2.6.0] - 2026-12-05
+
+### Added
+
+- **Preferences**: a Font option chooses the typeface of the whole interface:
+  Inter (default) or the system font.
 
 ### Fixed
 
@@ -18,7 +23,8 @@ listed. History before v1.0.0 is left to the release list.
 - **Backups and restore**: filesystem commands only touch the paths you pick
   in a dialog, and each command's access is granted for its own purpose and
   directory. Restore and backup validation reject anything outside the chosen
-  paths.
+  paths, and the snapshot write itself goes through the same grant check, so
+  no backup image can be written outside the location you chose.
 
 ## [2.5.0] - 2026-12-03
 
