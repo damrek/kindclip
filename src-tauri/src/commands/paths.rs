@@ -316,6 +316,59 @@ mod tests {
     }
 
     #[test]
+    fn backup_path_rejects_traversal_into_a_foreign_file() {
+        let dir = fresh_dir("kindclip-probe-backup-traversal");
+        let inner = dir.join("inner");
+        std::fs::create_dir_all(&inner).unwrap();
+        let chosen = dir.join("chosen.db");
+        let foreign = dir.join("foreign.db");
+        std::fs::write(&chosen, "x").unwrap();
+        std::fs::write(&foreign, "x").unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_open(&chosen).unwrap();
+
+        assert!(grants
+            .require_backup_path(&inner.join("..").join("foreign.db"))
+            .is_err());
+        assert!(grants
+            .require_backup_path(&inner.join("..").join("chosen.db"))
+            .is_ok());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn backup_path_rejects_a_symlink_to_a_foreign_file() {
+        let dir = fresh_dir("kindclip-probe-backup-symlink");
+        let chosen = dir.join("chosen.db");
+        let foreign = dir.join("foreign.db");
+        let link = dir.join("link.db");
+        std::fs::write(&chosen, "x").unwrap();
+        std::fs::write(&foreign, "x").unwrap();
+        std::os::unix::fs::symlink(&foreign, &link).unwrap();
+        let grants = PathGrants::default();
+        grants.grant_backup_open(&chosen).unwrap();
+
+        assert!(grants.require_backup_path(&link).is_err());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn backup_path_requires_a_grant_at_all() {
+        let dir = fresh_dir("kindclip-probe-backup-nogrant");
+        let path = dir.join("x.db");
+        std::fs::write(&path, "x").unwrap();
+        assert!(PathGrants::default().require_backup_path(&path).is_err());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn backup_open_deserializes_from_the_webview_string() {
+        let kind: PathKind = serde_json::from_str("\"backupOpen\"").unwrap();
+        assert_eq!(kind, PathKind::BackupOpen);
+    }
+
+    #[test]
     fn backup_path_accepts_the_dialog_file_and_listed_snapshots_only() {
         let dir = fresh_dir("kindclip-paths-backup-open");
         let dialog = dir.join("chosen.db");
