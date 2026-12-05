@@ -2,15 +2,19 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
+  cancelReminder,
   deleteBook,
   importParsedClippings,
+  listPendingReminders,
   mergeBooks,
   removeImportedFile,
+  setReminder,
   buildCountQuery,
   buildListQuery,
   buildSearchQuery,
   type DbPort,
 } from "./db";
+import { inspectBackup } from "./backup";
 import { emptyFilter } from "./library";
 import { loadReadingStats, TOP_BOOKS } from "./stats";
 import type { ClippingDto, ClippingFilter } from "./types";
@@ -22,6 +26,7 @@ const MIGRATIONS = [
   "003_note_editing.sql",
   "004_tags.sql",
   "005_search_folding.sql",
+  "006_reminders.sql",
 ];
 
 function schema(): string {
@@ -725,5 +730,169 @@ describe("reading stats against real SQLite", () => {
       "Book 06",
       "Book 07",
     ]);
+  });
+});
+
+describe("reminders against real SQLite", () => {
+  async function seed(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await importParsedClippings(
+      port,
+      {
+        path: "/kindle/My Clippings.txt",
+        fileHash: "file-reminders",
+        skipped: 0,
+        clippings: [
+          clipping({ title: "Deep Work", content: "Focus", content_hash: "rem-1" }),
+          clipping({ title: "Deep Work", content: "Rest", content_hash: "rem-2" }),
+        ],
+      },
+      () => {},
+    );
+    return port;
+  }
+
+  function idOf(port: SqlitePort, hash: string): number {
+    return port.count(`SELECT id AS n FROM clippings WHERE content_hash = '${hash}'`);
+  }
+
+  it("upserts one reminder per clipping and lists pending rows in time order", async () => {
+    const port = await seed();
+    const first = idOf(port, "rem-1");
+    const second = idOf(port, "rem-2");
+    await port.execute("UPDATE clippings SET content_edited = $1 WHERE id = $2", [
+      "Edited focus",
+      first,
+    ]);
+
+    await setReminder(port, first, "2026-11-18T09:00:00.000Z", "2026-11-17T10:00:00.000Z");
+    await setReminder(port, second, "2026-11-17T08:00:00.000Z", "2026-11-17T10:00:00.000Z");
+
+    await expect(listPendingReminders(port)).resolves.toEqual([
+      {
+        clipping_id: second,
+        remind_at: "2026-11-17T08:00:00.000Z",
+        book_title: "Deep Work",
+        content: "Rest",
+      },
+      {
+        clipping_id: first,
+        remind_at: "2026-11-18T09:00:00.000Z",
+        book_title: "Deep Work",
+        content: "Edited focus",
+      },
+    ]);
+    expect(port.count("SELECT COUNT(*) AS n FROM reminders")).toBe(2);
+  });
+
+  it("reschedules in place and re-arms a delivered reminder", async () => {
+    const port = await seed();
+    const first = idOf(port, "rem-1");
+
+    await setReminder(port, first, "2026-11-18T09:00:00.000Z", "2026-11-17T10:00:00.000Z");
+    await setReminder(port, first, "2026-12-01T09:00:00.000Z", "2026-11-20T10:00:00.000Z");
+    expect(port.count("SELECT COUNT(*) AS n FROM reminders")).toBe(1);
+
+    await port.execute("UPDATE reminders SET notified_at = $1 WHERE clipping_id = $2", [
+      "2026-12-01T09:00:00.000Z",
+      first,
+    ]);
+    await expect(listPendingReminders(port)).resolves.toEqual([]);
+
+    await setReminder(port, first, "2026-12-02T09:00:00.000Z", "2026-12-01T10:00:00.000Z");
+    const pending = await listPendingReminders(port);
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.remind_at).toBe("2026-12-02T09:00:00.000Z");
+  });
+
+  it("cancelReminder deletes only the chosen clipping's reminder", async () => {
+    const port = await seed();
+    const first = idOf(port, "rem-1");
+    const second = idOf(port, "rem-2");
+    await setReminder(port, first, "2026-11-18T09:00:00.000Z", "2026-11-17T10:00:00.000Z");
+    await setReminder(port, second, "2026-11-19T09:00:00.000Z", "2026-11-17T10:00:00.000Z");
+
+    await cancelReminder(port, first);
+
+    const pending = await listPendingReminders(port);
+    expect(pending.map((row) => row.clipping_id)).toEqual([second]);
+  });
+});
+
+describe("inspectBackup against real SQLite", () => {
+  async function snapshot(
+    versions: Array<{ version: number; success: number }> = [{ version: 1, success: 1 }],
+  ): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await port.execute(
+      "CREATE TABLE _sqlx_migrations (" +
+        "version INTEGER PRIMARY KEY, description TEXT, installed_on TEXT, " +
+        "success BOOLEAN NOT NULL, checksum BLOB, execution_time INTEGER)",
+    );
+    for (const row of versions) {
+      await port.execute(
+        "INSERT INTO _sqlx_migrations (version, success) VALUES ($1, $2)",
+        [row.version, row.success],
+      );
+    }
+    return port;
+  }
+
+  it("reads the schema version and the row counts from a valid snapshot", async () => {
+    const port = await snapshot([
+      { version: 1, success: 1 },
+      { version: 5, success: 1 },
+    ]);
+    await importParsedClippings(
+      port,
+      {
+        path: "/kindle/My Clippings.txt",
+        fileHash: "file-inspect",
+        skipped: 0,
+        clippings: [
+          clipping({ title: "Book A", content: "a1", content_hash: "inspect-1" }),
+          clipping({ title: "Book A", content: "a2", content_hash: "inspect-2" }),
+        ],
+      },
+      () => {},
+    );
+
+    await expect(inspectBackup(port, 6)).resolves.toEqual({
+      schemaVersion: 5,
+      clippings: 2,
+      books: 1,
+      tags: 0,
+    });
+  });
+
+  it("rejects a snapshot that is newer than the running schema", async () => {
+    const port = await snapshot([
+      { version: 1, success: 1 },
+      { version: 7, success: 1 },
+    ]);
+
+    await expect(inspectBackup(port, 6)).rejects.toMatchObject({ code: "newer-version" });
+  });
+
+  it("rejects a snapshot with a failed migration", async () => {
+    const port = await snapshot([
+      { version: 1, success: 1 },
+      { version: 6, success: 0 },
+    ]);
+
+    await expect(inspectBackup(port, 6)).rejects.toMatchObject({ code: "corrupt" });
+  });
+
+  it("rejects a snapshot without applied migrations", async () => {
+    const port = await snapshot([]);
+
+    await expect(inspectBackup(port, 6)).rejects.toMatchObject({ code: "not-kindclip" });
+  });
+
+  it("rejects a snapshot missing a required table", async () => {
+    const port = await snapshot();
+    await port.execute("DROP TABLE tags");
+
+    await expect(inspectBackup(port, 6)).rejects.toMatchObject({ code: "not-kindclip" });
   });
 });
