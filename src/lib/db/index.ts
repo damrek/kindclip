@@ -10,6 +10,5 @@ export * from "./settings";
 export * from "./reminders";
 export * from "./stats";
 export * from "./backup-inspection";
-export * from "./snapshot";
 
 

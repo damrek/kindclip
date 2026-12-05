@@ -179,6 +179,7 @@ pub fn run() {
             commands::write_export_files,
             commands::validate_backup_file,
             commands::clear_backup_target,
+            commands::write_backup_file,
             commands::restore_database_file,
             commands::backup_file_name,
             commands::prepare_auto_backup,

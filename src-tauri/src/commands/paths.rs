@@ -132,6 +132,10 @@ impl PathGrants {
         self.lock().offer(PathUse::BackupSource, paths);
     }
 
+    pub(crate) fn grant_offered(&self, use_: PathUse, paths: &[PathBuf]) {
+        self.lock().offer(use_, paths);
+    }
+
     pub(crate) fn require(&self, use_: PathUse, path: &Path) -> Result<(), String> {
         if self.lock().accepts(use_, path) {
             return Ok(());

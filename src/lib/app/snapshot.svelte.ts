@@ -23,7 +23,6 @@ import {
   getDb,
   isBackupError,
   schemaVersion,
-  writeSnapshot,
   type BackupInfo,
   type DbPort,
 } from "../db";
@@ -46,6 +45,7 @@ export interface SnapshotBackend {
   list: () => Promise<AutoBackup[]>;
   prune: (candidates: string[]) => Promise<AutoBackupPruneReport>;
   clearTarget: (path: string) => Promise<void>;
+  writeSnapshot: (path: string) => Promise<void>;
   inspect: (path: string, currentSchemaVersion: number) => Promise<BackupInfo>;
   restore: (path: string) => Promise<void>;
 }
@@ -80,6 +80,7 @@ export function tauriSnapshotBackend(): SnapshotBackend {
     list: () => invoke<AutoBackup[]>("list_auto_backups"),
     prune: (candidates) => invoke<AutoBackupPruneReport>("prune_auto_backups", { keep: AUTO_BACKUP_KEEP, candidates }),
     clearTarget: (path) => invoke("clear_backup_target", { path }),
+    writeSnapshot: (path) => invoke("write_backup_file", { path }),
     inspect: (path, currentSchemaVersion) => inspectBackupFile(path, currentSchemaVersion),
     restore: (path) => invoke("restore_database_file", { backupPath: path }),
   };
@@ -145,8 +146,7 @@ export class SnapshotState {
         return false;
       }
       await this.deps.backend.clearTarget(path);
-      const port = await this.deps.getPort();
-      await writeSnapshot(port, path);
+      await this.deps.backend.writeSnapshot(path);
       this.deps.log.info(`backup: wrote ${baseName(path)}`);
       this.backup.status = this.deps.t("backup.done", { file: baseName(path) });
       return true;
@@ -176,8 +176,7 @@ export class SnapshotState {
       }
 
       const paths = await this.deps.backend.prepare(date);
-      const port = await this.deps.getPort();
-      await writeSnapshot(port, paths.tempPath);
+      await this.deps.backend.writeSnapshot(paths.tempPath);
       await this.deps.backend.commit(paths);
       this.deps.log.info(`auto-backup: wrote ${finalName}`);
 

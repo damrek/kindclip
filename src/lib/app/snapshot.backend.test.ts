@@ -31,6 +31,14 @@ describe("snapshot backend wiring", () => {
     });
   });
 
+  it("writes the snapshot through the grant-checked Rust command", async () => {
+    invoke.mockResolvedValue(undefined);
+    await tauriSnapshotBackend().writeSnapshot("/tmp/out.db");
+    expect(invoke).toHaveBeenLastCalledWith("write_backup_file", {
+      path: "/tmp/out.db",
+    });
+  });
+
   it("restores and validates with backupPath/path only", async () => {
     invoke.mockResolvedValue(undefined);
     await tauriSnapshotBackend().restore("/tmp/s.db");

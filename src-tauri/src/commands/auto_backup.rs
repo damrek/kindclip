@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime};
 use serde::Serialize;
 
 use super::backup::read_sqlite_magic;
-use super::{CommandError, PathGrants};
+use super::{CommandError, PathGrants, PathUse};
 
 /// Automatic snapshots live in a `backups` folder next to the live database.
 const AUTO_BACKUP_PREFIX: &str = "kindclip-backup-";
@@ -262,6 +262,7 @@ pub fn backup_file_name(date: String) -> Result<String, CommandError> {
 #[tauri::command]
 pub fn prepare_auto_backup(
     app: tauri::AppHandle,
+    grants: tauri::State<'_, PathGrants>,
     date: String,
 ) -> Result<AutoBackupPaths, CommandError> {
     use tauri::Manager;
@@ -271,8 +272,13 @@ pub fn prepare_auto_backup(
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
-        .map_err(|err| CommandError::new("auto-backup", err))
+    let paths = prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
+        .map_err(|err| CommandError::new("auto-backup", err))?;
+    grants.grant_offered(
+        PathUse::BackupTarget,
+        std::slice::from_ref(&PathBuf::from(&paths.temp_path)),
+    );
+    Ok(paths)
 }
 
 #[tauri::command]
