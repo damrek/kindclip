@@ -253,6 +253,20 @@ describe("serializeCsv", () => {
     expect(record).toContain('"He said ""hello"", then\nleft"');
   });
 
+  it("prefixes cells a spreadsheet would evaluate as a formula", () => {
+    for (const trigger of ["=", "+", "-", "@"]) {
+      const csv = serializeCsv([row({ content: `${trigger}SUM(A1)` })]);
+      const record = csv.split("\r\n")[1];
+      expect(record).toContain(`,'${trigger}SUM(A1),`);
+    }
+  });
+
+  it("quotes a formula-leading cell that also holds a comma", () => {
+    const csv = serializeCsv([row({ content: "=A1,B1" })]);
+    const record = csv.split("\r\n")[1];
+    expect(record).toContain(`"'=A1,B1"`);
+  });
+
   it("joins tags with semicolons in one trailing cell", () => {
     const csv = serializeCsv([row({ tags: [tag("writing"), tag("habits")] })]);
     expect(csv.split("\r\n")[1].endsWith(",writing;habits")).toBe(true);
