@@ -1,18 +1,13 @@
 <script lang="ts">
-  import { openUrl } from "@tauri-apps/plugin-opener";
-  import { logger } from "../lib/log";
   import { parseReleaseNotes, type ReleaseNoteSegment } from "../lib/releaseNotes";
 
   interface Props {
     notes: string;
+    onOpenLink: (href: string) => void;
   }
 
-  const { notes }: Props = $props();
+  const { notes, onOpenLink }: Props = $props();
   const blocks = $derived(parseReleaseNotes(notes));
-
-  function openExternal(href: string): void {
-    void openUrl(href).catch((cause) => logger.error("open-release-link", cause));
-  }
 </script>
 
 {#snippet inline(segments: ReleaseNoteSegment[])}
@@ -30,7 +25,7 @@
         rel="noreferrer"
         onclick={(event) => {
           event.preventDefault();
-          openExternal(segment.href);
+          onOpenLink(segment.href);
         }}
         class="break-words text-accent-text underline decoration-accent/30 underline-offset-2 transition hover:decoration-accent"
       >

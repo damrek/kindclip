@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
 
+use tauri::State;
+
 use super::backup::read_sqlite_magic;
 use super::diagnostics::db_path;
 use super::export::with_suffix;
-use super::CommandError;
+use super::{CommandError, PathGrants, PathUse};
 
 pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
     match (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
@@ -109,8 +111,10 @@ pub(crate) fn replace_database_with(
 #[tauri::command]
 pub fn restore_database_file(
     app: tauri::AppHandle,
+    grants: State<'_, PathGrants>,
     backup_path: String,
 ) -> Result<(), CommandError> {
+    grants.check(PathUse::BackupSource, Path::new(&backup_path), "restore")?;
     let db_path = db_path(&app)?;
     restore_database_at(Path::new(&backup_path), Path::new(&db_path))
         .map_err(|err| CommandError::new("restore", err))?;

@@ -1,0 +1,52 @@
+# Architecture
+
+## Layers
+
+- **Frontend** (`src/`): Svelte 5 + TypeScript owns the UI and all application
+  SQL. `src/App.svelte` orchestrates at the top, rune-based state and
+  orchestration live in `src/lib/app/*.svelte.ts`, and pure logic in
+  `src/lib/*.ts`.
+- **`src/lib/db/`** is the only frontend place with SQL. It calls
+  `tauri-plugin-sql` through the `DbPort` seam, and everything imports from the
+  `src/lib/db` barrel, never a submodule.
+- **Rust** (`src-tauri/`): the Tauri 2 shell owns file I/O plus import/export and
+  backup commands, not the rest of the application data. Commands reject with
+  `{ code, message }` (`CommandError`), which the frontend formats with
+  `describeError`/`commandError`.
+- **`crates/clippings-parser/`**: a pure parser with no Tauri dependency, shared
+  by the Rust import command and its own tests. Fixtures live in `tests/fixtures/`.
+
+## Where the data lives
+
+- SQLite via `tauri-plugin-sql`; the database is `kindclip.db` in the per-OS
+  config dir for identifier `app.kindclip`. The app opens one shared connection,
+  runs migrations at startup, backfills search folding, and a restore closes and
+  reopens it.
+
+## Rust-owned subsystems
+
+- **Reminder delivery** lives in `src-tauri/src/reminders.rs`, not the frontend.
+  It is the one exception to the frontend owning application SQL: it polls every
+  10 s against the plugin-sql pool, marks `notified_at` before showing the
+  notification, and emits `reminders-delivered` so the UI refreshes. The pool
+  only exists after the frontend calls `Database.load`, so delivery starts one
+  tick after boot. The frontend only schedules and lists.
+- **Tray**: built in Rust; its labels arrive through `set_tray_labels`, because
+  Rust never owns UI language. Close-to-tray is opt-in: only while
+  `prefs.closeToTray` is on and the tray exists does closing hide the window;
+  otherwise the window is destroyed and the app quits.
+- **Window geometry**: `src-tauri/src/window_geometry.rs` validates against the
+  work area because `tauri-plugin-window-state` cannot restore the main window
+  alone on Linux (it saves the decorated GTK surface size but `set_size` takes
+  the content size, so the window grows by the shadow/titlebar each launch;
+  upstream `tauri-apps/plugins-workspace#3553`). Its restore is skipped and the
+  decoration extent compensated.
+- **Autostart**: opt-in (`set_autostart`), launches the app with `--hidden`, and
+  Linux registers it through the autostart plugin's desktop entry.
+
+## Docs site
+
+- `docs/` is the hand-written GitHub Pages site, published as-is with no build
+  step; edit its HTML and CSS directly. It is dark-first with its own Tokyo Night
+  tokens in `docs/site.css` and a light variant via `data-theme="light"`; the
+  remembered choice is the `kindclip-site-theme` localStorage key.

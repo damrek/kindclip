@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime};
 use serde::Serialize;
 
 use super::backup::read_sqlite_magic;
-use super::CommandError;
+use super::{CommandError, PathGrants, PathUse};
 
 /// Automatic snapshots live in a `backups` folder next to the live database.
 const AUTO_BACKUP_PREFIX: &str = "kindclip-backup-";
@@ -262,6 +262,7 @@ pub fn backup_file_name(date: String) -> Result<String, CommandError> {
 #[tauri::command]
 pub fn prepare_auto_backup(
     app: tauri::AppHandle,
+    grants: tauri::State<'_, PathGrants>,
     date: String,
 ) -> Result<AutoBackupPaths, CommandError> {
     use tauri::Manager;
@@ -271,12 +272,20 @@ pub fn prepare_auto_backup(
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
-        .map_err(|err| CommandError::new("auto-backup", err))
+    let paths = prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
+        .map_err(|err| CommandError::new("auto-backup", err))?;
+    grants.grant_offered(
+        PathUse::BackupTarget,
+        std::slice::from_ref(&PathBuf::from(&paths.temp_path)),
+    );
+    Ok(paths)
 }
 
 #[tauri::command]
-pub fn list_auto_backups(app: tauri::AppHandle) -> Result<Vec<AutoBackup>, CommandError> {
+pub fn list_auto_backups(
+    app: tauri::AppHandle,
+    grants: tauri::State<'_, PathGrants>,
+) -> Result<Vec<AutoBackup>, CommandError> {
     use tauri::Manager;
     let dir = app.path().app_config_dir().map_err(|err| {
         CommandError::new(
@@ -284,8 +293,14 @@ pub fn list_auto_backups(app: tauri::AppHandle) -> Result<Vec<AutoBackup>, Comma
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    list_auto_backups_in(&auto_backup_dir_at(&dir))
-        .map_err(|err| CommandError::new("auto-backup", err))
+    let snapshots = list_auto_backups_in(&auto_backup_dir_at(&dir))
+        .map_err(|err| CommandError::new("auto-backup", err))?;
+    let paths: Vec<PathBuf> = snapshots
+        .iter()
+        .map(|snapshot| PathBuf::from(&snapshot.path))
+        .collect();
+    grants.grant_snapshots(&paths);
+    Ok(snapshots)
 }
 
 /// Validate and rename the in-flight snapshot; never overwrites a snapshot.

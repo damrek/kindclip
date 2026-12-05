@@ -5,7 +5,18 @@
  * dependency so `hydrate` can be tested without a document. */
 import { getDb, getSetting, SETTINGS_KEYS, setSetting } from "../db";
 import { invoke } from "@tauri-apps/api/core";
-import { applyFontScale, loadFontScale, saveFontScale, type FontScale } from "../font";
+import {
+  applyFontFamily,
+  applyFontScale,
+  FONT_FAMILY_STORAGE_KEY,
+  isFontFamily,
+  loadFontFamily,
+  loadFontScale,
+  saveFontFamily,
+  saveFontScale,
+  type FontFamily,
+  type FontScale,
+} from "../font";
 import {
   applyDensity,
   DENSITY_STORAGE_KEY,
@@ -51,6 +62,7 @@ export interface PreferencesDeps {
   /** Apply to the document element (or a stub in tests). */
   applyTheme: (mode: ThemeMode, palette: DarkPalette) => void;
   applyFontScale: (scale: FontScale) => void;
+  applyFontFamily: (family: FontFamily) => void;
   applyDensity: (level: Density) => void;
   log: (scope: string, error: unknown) => void;
 }
@@ -64,6 +76,7 @@ export function createPreferences(): Preferences {
     applyTheme: (mode, palette) =>
       applyTheme(document.documentElement, resolveTheme(mode, systemPrefersDark(), palette)),
     applyFontScale: (scale) => applyFontScale(document.documentElement, scale),
+    applyFontFamily: (family) => applyFontFamily(document.documentElement, family),
     applyDensity: (level) => applyDensity(document.documentElement, level),
     log: logger.error,
   });
@@ -74,6 +87,7 @@ export class Preferences {
   themeMode = $state<ThemeMode>(loadThemeMode());
   darkPalette = $state<DarkPalette>(loadDarkPalette());
   fontScale = $state<FontScale>(loadFontScale(readStored(FONT_KEY)));
+  fontFamily = $state<FontFamily>(loadFontFamily(readStored(FONT_FAMILY_STORAGE_KEY)));
   density = $state<Density>(loadDensity(readStored(DENSITY_STORAGE_KEY)));
   /** Daily snapshot preference; on unless the user turned it off. */
   autoBackupEnabled = $state(true);
@@ -119,6 +133,13 @@ export class Preferences {
     void this.persistSetting(SETTINGS_KEYS.fontScale, next);
   };
 
+  setFontFamily = (next: FontFamily): void => {
+    this.fontFamily = next;
+    saveFontFamily(next);
+    this.deps.applyFontFamily(next);
+    void this.persistSetting(SETTINGS_KEYS.fontFamily, next);
+  };
+
   setDensity = (next: Density): void => {
     this.density = next;
     saveDensity(next);
@@ -154,6 +175,10 @@ export class Preferences {
     this.deps.applyFontScale(this.fontScale);
   }
 
+  applyCurrentFontFamily(): void {
+    this.deps.applyFontFamily(this.fontFamily);
+  }
+
   applyCurrentDensity(): void {
     this.deps.applyDensity(this.density);
   }
@@ -162,12 +187,13 @@ export class Preferences {
    * Unknown or invalid stored values are replaced with the default in the DB. */
   async hydrate(): Promise<void> {
     try {
-      const [dbLocale, dbTheme, dbPalette, dbFontScale, dbDensity, dbAutoBackup, dbAutostart] =
+      const [dbLocale, dbTheme, dbPalette, dbFontScale, dbFontFamily, dbDensity, dbAutoBackup, dbAutostart] =
         await Promise.all([
           this.deps.getSetting(SETTINGS_KEYS.locale),
           this.deps.getSetting(SETTINGS_KEYS.theme),
           this.deps.getSetting(SETTINGS_KEYS.darkPalette),
           this.deps.getSetting(SETTINGS_KEYS.fontScale),
+          this.deps.getSetting(SETTINGS_KEYS.fontFamily),
           this.deps.getSetting(SETTINGS_KEYS.density),
           this.deps.getSetting(SETTINGS_KEYS.autoBackup),
           this.deps.getAutostart().catch(() => false),
@@ -204,6 +230,13 @@ export class Preferences {
         await this.deps.setSetting(SETTINGS_KEYS.fontScale, this.fontScale);
       }
 
+      if (isFontFamily(dbFontFamily)) {
+        this.fontFamily = dbFontFamily;
+        saveFontFamily(dbFontFamily);
+      } else {
+        await this.deps.setSetting(SETTINGS_KEYS.fontFamily, this.fontFamily);
+      }
+
       if (isDensity(dbDensity)) {
         this.density = dbDensity;
         saveDensity(dbDensity);
@@ -224,6 +257,7 @@ export class Preferences {
 
       this.applyCurrentTheme();
       this.applyCurrentFont();
+      this.applyCurrentFontFamily();
       this.applyCurrentDensity();
     } catch (error) {
       // Non-fatal: the app works with the cached/default values.

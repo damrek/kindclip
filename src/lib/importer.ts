@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
 import { getDb, importParsedClippings, type DbPort } from "./db";
 import type { Translate } from "./format";
 import type { ClippingDto, ImportReport } from "./types";
@@ -59,14 +58,13 @@ export function pickDroppedFile(paths: readonly string[]): string | null {
 
 export function tauriImportDeps(t: Translate): ImportDeps {
   return {
-    pickFile: async () => {
-      const selected = await open({
-        multiple: false,
+    pickFile: () =>
+      invoke<string | null>("pick_path", {
+        kind: "importFile",
         title: t("import.dialogTitle"),
-        filters: [{ name: t("import.dialogFilter"), extensions: ["txt"] }],
-      });
-      return typeof selected === "string" ? selected : null;
-    },
+        filterName: t("import.dialogFilter"),
+        extension: "txt",
+      }),
     parseFile: async (path: string) => {
       const parsed = await invoke<{
         path: string;

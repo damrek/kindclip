@@ -15,6 +15,7 @@ export const SETTINGS_KEYS = {
   theme: "theme",
   darkPalette: "darkPalette",
   fontScale: "fontScale",
+  fontFamily: "fontFamily",
   density: "density",
   filter: "filter",
   searchFolding: "searchFolding",

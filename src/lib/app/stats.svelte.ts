@@ -1,10 +1,9 @@
 /** Reading-stats dialog: loaded fresh each time it opens, with a request token
  * so a slow read never lands in a dialog that was closed or reopened. */
-import { getDb, type DbPort } from "../db";
+import { getDb, loadReadingStats, type DbPort, type ReadingStats } from "../db";
 import { describeError } from "../errors";
 import type { Translate } from "../format";
 import { logger, type Logger } from "../log";
-import { loadReadingStats, type ReadingStats } from "../stats";
 
 export interface StatsStateDeps {
   getPort: () => Promise<DbPort>;

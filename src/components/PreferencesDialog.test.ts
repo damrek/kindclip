@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY, type Locale } from "../lib/i18n";
 import type { DarkPalette, ThemeMode } from "../lib/theme";
-import type { FontScale } from "../lib/font";
+import type { FontFamily, FontScale } from "../lib/font";
 import type { Density } from "../lib/density";
 import { installDomStubs, testI18n } from "../test/component";
 import PreferencesDialog from "./PreferencesDialog.svelte";
@@ -13,6 +13,7 @@ interface DialogProps {
   theme: ThemeMode;
   palette: DarkPalette;
   font: FontScale;
+  fontFamily: FontFamily;
   density: Density;
   backingUp: boolean;
   backupStatus: string | null;
@@ -25,11 +26,13 @@ interface DialogProps {
   onTheme: (choice: ThemeMode) => void;
   onPalette: (palette: DarkPalette) => void;
   onFont: (scale: FontScale) => void;
+  onFontFamily: (family: FontFamily) => void;
   onDensity: (level: Density) => void;
   onAutoBackup: (enabled: boolean) => void;
   onCloseToTray: (enabled: boolean) => void;
   onAutostart: (enabled: boolean) => void;
   onOpenDb: () => Promise<string | null>;
+  onOpenLogs: () => Promise<string | null>;
   onBackup: () => void;
   onRestore: () => void;
   onClose: () => void;
@@ -41,11 +44,13 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     onTheme: vi.fn((): void => {}),
     onPalette: vi.fn((): void => {}),
     onFont: vi.fn((): void => {}),
+    onFontFamily: vi.fn((): void => {}),
     onDensity: vi.fn((): void => {}),
     onAutoBackup: vi.fn((): void => {}),
     onCloseToTray: vi.fn((): void => {}),
     onAutostart: vi.fn((): void => {}),
     onOpenDb: vi.fn(async (): Promise<string | null> => null),
+    onOpenLogs: vi.fn(async (): Promise<string | null> => null),
     onBackup: vi.fn((): void => {}),
     onRestore: vi.fn((): void => {}),
     onClose: vi.fn((): void => {}),
@@ -55,6 +60,7 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     theme: "system",
     palette: "atom-one-dark",
     font: "medium",
+    fontFamily: "inter",
     density: "comfortable",
     backingUp: false,
     backupStatus: null,
@@ -226,6 +232,11 @@ describe("PreferencesDialog", () => {
     });
     expect(mocks.onFont).toHaveBeenCalledWith("large");
 
+    await fireEvent.change(screen.getByRole("combobox", { name: "Font" }), {
+      target: { value: "system" },
+    });
+    expect(mocks.onFontFamily).toHaveBeenCalledWith("system");
+
     await fireEvent.click(screen.getByRole("button", { name: "Spacious" }));
     expect(mocks.onDensity).toHaveBeenCalledWith("spacious");
 
@@ -252,6 +263,9 @@ describe("PreferencesDialog", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Open database location" }));
     expect(mocks.onOpenDb).toHaveBeenCalledTimes(1);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Open logs folder" }));
+    expect(mocks.onOpenLogs).toHaveBeenCalledTimes(1);
   });
 
   it("reports a backup status and a database failure in place", async () => {

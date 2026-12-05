@@ -3,7 +3,7 @@
 //! frontend data layer (`src/lib/db/`); Rust owns parsing and the import and
 //! export entry points.
 
-use tauri::{LogicalSize, Manager};
+use tauri::{LogicalSize, Manager, WebviewEvent, WindowEvent};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 use tauri_plugin_sql::{Migration, MigrationKind};
 use tauri_plugin_window_state::StateFlags;
@@ -121,7 +121,22 @@ pub fn run() {
                 .app_name("kindclip")
                 .build(),
         )
+        .on_window_event(|window, event| {
+            if let WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if let Some(grants) = window.try_state::<commands::PathGrants>() {
+                    grants.grant_dropped(paths);
+                }
+            }
+        })
+        .on_webview_event(|webview, event| {
+            if let WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if let Some(grants) = webview.try_state::<commands::PathGrants>() {
+                    grants.grant_dropped(paths);
+                }
+            }
+        })
         .setup(|app| {
+            app.manage(commands::PathGrants::default());
             let tray = tray::create(app.handle());
             let has_tray = tray.is_some();
             app.manage(tray::TrayState(tray));
@@ -153,6 +168,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::pick_path,
             commands::parse_clippings_file,
             commands::db_file_path,
             commands::open_logs_dir,
@@ -163,6 +179,7 @@ pub fn run() {
             commands::write_export_files,
             commands::validate_backup_file,
             commands::clear_backup_target,
+            commands::write_backup_file,
             commands::restore_database_file,
             commands::backup_file_name,
             commands::prepare_auto_backup,

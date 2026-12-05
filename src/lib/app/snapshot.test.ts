@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BackupError, backupDate, type AutoBackup } from "../backup";
-import type { DbPort } from "../db";
+import { backupDate, type AutoBackup } from "../backup";
+import { BackupError, type DbPort } from "../db";
 import type { I18nKey, TranslateParams } from "../i18n";
 import {
   SnapshotState,
@@ -18,16 +18,13 @@ function snapshot(name: string): AutoBackup {
 }
 
 function makeDeps(overrides: Partial<SnapshotBackend> = {}) {
-  const executed: string[] = [];
+  const written: string[] = [];
   const cleared: string[] = [];
   const visited: string[] = [];
   let refreshes = 0;
   const port: DbPort = {
     select: async <T>() => [{ version: 5 }] as T[],
-    execute: async (sql, params) => {
-      executed.push(`${sql} ${String(params?.[0] ?? "")}`);
-      return { rowsAffected: 1 };
-    },
+    execute: async () => ({ rowsAffected: 0 }),
   };
   const backend: SnapshotBackend = {
     saveDialog: async () => "/tmp/out.db",
@@ -54,6 +51,9 @@ function makeDeps(overrides: Partial<SnapshotBackend> = {}) {
     clearTarget: async (path) => {
       cleared.push(path);
     },
+    writeSnapshot: async (path) => {
+      written.push(path);
+    },
     inspect: async () => ({ schemaVersion: 5, clippings: 3, books: 1, tags: 2 }),
     restore: async () => {
       visited.push("restore");
@@ -77,31 +77,31 @@ function makeDeps(overrides: Partial<SnapshotBackend> = {}) {
       error: (scope) => logged.push(scope),
     },
   };
-  return { deps, executed, cleared, visited, logged, refreshes: () => refreshes };
+  return { deps, written, cleared, visited, logged, refreshes: () => refreshes };
 }
 
 describe("SnapshotState", () => {
   it("writes the manual backup and reports the final file name", async () => {
-    const { deps, executed, cleared } = makeDeps();
+    const { deps, written, cleared } = makeDeps();
     const state = new SnapshotState(deps);
 
     await state.save();
 
     expect(cleared).toEqual(["/tmp/out.db"]);
-    expect(executed).toEqual(["VACUUM INTO $1 /tmp/out.db"]);
+    expect(written).toEqual(["/tmp/out.db"]);
     expect(state.backup.status).toContain("backup.done");
     expect(state.backup.status).toContain("out.db");
     expect(state.backup.busy).toBe(false);
   });
 
   it("leaves the previous status cleared when the save dialog is cancelled", async () => {
-    const { deps, executed } = makeDeps({ saveDialog: async () => null });
+    const { deps, written } = makeDeps({ saveDialog: async () => null });
     const state = new SnapshotState(deps);
     state.backup.status = "old";
 
     await state.save();
 
-    expect(executed).toEqual([]);
+    expect(written).toEqual([]);
     expect(state.backup.status).toBeNull();
     expect(state.backup.error).toBeNull();
   });
@@ -121,6 +121,38 @@ describe("SnapshotState", () => {
     expect(state.backup.busy).toBe(false);
   });
 
+  it("clears the picked target before writing the snapshot", async () => {
+    const order: string[] = [];
+    const { deps } = makeDeps({
+      clearTarget: async (p) => {
+        order.push(`clear:${p}`);
+      },
+      writeSnapshot: async (p) => {
+        order.push(`write:${p}`);
+      },
+    });
+    const state = new SnapshotState(deps);
+
+    await state.save();
+
+    expect(order).toEqual(["clear:/tmp/out.db", "write:/tmp/out.db"]);
+  });
+
+  it("reports a rejected snapshot write as a backup error", async () => {
+    const { deps } = makeDeps({
+      writeSnapshot: async () => {
+        throw new Error("is not the file chosen in the backup dialog");
+      },
+    });
+    const state = new SnapshotState(deps);
+
+    await state.save();
+
+    expect(state.backup.error).toContain("backup.error");
+    expect(state.backup.error).toContain("is not the file chosen");
+    expect(state.backup.busy).toBe(false);
+  });
+
   it("skips the automatic snapshot when today's file already exists", async () => {
     const { deps, visited } = makeDeps({ list: async () => [snapshot(today)] });
     const state = new SnapshotState(deps);
@@ -131,7 +163,7 @@ describe("SnapshotState", () => {
   });
 
   it("writes, commits and prunes the automatic snapshot exactly once", async () => {
-    const { deps, executed, visited } = makeDeps({
+    const { deps, written, visited } = makeDeps({
       list: async () => [snapshot("kindclip-backup-2020-01-01.db")],
     });
     const state = new SnapshotState(deps);
@@ -139,7 +171,7 @@ describe("SnapshotState", () => {
     await state.autoBackup();
 
     expect(visited).toEqual([`prepare ${backupDate()}`, "commit", "prune"]);
-    expect(executed).toEqual(["VACUUM INTO $1 /backups/in-flight.tmp"]);
+    expect(written).toEqual(["/backups/in-flight.tmp"]);
   });
 
   it("logs an automatic-backup failure and never interrupts startup", async () => {

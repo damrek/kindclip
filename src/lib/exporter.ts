@@ -243,7 +243,8 @@ function csvCell(value: string | number | null): string {
   if (value === null) {
     return "";
   }
-  const text = String(value);
+  const raw = String(value);
+  const text = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

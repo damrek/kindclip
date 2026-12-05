@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, setup } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY } from "../lib/i18n";
-import type { ReadingStats } from "../lib/stats";
+import type { ReadingStats } from "../lib/db";
 import type { ClippingRow } from "../lib/types";
 import { a11yViolations } from "../test/a11y";
 import { installDomStubs, testI18n } from "../test/component";
@@ -69,6 +69,7 @@ function renderPreferences() {
       theme: "system",
       palette: "atom-one-dark",
       font: "medium",
+      fontFamily: "inter",
       density: "comfortable",
       backingUp: false,
       backupStatus: null,
@@ -79,11 +80,13 @@ function renderPreferences() {
       onTheme: noop,
       onPalette: noop,
       onFont: noop,
+      onFontFamily: noop,
       onDensity: noop,
       onAutoBackup: noop,
       onCloseToTray: noop,
       onAutostart: noop,
       onOpenDb: async () => null,
+      onOpenLogs: async () => null,
       onBackup: noop,
       onRestore: noop,
       onClose: noop,
@@ -159,7 +162,10 @@ describe("dialogs have no structural accessibility violations", () => {
 
   it("ReleaseNotes", async () => {
     const { container } = render(ReleaseNotes, {
-      props: { notes: "### Added\n\n- One highlight.\n- **Faster** imports." },
+      props: {
+        notes: "### Added\n\n- One highlight.\n- **Faster** imports.",
+        onOpenLink: noop,
+      },
       context,
     });
     expect(await a11yViolations(container)).toEqual([]);
