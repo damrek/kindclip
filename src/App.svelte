@@ -848,7 +848,6 @@
           ? ''
           : 'hidden'}"
       >
-        <p class="px-1 pb-1 text-xs text-fg-subtle">{t("facets.title")}</p>
         <BookSidebar
           books={view.sortedBooks}
           groups={view.authorGroups}
