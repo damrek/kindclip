@@ -33,7 +33,7 @@
   }: Props = $props();
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
 
-  const initial = tomorrowMorning(new Date());
+  const initial = tonight(new Date());
   /** Separate date, hour and minute controls: WebKit renders `datetime-local`
    * without a time picker, so the dialog never offered a concrete hour. */
   let dateValue = $state(toDateInput(initial));
