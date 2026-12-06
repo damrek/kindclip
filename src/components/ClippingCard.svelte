@@ -149,52 +149,62 @@
       saving = false;
     }
   }
+
+  let overflowOpen = $state(false);
+  let overflowWrap = $state<HTMLDivElement | null>(null);
+  let overflowTrigger = $state<HTMLButtonElement | null>(null);
+
+  function runOverflow(action: () => void): void {
+    overflowOpen = false;
+    action();
+  }
+
+  function onOverflowKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || !overflowOpen) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    overflowOpen = false;
+    overflowTrigger?.focus();
+  }
+
+  function onOverflowFocusout(event: FocusEvent): void {
+    if (!overflowOpen) {
+      return;
+    }
+    const next = event.relatedTarget;
+    if (next instanceof Node && overflowWrap?.contains(next)) {
+      return;
+    }
+    overflowOpen = false;
+  }
 </script>
 
 <article
   data-clipping-id={clipping.id}
   tabindex="-1"
   use:selectOnInteraction={() => onSelect(clipping.id)}
-  class="clipping-card rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
+  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong focus-within:border-line-strong"
 >
-  <div class="flex items-start gap-2.5">
-    <div class="min-w-0 flex-1">
-      {#if editing}
-        <textarea
-          bind:value={draft}
-          rows="4"
-          class="w-full resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-[15px] leading-relaxed text-fg outline-none focus:border-accent"
-        ></textarea>
-        <div class="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            onclick={save}
-            disabled={saving}
-            class="rounded-full bg-inverse px-3.5 py-1.5 text-xs font-medium text-inverse-fg transition hover:opacity-80 disabled:opacity-50"
-          >
-            {i18n.t("card.save")}
-          </button>
-          <button
-            type="button"
-            onclick={() => (editing = false)}
-            disabled={saving}
-            class="rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-fg-muted transition hover:bg-surface-hover disabled:opacity-50"
-          >
-            {i18n.t("card.cancel")}
-          </button>
-        </div>
-      {:else if displayContent}
-        <blockquote
-          class="border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-fg"
-        >
-          <HighlightedText text={displayContent} {query} />
-        </blockquote>
-      {:else}
-        <p class="text-sm text-fg-subtle italic">
-          {i18n.t("card.noText", { kind: kindLabel })}
-        </p>
-      {/if}
-    </div>
+  <div class="flex items-start gap-3">
+    {#if editing}
+      <textarea
+        bind:value={draft}
+        rows="4"
+        class="min-w-0 flex-1 resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-[15px] leading-relaxed text-fg outline-none focus:border-accent"
+      ></textarea>
+    {:else if displayContent}
+      <blockquote
+        class="min-w-0 flex-1 border-l-2 border-accent pl-4 text-[17px] leading-[1.6] font-medium text-fg"
+      >
+        <HighlightedText text={displayContent} {query} />
+      </blockquote>
+    {:else}
+      <p class="min-w-0 flex-1 text-sm text-fg-subtle italic">
+        {i18n.t("card.noText", { kind: kindLabel })}
+      </p>
+    {/if}
 
     <button
       type="button"
@@ -210,8 +220,29 @@
     </button>
   </div>
 
+  {#if editing}
+    <div class="mt-2 flex items-center gap-2">
+      <button
+        type="button"
+        onclick={save}
+        disabled={saving}
+        class="rounded-full bg-inverse px-3.5 py-1.5 text-xs font-medium text-inverse-fg transition hover:opacity-80 disabled:opacity-50"
+      >
+        {i18n.t("card.save")}
+      </button>
+      <button
+        type="button"
+        onclick={() => (editing = false)}
+        disabled={saving}
+        class="rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-fg-muted transition hover:bg-surface-hover disabled:opacity-50"
+      >
+        {i18n.t("card.cancel")}
+      </button>
+    </div>
+  {/if}
+
   <div class="mt-[var(--card-section-gap)] text-sm">
-    <span class="block font-medium text-fg"><HighlightedText text={clipping.title} {query} /></span>
+    <span class="block font-semibold text-fg"><HighlightedText text={clipping.title} {query} /></span>
     {#if clipping.author}
       <span class="block text-fg-muted"><HighlightedText text={clipping.author} {query} /></span>
     {/if}
@@ -230,87 +261,90 @@
     >
       {kindLabel}
     </button>
-    {#if edited && !editing}
-      <button
-        type="button"
-        onclick={(event) => {
-          event.stopPropagation();
-          onFilterEdited();
-        }}
-        aria-label={i18n.t("card.filterEdited")}
-        title={editedOnLabel === ""
-          ? i18n.t("card.filterEdited")
-          : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
-        class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-      >
-        {i18n.t("card.edited")}
-      </button>
-    {/if}
-    {#each visibleTags as tag (tag.id)}
-      <span
-        class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
-      >
-        <button
-          type="button"
-          onclick={(event) => {
-            event.stopPropagation();
-            onFilterByTag(tag.id);
-          }}
-          aria-label={i18n.t("card.filterByTag", { name: tag.name })}
-          title={i18n.t("card.filterByTag", { name: tag.name })}
-          class="focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <span>#{tag.name}</span>
-        </button>
-        <button
-          type="button"
-          onclick={(event) => {
-            event.stopPropagation();
-            onRemoveTag(clipping.id, tag.id);
-          }}
-          aria-label={i18n.t("card.removeTag", { name: tag.name })}
-          title={i18n.t("card.removeTag", { name: tag.name })}
-          class="-mr-0.5 grid h-4 w-4 place-items-center rounded-full text-accent-text transition hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <Icon name="close" class="h-3 w-3" />
-        </button>
-      </span>
-    {/each}
-    {#if chips.hidden > 0}
-      <button
-        type="button"
-        onclick={() => (tagsExpanded = !tagsExpanded)}
-        aria-expanded={tagsExpanded}
-        aria-label={tagsExpanded
-          ? i18n.t("card.showFewerTags")
-          : i18n.t("card.showMoreTags", { count: chips.hidden })}
-        title={tagsExpanded
-          ? i18n.t("card.showFewerTags")
-          : i18n.t("card.showMoreTags", { count: chips.hidden })}
-        class="rounded-full border border-dashed border-line-strong px-2 py-0.5 font-medium text-fg-muted transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-      >
-        {tagsExpanded ? "−" : `+${chips.hidden}`}
-      </button>
-    {/if}
-    <button
-      type="button"
-      onclick={toggleTagForm}
-      aria-label={i18n.t("card.addTag")}
-      aria-expanded={tagFormOpen}
-      title={i18n.t("card.addTag")}
-      class="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {tagFormOpen
-        ? 'border-accent bg-accent-soft text-accent-text'
-        : 'border-line-strong text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-    >
-      <Icon name="plus" class="h-3 w-3" />
-      {i18n.t("card.tagChip")}
-    </button>
-    {#if reference !== ""}
-      <span class="text-fg-faint" aria-hidden="true">·</span>
-      <span>{reference}</span>
-    {/if}
-    <span class="text-fg-faint" aria-hidden="true">·</span>
     <span class="text-fg-subtle">{addedOnLabel}</span>
+    <span
+      class="pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+    >
+      {#if edited && !editing}
+        <button
+          type="button"
+          onclick={(event) => {
+            event.stopPropagation();
+            onFilterEdited();
+          }}
+          aria-label={i18n.t("card.filterEdited")}
+          title={editedOnLabel === ""
+            ? i18n.t("card.filterEdited")
+            : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
+          class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        >
+          {i18n.t("card.edited")}
+        </button>
+      {/if}
+      {#each visibleTags as tag (tag.id)}
+        <span
+          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
+        >
+          <button
+            type="button"
+            onclick={(event) => {
+              event.stopPropagation();
+              onFilterByTag(tag.id);
+            }}
+            aria-label={i18n.t("card.filterByTag", { name: tag.name })}
+            title={i18n.t("card.filterByTag", { name: tag.name })}
+            class="focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+          >
+            <span>#{tag.name}</span>
+          </button>
+          <button
+            type="button"
+            onclick={(event) => {
+              event.stopPropagation();
+              onRemoveTag(clipping.id, tag.id);
+            }}
+            aria-label={i18n.t("card.removeTag", { name: tag.name })}
+            title={i18n.t("card.removeTag", { name: tag.name })}
+            class="-mr-0.5 grid h-4 w-4 place-items-center rounded-full text-accent-text transition hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+          >
+            <Icon name="close" class="h-3 w-3" />
+          </button>
+        </span>
+      {/each}
+      {#if chips.hidden > 0}
+        <button
+          type="button"
+          onclick={() => (tagsExpanded = !tagsExpanded)}
+          aria-expanded={tagsExpanded}
+          aria-label={tagsExpanded
+            ? i18n.t("card.showFewerTags")
+            : i18n.t("card.showMoreTags", { count: chips.hidden })}
+          title={tagsExpanded
+            ? i18n.t("card.showFewerTags")
+            : i18n.t("card.showMoreTags", { count: chips.hidden })}
+          class="rounded-full border border-dashed border-line-strong px-2 py-0.5 font-medium text-fg-muted transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        >
+          {tagsExpanded ? "−" : `+${chips.hidden}`}
+        </button>
+      {/if}
+      <button
+        type="button"
+        onclick={toggleTagForm}
+        aria-label={i18n.t("card.addTag")}
+        aria-expanded={tagFormOpen}
+        title={i18n.t("card.addTag")}
+        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {tagFormOpen
+          ? 'border-accent bg-accent-soft text-accent-text'
+          : 'border-line-strong text-fg-muted hover:bg-surface-hover hover:text-fg'}"
+      >
+        <Icon name="plus" class="h-3 w-3" />
+        {i18n.t("card.tagChip")}
+      </button>
+      {#if reference !== ""}
+        <span class="text-fg-faint" aria-hidden="true">·</span>
+        <span>{reference}</span>
+      {/if}
+    </span>
   </div>
 
   {#if tagFormOpen}
@@ -348,86 +382,131 @@
   {/if}
 
   {#if !editing}
-    <div class="mt-2 flex items-center gap-2 border-t border-line-subtle pt-2">
+    <div class="mt-2 flex items-center gap-1.5 border-t border-line-subtle pt-2">
       <button
         type="button"
         onclick={() => onOpen(clipping.id)}
         title={i18n.t("reading.open")}
-        class="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        class="pointer-events-none inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
       >
         <Icon name="bookOpen" class="h-[18px] w-[18px]" />
         {i18n.t("card.read")}
       </button>
-      {#if canEdit}
+      <div bind:this={overflowWrap} class="relative ml-auto">
         <button
+          bind:this={overflowTrigger}
           type="button"
-          onclick={startEditing}
-          aria-label={i18n.t("card.edit")}
-          title={i18n.t("card.edit")}
+          onclick={() => (overflowOpen = !overflowOpen)}
+          onfocusout={onOverflowFocusout}
+          onkeydown={onOverflowKeydown}
+          aria-label={i18n.t("card.more")}
+          aria-expanded={overflowOpen}
+          aria-haspopup="menu"
+          title={i18n.t("card.more")}
           class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
         >
-          <Icon name="edit" class="h-[18px] w-[18px]" />
+          <span class="text-lg leading-none" aria-hidden="true">···</span>
         </button>
-      {/if}
-      {#if edited}
-        <button
-          type="button"
-          onclick={() => onRequestReset(clipping.id)}
-          aria-label={i18n.t("card.reset")}
-          title={i18n.t("card.reset")}
-          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <Icon name="restore" class="h-[18px] w-[18px]" />
-        </button>
-      {/if}
-      <button
-        type="button"
-        onclick={() => onRemind(clipping.id)}
-        aria-label={reminderAt
-          ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-          : i18n.t("card.remind")}
-        aria-pressed={reminderAt !== null}
-        title={reminderAt
-          ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-          : i18n.t("card.remind")}
-        class="ml-auto grid h-[34px] w-[34px] place-items-center rounded-[10px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {reminderAt
-          ? 'text-accent hover:text-accent-hover'
-          : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-      >
-        <Icon name="bell" filled={reminderAt !== null} class="h-[18px] w-[18px]" />
-      </button>
-      {#if displayContent}
-        <!-- One object, two real buttons: the shared well groups the two copies
-             without turning them into a menu. The hairline is a ring, not a
-             border, so the pill stays as tall as the halves plus 1 px. -->
-        <div
-          class="inline-flex items-center gap-0.5 rounded-xl bg-surface-inset p-px ring-1 ring-line-strong/50"
-        >
-          <button
-            type="button"
-            onclick={() => onCopy(clipping.id)}
-            aria-label={i18n.t("card.copy")}
-            title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
-            class="grid h-8 w-8 place-items-center rounded-[9px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {copied
-              ? 'text-success'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
+        {#if overflowOpen}
+          <div
+            role="menu"
+            aria-label={i18n.t("card.more")}
+            tabindex="-1"
+            onfocusout={onOverflowFocusout}
+            onkeydown={onOverflowKeydown}
+            class="absolute top-full right-0 z-20 mt-1 w-max min-w-44 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
           >
-            <Icon name={copied ? "check" : "copy"} class="h-[17px] w-[17px]" />
-          </button>
-          <span class="h-4 w-px bg-line-strong/60" aria-hidden="true"></span>
-          <button
-            type="button"
-            onclick={() => onCopyQuote(clipping.id)}
-            aria-label={i18n.t("card.copyQuote")}
-            title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
-            class="grid h-8 w-8 place-items-center rounded-[9px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {quoted
-              ? 'text-success'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-          >
-            <Icon name={quoted ? "check" : "quote"} class="h-[17px] w-[17px]" />
-          </button>
-        </div>
-      {/if}
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(toggleTagForm)}
+              aria-label={i18n.t("card.addTag")}
+              title={i18n.t("card.addTag")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon name="plus" class="h-4 w-4 text-fg-muted" />
+              <span>{i18n.t("card.addTag")}</span>
+            </button>
+            <!-- Content and quote copies stay separate actions in the overflow;
+                 the flash state rides on the icon and title, not the label. -->
+            {#if displayContent}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopy(clipping.id))}
+                aria-label={i18n.t("card.copy")}
+                title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={copied ? "check" : "copy"}
+                  class="h-4 w-4 {copied ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copy")}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopyQuote(clipping.id))}
+                aria-label={i18n.t("card.copyQuote")}
+                title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={quoted ? "check" : "quote"}
+                  class="h-4 w-4 {quoted ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copyQuote")}</span>
+              </button>
+            {/if}
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(() => onRemind(clipping.id))}
+              aria-label={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              title={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon
+                name="bell"
+                filled={reminderAt !== null}
+                class="h-4 w-4 {reminderAt ? 'text-accent' : 'text-fg-muted'}"
+              />
+              <span>{reminderAt ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) }) : i18n.t("card.remind")}</span>
+            </button>
+            {#if canEdit}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(startEditing)}
+                aria-label={i18n.t("card.edit")}
+                title={i18n.t("card.edit")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="edit" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.edit")}</span>
+              </button>
+            {/if}
+            {#if edited}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onRequestReset(clipping.id))}
+                aria-label={i18n.t("card.reset")}
+                title={i18n.t("card.reset")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="restore" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.reset")}</span>
+              </button>
+            {/if}
+          </div>
+        {/if}
+      </div>
     </div>
   {/if}
 
