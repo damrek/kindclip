@@ -17,16 +17,17 @@
     onClose: () => void;
     /** Rows currently shown, the chosen id, and the query that found them. */
     onOpen: (items: ClippingRow[], id: number, query: string) => void;
+    query?: string;
+    onQueryChange?: (query: string) => void;
   }
 
-  const { onClose, onOpen }: Props = $props();
+  let { onClose, onOpen, query = $bindable(""), onQueryChange = () => {} }: Props = $props();
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
 
   /** Typing shows this many matches; the empty query shows fewer recents. */
   const RESULT_LIMIT = 50;
   const RECENT_LIMIT = 20;
 
-  let query = $state("");
   let results = $state<ClippingRow[]>([]);
   let selectedId = $state<number | null>(null);
   let loading = $state(true);
@@ -85,7 +86,7 @@
   }
 
   onMount(() => {
-    void load("");
+    void load(query);
     return () => {
       destroyed = true;
       schedule.cancel();
@@ -101,6 +102,7 @@
 
   function onInput(value: string): void {
     query = value;
+    onQueryChange(value);
     pendingOpen = false;
     schedule(value);
   }

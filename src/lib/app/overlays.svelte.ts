@@ -90,6 +90,7 @@ export type PreferencesPanel = "general" | "appearance" | "data" | "shortcuts";
  * original opener, so focus never lands on a panel that unmounted. */
 export class Overlays {
   palette = $state(false);
+  paletteQuery = $state("");
   /** Popover that filters the list; it never makes the shell inert. */
   filters = $state(false);
   preferences = $state(false);

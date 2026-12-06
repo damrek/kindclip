@@ -197,4 +197,19 @@ describe("Overlays", () => {
     overlays.closeFilters();
     expect(overlays.filters).toBe(false);
   });
+
+  it("starts with an empty palette query", () => {
+    const overlays = new Overlays(fakeDom().dom);
+    expect(overlays.paletteQuery).toBe("");
+  });
+
+  it("keeps the palette query across a close and reopen", () => {
+    const overlays = new Overlays(fakeDom().dom);
+    overlays.paletteQuery = "aurora";
+    overlays.openPalette(false);
+    overlays.closePalette(null);
+    overlays.openPalette(false);
+
+    expect(overlays.paletteQuery).toBe("aurora");
+  });
 });

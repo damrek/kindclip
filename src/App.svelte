@@ -848,6 +848,7 @@
           ? ''
           : 'hidden'}"
       >
+        <p class="px-1 pb-1 text-xs text-fg-subtle">{t("facets.title")}</p>
         <BookSidebar
           books={view.sortedBooks}
           groups={view.authorGroups}
@@ -875,47 +876,35 @@
           class="flex flex-wrap items-center gap-2 border-b border-line px-6 py-3"
         >
           <div class="flex min-w-0 flex-1 items-center">
-            {#if searchExpanded || filters.values.query !== ""}
-              <div class="relative w-full max-w-sm">
-                <span
-                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle"
-                  aria-hidden="true"
-                >
-                  <Icon name="search" class="h-4 w-4" />
-                </span>
-                <input
-                  bind:this={searchInput}
-                  type="search"
-                  bind:value={filters.values.query}
-                  onkeydown={onSearchKeydown}
-                  onblur={onSearchBlur}
-                  placeholder={t("search.placeholder")}
-                  aria-label={t("search.placeholder")}
-                  class="w-full rounded-full border border-line bg-surface-inset py-2 pr-8 pl-9 text-sm outline-none placeholder:text-fg-subtle focus:border-line-strong"
-                />
-                {#if filters.values.query !== ""}
-                  <button
-                    type="button"
-                    onclick={clearSearch}
-                    aria-label={t("search.clear")}
-                    class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-2 text-fg-subtle hover:text-fg"
-                  >
-                    ×
-                  </button>
-                {/if}
-              </div>
-            {:else}
-              <button
-                type="button"
-                onclick={openSearch}
-                title={t("search.open")}
-                aria-label={t("search.open")}
-                aria-keyshortcuts="/"
-                class="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-hover hover:text-fg"
+            <div class="relative w-full max-w-xl">
+              <span
+                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle"
+                aria-hidden="true"
               >
-                <Icon name="search" />
-              </button>
-            {/if}
+                <Icon name="search" class="h-4 w-4" />
+              </span>
+              <input
+                bind:this={searchInput}
+                type="search"
+                bind:value={filters.values.query}
+                onkeydown={onSearchKeydown}
+                onblur={onSearchBlur}
+                placeholder={t("search.placeholder")}
+                aria-label={t("search.placeholder")}
+                aria-keyshortcuts="Meta+K Control+K /"
+                class="w-full rounded-full border border-line bg-surface-raised py-2 pr-8 pl-9 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-accent"
+              />
+              {#if filters.values.query !== ""}
+                <button
+                  type="button"
+                  onclick={clearSearch}
+                  aria-label={t("search.clear")}
+                  class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-2 text-fg-subtle hover:text-fg"
+                >
+                  ×
+                </button>
+              {/if}
+            </div>
           </div>
 
           <FilterMenu
@@ -1044,6 +1033,7 @@
                   {t("results.noItems")}
                 {/if}
               </p>
+              <p class="mt-2 text-xs text-fg-subtle">{t("results.hint")}</p>
               {#if view.hasActiveFilters}
                 <button
                   type="button"
@@ -1088,7 +1078,12 @@
 {/if}
 
 {#if overlays.palette}
-  <CommandPalette onClose={closePalette} onOpen={openPaletteResult} />
+  <CommandPalette
+    onClose={closePalette}
+    onOpen={openPaletteResult}
+    query={overlays.paletteQuery}
+    onQueryChange={(value) => (overlays.paletteQuery = value)}
+  />
 {/if}
 
 {#if reading.session && readingClipping}
