@@ -74,6 +74,7 @@
   let saving = $state(false);
 
   let tagsExpanded = $state(false);
+  let tagsPinned = $state(false);
   let tagFormOpen = $state(false);
   let tagDraft = $state("");
   let tagSaving = $state(false);
@@ -81,6 +82,7 @@
 
   const chips = $derived(tagOverflow(clipping.tags));
   const visibleTags = $derived(tagsExpanded ? clipping.tags : chips.visible);
+  const metadataPinned = $derived(tagsPinned && clipping.tags.length > 0);
   const tagDraftTrimmed = $derived(tagDraft.trim());
   const suggestions = $derived(
     tagDraftTrimmed === ""
@@ -119,6 +121,7 @@
       if (await onAddTag(clipping.id, clean)) {
         tagDraft = "";
         tagFormOpen = false;
+        tagsPinned = true;
       }
     } finally {
       tagSaving = false;
@@ -220,7 +223,8 @@
   data-clipping-id={clipping.id}
   tabindex="-1"
   use:selectOnInteraction={() => onSelect(clipping.id)}
-  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
+  style="content-visibility: {overflowOpen ? 'visible' : 'auto'}"
+  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong {metadataPinned ? 'metadata-pinned' : ''}"
 >
   <div class="flex items-start gap-3">
     {#if editing}
@@ -298,7 +302,7 @@
     </button>
     <span class="text-fg-subtle">{addedOnLabel}</span>
     <span
-      class="reveal-on-focus pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+      class="reveal-on-focus reveal-metadata pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
     >
       {#if edited && !editing}
         <button
@@ -551,7 +555,8 @@
 
 <style>
   .reveal-on-focus:focus-visible,
-  .clipping-card:has(:focus-visible) .reveal-on-focus {
+  .clipping-card:has(:focus-visible) .reveal-on-focus,
+  .clipping-card.metadata-pinned .reveal-metadata {
     opacity: 1;
     pointer-events: auto;
   }

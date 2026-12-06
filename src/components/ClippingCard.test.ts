@@ -181,6 +181,17 @@ describe("overflow actions", () => {
     }
   });
 
+  it("releases card containment while its overflow menu is open", async () => {
+    renderCard();
+    const card = screen.getByRole("article") as HTMLElement;
+    const more = screen.getByRole("button", { name: translate("en", "card.more") });
+    expect(card.style.contentVisibility).toBe("auto");
+    await fireEvent.click(more);
+    expect(card.style.contentVisibility).toBe("visible");
+    await fireEvent.click(more);
+    expect(card.style.contentVisibility).toBe("auto");
+  });
+
   it("runs copy, reminder, reset and tag actions from the overflow", async () => {
     const mocks = renderCard({
       clipping: makeClipping({ content_edited: "Edited quote", edited_at: "2020-01-07T10:15:00" }),
@@ -232,6 +243,18 @@ describe("overflow actions", () => {
     await fireEvent.keyDown(more, { key: "Escape" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("keeps tag metadata visible after a tag is added", async () => {
+    renderCard();
+    await openOverflow();
+    await fireEvent.click(screen.getByRole("menuitem", { name: translate("en", "card.addTag") }));
+    const input = screen.getByRole("textbox", {
+      name: translate("en", "card.tagPlaceholder"),
+    }) as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "nueva" } });
+    await fireEvent.submit(input.closest("form")!);
+    expect(document.querySelector(".clipping-card")?.className).toContain("metadata-pinned");
   });
 
   it("keeps the overflow open when the list scrolls", async () => {
