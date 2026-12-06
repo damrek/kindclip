@@ -155,6 +155,15 @@
   let overflowTrigger = $state<HTMLButtonElement | null>(null);
   let menuStyle = $state("");
 
+  function positionMenu(rect: DOMRect): void {
+    const width = 224;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const flip = window.innerHeight - rect.bottom < 260 && rect.top > 260;
+    menuStyle = flip
+      ? `left:${left}px;bottom:${window.innerHeight - rect.top + 4}px`
+      : `left:${left}px;top:${rect.bottom + 4}px`;
+  }
+
   function toggleOverflow(): void {
     if (overflowOpen) {
       overflowOpen = false;
@@ -162,25 +171,21 @@
     }
     const rect = overflowTrigger?.getBoundingClientRect();
     if (!rect) return;
-    const width = 224;
-    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
-    const flip = window.innerHeight - rect.bottom < 260 && rect.top > 260;
-    menuStyle = flip
-      ? `left:${left}px;bottom:${window.innerHeight - rect.top + 4}px`
-      : `left:${left}px;top:${rect.bottom + 4}px`;
+    positionMenu(rect);
     overflowOpen = true;
   }
 
   $effect(() => {
     if (!overflowOpen) return;
-    const close = () => {
-      overflowOpen = false;
+    const reposition = () => {
+      const rect = overflowTrigger?.getBoundingClientRect();
+      if (rect) positionMenu(rect);
     };
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
     };
   });
 

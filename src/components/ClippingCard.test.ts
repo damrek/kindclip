@@ -234,6 +234,13 @@ describe("overflow actions", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("keeps the overflow open when the list scrolls", async () => {
+    renderCard();
+    await openOverflow();
+    await fireEvent.scroll(window);
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
   it("positions the overflow above the trigger when the list is near its bottom", async () => {
     renderCard();
     const more = screen.getByRole("button", { name: translate("en", "card.more") });
