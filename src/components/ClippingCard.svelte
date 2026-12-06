@@ -215,7 +215,7 @@
   data-clipping-id={clipping.id}
   tabindex="-1"
   use:selectOnInteraction={() => onSelect(clipping.id)}
-  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong focus-within:border-line-strong"
+  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
 >
   <div class="flex items-start gap-3">
     {#if editing}
@@ -293,7 +293,7 @@
     </button>
     <span class="text-fg-subtle">{addedOnLabel}</span>
     <span
-      class="pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+      class="reveal-on-focus pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
     >
       {#if edited && !editing}
         <button
@@ -417,7 +417,7 @@
         type="button"
         onclick={() => onOpen(clipping.id)}
         title={i18n.t("reading.open")}
-        class="pointer-events-none inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        class="reveal-on-focus pointer-events-none inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
       >
         <Icon name="bookOpen" class="h-[18px] w-[18px]" />
         {i18n.t("card.read")}
@@ -543,3 +543,11 @@
   {/if}
 
 </article>
+
+<style>
+  .reveal-on-focus:focus-visible,
+  .clipping-card:has(:focus-visible) .reveal-on-focus {
+    opacity: 1;
+    pointer-events: auto;
+  }
+</style>
