@@ -233,4 +233,26 @@ describe("overflow actions", () => {
     expect(more.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("positions the overflow above the trigger when the list is near its bottom", async () => {
+    renderCard();
+    const more = screen.getByRole("button", { name: translate("en", "card.more") });
+    const rect = {
+      bottom: window.innerHeight - 20,
+      top: window.innerHeight - 54,
+      right: 400,
+      left: 366,
+      width: 34,
+      height: 34,
+      x: 366,
+      y: window.innerHeight - 54,
+      toJSON: () => ({}),
+    } as DOMRect;
+    const spy = vi.spyOn(more, "getBoundingClientRect").mockReturnValue(rect);
+    await fireEvent.click(more);
+    const menu = screen.getByRole("menu");
+    expect(menu.className).toContain("fixed");
+    expect(menu.getAttribute("style")).toContain("bottom:");
+    spy.mockRestore();
+  });
 });

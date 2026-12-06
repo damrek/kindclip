@@ -153,6 +153,36 @@
   let overflowOpen = $state(false);
   let overflowWrap = $state<HTMLDivElement | null>(null);
   let overflowTrigger = $state<HTMLButtonElement | null>(null);
+  let menuStyle = $state("");
+
+  function toggleOverflow(): void {
+    if (overflowOpen) {
+      overflowOpen = false;
+      return;
+    }
+    const rect = overflowTrigger?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 224;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const flip = window.innerHeight - rect.bottom < 260 && rect.top > 260;
+    menuStyle = flip
+      ? `left:${left}px;bottom:${window.innerHeight - rect.top + 4}px`
+      : `left:${left}px;top:${rect.bottom + 4}px`;
+    overflowOpen = true;
+  }
+
+  $effect(() => {
+    if (!overflowOpen) return;
+    const close = () => {
+      overflowOpen = false;
+    };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  });
 
   function runOverflow(action: () => void): void {
     overflowOpen = false;
@@ -392,11 +422,11 @@
         <Icon name="bookOpen" class="h-[18px] w-[18px]" />
         {i18n.t("card.read")}
       </button>
-      <div bind:this={overflowWrap} class="relative ml-auto">
+      <div class="relative ml-auto">
         <button
           bind:this={overflowTrigger}
           type="button"
-          onclick={() => (overflowOpen = !overflowOpen)}
+          onclick={toggleOverflow}
           onfocusout={onOverflowFocusout}
           onkeydown={onOverflowKeydown}
           aria-label={i18n.t("card.more")}
@@ -409,12 +439,14 @@
         </button>
         {#if overflowOpen}
           <div
+            bind:this={overflowWrap}
             role="menu"
             aria-label={i18n.t("card.more")}
             tabindex="-1"
             onfocusout={onOverflowFocusout}
             onkeydown={onOverflowKeydown}
-            class="absolute top-full right-0 z-20 mt-1 w-max min-w-44 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
+            style={menuStyle}
+            class="fixed z-50 w-56 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
           >
             <button
               type="button"
