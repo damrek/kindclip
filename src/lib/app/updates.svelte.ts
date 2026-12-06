@@ -61,7 +61,7 @@ export class UpdatePanel {
   prompt = $state(false);
   /** A download or install is in flight; actions and the backdrop disable. */
   busy = $state(false);
-  #pending: PendingUpdate | null = null;
+  #pending = $state<PendingUpdate | null>(null);
 
   constructor(private readonly deps: UpdateDeps) {}
 
