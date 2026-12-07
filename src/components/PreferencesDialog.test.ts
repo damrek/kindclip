@@ -296,6 +296,22 @@ describe("PreferencesDialog", () => {
     ).not.toBeNull();
   });
 
+  it("sizes its own text in rem so the app font scale reaches the dialog", async () => {
+    renderDialog();
+
+    const fixed: string[] = [];
+    for (const name of ["General", "Appearance", "Data", "Shortcuts"]) {
+      await fireEvent.click(screen.getByRole("tab", { name }));
+      for (const element of document.body.querySelectorAll("[class]")) {
+        for (const token of element.classList) {
+          if (/^text-\[[\d.]+px\]$/.test(token)) fixed.push(token);
+        }
+      }
+    }
+
+    expect(fixed).toEqual([]);
+  });
+
   it("closes from the header button", async () => {
     const mocks = renderDialog();
 

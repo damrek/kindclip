@@ -4,6 +4,7 @@ import {
   applyFontScale,
   FONT_FAMILIES,
   FONT_SCALES,
+  isFontScale,
   loadFontFamily,
   loadFontScale,
   nextFontScale,
@@ -36,6 +37,17 @@ describe("nextFontScale", () => {
 
   it("exposes the five supported scales in order", () => {
     expect(FONT_SCALES).toEqual(["xs", "small", "medium", "large", "xl"]);
+  });
+});
+
+describe("isFontScale", () => {
+  it("accepts every supported scale and rejects anything else", () => {
+    for (const scale of FONT_SCALES) {
+      expect(isFontScale(scale)).toBe(true);
+    }
+    expect(isFontScale("huge")).toBe(false);
+    expect(isFontScale(null)).toBe(false);
+    expect(isFontScale(112.5)).toBe(false);
   });
 });
 

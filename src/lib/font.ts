@@ -32,6 +32,10 @@ export function applyFontScale(element: HTMLElement, scale: FontScale): void {
   element.style.fontSize = `${resolveFontPercent(scale)}%`;
 }
 
+export function isFontScale(value: unknown): value is FontScale {
+  return typeof value === "string" && (FONT_SCALES as readonly string[]).includes(value);
+}
+
 export function loadFontScale(stored: string | null): FontScale {
   return FONT_SCALES.find((scale) => scale === stored) ?? "medium";
 }

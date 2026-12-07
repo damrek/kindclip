@@ -55,6 +55,16 @@ describe("Preferences.hydrate", () => {
     expect(settings.get(SETTINGS_KEYS.theme)).toBe("dark");
   });
 
+  it("keeps the outer steps of the size ladder stored in the DB", async () => {
+    const { deps, settings, applied } = fakeDeps({ [SETTINGS_KEYS.fontScale]: "xl" });
+    const prefs = new Preferences(deps);
+    await prefs.hydrate();
+
+    expect(prefs.fontScale).toBe("xl");
+    expect(applied).toContainEqual({ kind: "font", value: "xl" });
+    expect(settings.get(SETTINGS_KEYS.fontScale)).toBe("xl");
+  });
+
   it("replaces unknown values with the defaults", async () => {
     const { deps, settings } = fakeDeps({
       [SETTINGS_KEYS.locale]: "klingon",

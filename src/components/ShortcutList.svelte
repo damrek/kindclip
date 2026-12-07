@@ -83,20 +83,20 @@
 <div class="divide-y divide-line-subtle">
   {#each visibleGroups as group (group.title)}
     <div class="px-3 py-2.5">
-      <p class="text-[11px] font-medium text-fg-muted">{group.title}</p>
+      <p class="text-[0.6875rem] font-medium text-fg-muted">{group.title}</p>
       <dl class="mt-1.5 space-y-1">
         {#each group.rows as row (row.label)}
           <div class="flex items-center justify-between gap-4">
-            <dt class="min-w-0 truncate text-[13px] text-fg">{row.label}</dt>
+            <dt class="min-w-0 truncate text-[0.8125rem] text-fg">{row.label}</dt>
             <dd class="flex shrink-0 items-center gap-1">
               {#each row.combos as combo, index (index)}
                 {#if index > 0}
-                  <span class="px-0.5 text-[11px] text-fg-subtle">/</span>
+                  <span class="px-0.5 text-[0.6875rem] text-fg-subtle">/</span>
                 {/if}
                 <span class="flex items-center gap-1">
                   {#each combo as key (key)}
                     <kbd
-                      class="rounded-[5px] border border-line bg-surface-inset px-1.5 py-0.5 font-sans text-[11px] font-medium text-fg-muted"
+                      class="rounded-[5px] border border-line bg-surface-inset px-1.5 py-0.5 font-sans text-[0.6875rem] font-medium text-fg-muted"
                     >
                       {key}
                     </kbd>
