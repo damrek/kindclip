@@ -8,6 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.7.0] - 2026-12-07
+
+### Added
+
+- **Search**: the global search field stays visible in the header, and the
+  command palette reopens with the text and results of your last search during
+  the session.
+
+### Changed
+
+- **Library**: the main view is redesigned for scanning. Cards lead with the
+  quote and the book, the favorite, reading and overflow controls share the
+  top-right corner, and page, position and editing metadata appear on hover or
+  keyboard focus.
+- **Library sidebar**: one scroll area, so the book list no longer adds a second
+  scrollbar and the footer stays in view.
+- **Preferences**: the dialog scales with the font size preference.
+
+### Fixed
+
+- **Clipping cards**: tags stay visible after you add one and after you open a
+  clipping and come back.
+- **Reminders**: a new reminder defaults to today instead of tomorrow.
+- **Updates**: the update badge appears as soon as the launch check finds a
+  newer version.
+
 ## [2.6.0] - 2026-12-05
 
 ### Added

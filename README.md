@@ -23,12 +23,15 @@ screenshots, palettes and downloads.
 <summary>More screenshots</summary>
 
 <p align="center">
-  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: book sidebar with book search, one sort menu and clipping counts, removable filter chips, and clipping cards with page, date and tags">
-  <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library view with the sidebar and clipping cards">
+  <img src="docs/screens/light_theme.png" width="49%" alt="kindclip in the light theme: an always-visible search field, a book sidebar with counts and one scrollbar, removable filter chips, and cards leading with the quote, the book and the date">
+  <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library, with favorite, reading and overflow controls in each card's top-right corner">
 </p>
 <p align="center">
-  <img src="docs/screens/dark_theme_search.png" width="49%" alt="Global search palette (Ctrl/Cmd+P) open over the library, matching two clippings and highlighting the searched word">
+  <img src="docs/screens/dark_theme_search.png" width="49%" alt="The global palette (Ctrl/Cmd+P) over the library, matching two clippings and highlighting the searched word">
   <img src="docs/screens/dark_theme_stats.png" width="49%" alt="Reading stats dialog: clippings per year, a kind donut with counts and shares, and the top books">
+</p>
+<p align="center">
+  <img src="docs/screens/preferences.png" width="49%" alt="Preferences on the Data pane: daily backups, backup and restore, the database location and the logs folder">
 </p>
 
 </details>
@@ -47,50 +50,43 @@ screenshots, palettes and downloads.
 
 ### Library
 
-- **Import**: UTF-8/16 (BOM or mid-file), six date locales, highlight/note/bookmark
-  kinds; drag & drop uses the same parse, hash dedupe and progress report.
-- **Read**: full-window reading view moved with ←/→, Esc returns to your place.
-  Notes edit inline with an **Edited** badge, reset to the original and filter as
-  edited; the Kindle file is never modified.
-- **Organize**: favorites in SQLite; inline tags filter (AND) and are renamed,
-  merged or deleted from **Library → Tags**. Books filter by title or author,
-  rename/merge/delete with their clippings; one import can be undone. Destructive
-  actions confirm.
-- **Search**: content, title and author, accent- and case-insensitive, all words
-  required and hits highlighted. Combine with book, author, type, status and tag
-  filters; chips remove them, sorting persists, pages hold 20/50/100 rows.
-- **Stats**: totals, clippings per year, an interactive kind donut (hover for
-  counts, click to filter) and top books; undated clippings group as “no date”.
+- **Import**: UTF-8/16 with BOM or mid-file, six date locales, highlights, notes
+  and bookmarks; duplicates skipped by content hash. Drag & drop uses the same
+  parse.
+- **Find**: one search field for text, title and author, accent- and
+  case-insensitive, every hit highlighted; filters for book, author, type, status
+  and tag with removable chips.
+- **Read**: full-window view, ←/→ to move and Esc back; notes edit inline with an
+  **Edited** badge and reset to the original.
+- **Organize**: favorites and tags, plus book rename, merge or delete with its
+  clippings; one import can be undone.
+- **Stats**: totals, clippings per year, a kind donut and the top books.
 
 ### Workflow
 
-- **Reminders**: a notification per clipping (tonight, tomorrow, a week or a time)
-  from a background task while the window sits in the tray; caught up on launch and
-  managed from the sidebar (confirm before deleting). Quitting stops them; autostart
-  is opt-in.
-- **Export**: filtered view as Markdown, JSON or CSV grouped by book, with favorites
-  and tags; Markdown can write one Obsidian-ready file per book. Field names stay in
-  English; other labels follow the app language.
-- **Keyboard-first**: `?` Shortcuts, `/` and `Ctrl/Cmd+K/F` search,
-  `Ctrl/Cmd+P` global search; `j`/`k` select, `Enter`/`o` read, `*` favorite, `c`
-  copy, `q` quote, `s`/`f` sidebar/filters, `n`/`p` page, `Ctrl/Cmd+,` preferences.
-  Esc closes one layer at a time.
+- **Reminders**: a system notification per clipping (tonight, tomorrow, a week or
+  an exact time), delivered from the tray and caught up on launch.
+- **Export**: the current view as Markdown, JSON or CSV, or one Obsidian-ready
+  file per book.
+- **Keyboard-first**: `?` lists every shortcut; `/`, `Ctrl/Cmd+K` and `Ctrl/Cmd+F`
+  focus the search field, `Ctrl/Cmd+P` searches everything, `j`/`k` move, `Enter`
+  reads, `Esc` closes one layer at a time.
 
 ### Data and safety
 
-- **Backup**: verified `kindclip.db` snapshots from **Preferences → Data**, previewed
-  before restore; keeps `kindclip.db.before-restore`. Daily snapshots: `backups/`, newest seven.
-- **Local only**: rotating diagnostic logs record paths, counts, sizes and
-  errors, never clipping text, notes or queries. Nothing is uploaded.
+- **Backup**: verified snapshots from **Preferences → Data**, previewed before
+  restore, plus daily copies with the newest seven kept.
+- **Local only**: nothing leaves the machine; logs record paths, counts and
+  errors, never clipping text or queries.
 
 ### Personalization
 
-- **Appearance**: seven dark palettes plus light, five text sizes and three list
-  densities; every text pairing clears 4.5:1.
-- **Preferences**: search finds any setting across General, Appearance, Data and
-  Shortcuts; the shortcut list has its own pane.
-- **5 languages** (Spanish default), the bundled Inter font, custom icons, a
-  macOS-style shell over the native frame and remembered window state.
+- **Appearance**: light plus seven dark palettes, five text sizes, three densities
+  and Inter or the system font, every pair above 4.5:1.
+- **Preferences**: search any setting by name; the dialog scales with the text
+  size.
+- **Languages**: five, Spanish by default, with a macOS-style shell over the
+  native frame and remembered window state.
 
 ## Development
 
