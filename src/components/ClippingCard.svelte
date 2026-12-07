@@ -155,13 +155,20 @@
   let overflowTrigger = $state<HTMLButtonElement | null>(null);
   let menuStyle = $state("");
 
+  const MENU_REACH_REM = 16.25;
+
+  function rootFontSize(): number {
+    const px = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(px) && px > 0 ? px : 16;
+  }
+
   function positionMenu(rect: DOMRect): void {
-    const width = 224;
-    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
-    const flip = window.innerHeight - rect.bottom < 260 && rect.top > 260;
+    const reach = MENU_REACH_REM * rootFontSize();
+    const right = window.innerWidth - rect.right;
+    const flip = window.innerHeight - rect.bottom < reach && rect.top > reach;
     menuStyle = flip
-      ? `left:${left}px;bottom:${window.innerHeight - rect.top + 4}px`
-      : `left:${left}px;top:${rect.bottom + 4}px`;
+      ? `right:${right}px;bottom:${window.innerHeight - rect.top + 4}px`
+      : `right:${right}px;top:${rect.bottom + 4}px`;
   }
 
   function toggleOverflow(): void {
@@ -195,13 +202,35 @@
   }
 
   function onOverflowKeydown(event: KeyboardEvent): void {
-    if (event.key !== "Escape" || !overflowOpen) {
+    if (event.key === "Escape" && overflowOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      overflowOpen = false;
+      overflowTrigger?.focus();
+      return;
+    }
+    if (!overflowOpen || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+      return;
+    }
+    const items = Array.from(
+      overflowWrap?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    );
+    if (items.length === 0) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    overflowOpen = false;
-    overflowTrigger?.focus();
+    const active = document.activeElement;
+    const current =
+      active instanceof HTMLElement && items.includes(active) ? items.indexOf(active) : -1;
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next =
+      current === -1
+        ? step === 1
+          ? 0
+          : items.length - 1
+        : (current + step + items.length) % items.length;
+    items[next]?.focus();
   }
 
   function onOverflowFocusout(event: FocusEvent): void {
@@ -473,7 +502,7 @@
       </button>
     {/if}
   <span
-    class="reveal-on-focus reveal-metadata pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+    class="reveal-on-focus pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
   >
     {#if edited && !editing}
       <button

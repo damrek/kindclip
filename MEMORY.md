@@ -41,3 +41,11 @@ the code contradicts it.
   alone lets a grant on a symlink authorise its target; requiring the path to
   still exist refuses a save target deleted after the pick.
 - `npm run dev` alone shows a placeholder instead of the app; use `npx tauri dev`.
+- The font-size preference scales the root font, so rem-sized UI (`w-56`, `text-sm`)
+  grows with it; px constants used to size or place such UI drift at every
+  non-default scale. Anchor popovers to trigger edges or derive pixels from the
+  root font size — never hardcode the rendered width.
+- Stubbing `window.getComputedStyle` with a bare `{ fontSize }` breaks Testing
+  Library's role queries: the a11y name computation calls
+  `style.getPropertyValue`. Return a stub with `getPropertyValue` (see
+  `stubRootFont` in `ClippingCard.test.ts`).

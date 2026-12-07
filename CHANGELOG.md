@@ -30,6 +30,9 @@ listed. History before v1.0.0 is left to the release list.
 
 - **Clipping cards**: tags stay visible after you add one and after you open a
   clipping and come back.
+- **Clipping cards**: the actions menu keeps its place beside its trigger at
+  every font size and moves with the arrow keys.
+- **Search**: Escape no longer needs a dead press after the query is cleared.
 - **Reminders**: a new reminder defaults to today instead of tomorrow.
 - **Updates**: the update badge appears as soon as the launch check finds a
   newer version.
