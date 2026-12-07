@@ -47,5 +47,4 @@ the code contradicts it.
   root font size — never hardcode the rendered width.
 - Stubbing `window.getComputedStyle` with a bare `{ fontSize }` breaks Testing
   Library's role queries: the a11y name computation calls
-  `style.getPropertyValue`. Return a stub with `getPropertyValue` (see
-  `stubRootFont` in `ClippingCard.test.ts`).
+  `style.getPropertyValue`. Return a stub that also exposes `getPropertyValue`.

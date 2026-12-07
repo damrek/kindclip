@@ -9,10 +9,11 @@
 - Dialogs also run `axe-core` structural checks through `src/test/a11y.ts`
   (color contrast is off because jsdom has no canvas), and `app.css` disables
   motion under `prefers-reduced-motion`.
-- `src/lib/db.test.ts` mocks `@tauri-apps/plugin-sql`; `src/lib/db.sqlite.test.ts`
-  replays its listed migrations through `node:sqlite`. Use the latter for SQL
-  behavior.
-- `src/test/sqlite.ts` is the shared real-SQLite `DbPort` for behavior tests.
-  It binds `$N` by name like sqlx, so a repeated name reuses one value. Batched
-  inserts whose names are exactly 1..N are rewritten to positional `?`, because
-  node:sqlite resolves large named-parameter objects extremely slowly.
+- `src/lib/db.test.ts` covers pure helpers and racing rename paths with a fake
+  `DbPort`; `src/lib/db.sqlite.test.ts` runs real SQL through
+  `src/test/sqlite.ts`, which replays `src-tauri/migrations` into `node:sqlite`.
+  Use the latter for SQL behavior.
+- `src/test/sqlite.ts` binds `$N` by name like sqlx, so a repeated name reuses
+  one value. Batched inserts whose names are exactly 1..N are rewritten to
+  positional `?`, because node:sqlite resolves large named-parameter objects
+  extremely slowly.
