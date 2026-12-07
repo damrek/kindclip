@@ -168,7 +168,6 @@
   const filters = boot.filters;
   let sidebarOpen = $state(readSidebarOpen());
   let sidebarView = $state(readSidebarView());
-  let searchExpanded = $state(false);
   let searchInput = $state<HTMLInputElement | null>(null);
 
   let importStatus = $state<string | null>(null);
@@ -278,13 +277,11 @@
     saveSidebarView(next);
   }
 
-  async function openSearch(): Promise<void> {
-    searchExpanded = true;
-    await tick();
+  function openSearch(): void {
     searchInput?.focus();
   }
 
-  /** Escape clears the search text first, then folds the field away. */
+  /** Escape clears the search text first, then leaves the field. */
   function onSearchKeydown(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
     // The window handler closes overlays; the field owns this Escape.
@@ -294,17 +291,11 @@
       filters.values.query = "";
       return;
     }
-    searchExpanded = false;
     (event.currentTarget as HTMLInputElement).blur();
-  }
-
-  function onSearchBlur(): void {
-    if (filters.values.query === "") searchExpanded = false;
   }
 
   function clearSearch(): void {
     filters.values.query = "";
-    searchExpanded = false;
   }
 
   const toggleKind = (next: ClippingKind): void => filters.toggleKind(next);
@@ -487,7 +478,7 @@
 
   /** One handler per resolved shortcut; the shell owns the actions. */
   const shortcutHandlers: ShortcutHandlers = {
-    openSearch: () => void openSearch(),
+    openSearch,
     openPalette,
     openShortcuts,
     toggleSidebar,
@@ -534,9 +525,6 @@
     clearQuery: () => {
       filters.values.query = "";
     },
-    foldSearch: () => {
-      searchExpanded = false;
-    },
     clearSelection: () => overlays.clearSelection(),
   };
 
@@ -559,7 +547,6 @@
         preferences: overlays.preferences,
         filters: overlays.filters,
         query: filters.values.query,
-        searchExpanded,
         selection: overlays.selectedId !== null,
       });
       if (layer === "none" || layer === "reading") return;
@@ -598,7 +585,6 @@
 
   function clearFilters(): void {
     filters.clear();
-    searchExpanded = false;
   }
 
   async function onImport(): Promise<void> {
@@ -887,7 +873,6 @@
                 type="search"
                 bind:value={filters.values.query}
                 onkeydown={onSearchKeydown}
-                onblur={onSearchBlur}
                 placeholder={t("search.placeholder")}
                 aria-label={t("search.placeholder")}
                 aria-keyshortcuts="Meta+K Control+K /"

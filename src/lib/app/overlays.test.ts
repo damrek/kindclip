@@ -15,7 +15,6 @@ const closed: EscapeState = {
   preferences: false,
   filters: false,
   query: "",
-  searchExpanded: false,
   selection: false,
 };
 
@@ -47,9 +46,8 @@ describe("escapeLayer", () => {
     expect(escapeLayer({ ...closed, updates: true, palette: true })).toBe("palette");
   });
 
-  it("clears the query, then folds the field, then the selection", () => {
-    expect(escapeLayer({ ...closed, query: "aurora", searchExpanded: true })).toBe("query");
-    expect(escapeLayer({ ...closed, searchExpanded: true, selection: true })).toBe("search");
+  it("clears the query, then the selection", () => {
+    expect(escapeLayer({ ...closed, query: "aurora", selection: true })).toBe("query");
     expect(escapeLayer({ ...closed, selection: true })).toBe("selection");
   });
 });

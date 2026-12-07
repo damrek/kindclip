@@ -87,7 +87,6 @@ export interface EscapeHandlers {
   closePreferences: () => void;
   closeFilters: () => void;
   clearQuery: () => void;
-  foldSearch: () => void;
   clearSelection: () => void;
 }
 
@@ -132,9 +131,6 @@ export function dispatchEscape(layer: EscapeLayer, handlers: EscapeHandlers): vo
       return;
     case "query":
       handlers.clearQuery();
-      return;
-    case "search":
-      handlers.foldSearch();
       return;
     case "selection":
       handlers.clearSelection();
