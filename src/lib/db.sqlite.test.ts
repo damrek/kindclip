@@ -2,22 +2,34 @@
 import { describe, expect, it } from "vitest";
 import { FlakyPort, SqlitePort } from "../test/sqlite";
 import {
+  addClippingTag,
   buildCountQuery,
   buildListQuery,
   buildSearchQuery,
   cancelReminder,
+  countClippings,
   deleteBook,
+  ensureTag,
+  exportClippings,
   importParsedClippings,
   inspectBackup,
+  listClippings,
   listPendingReminders,
+  listTags,
   loadReadingStats,
   mergeBooks,
+  mergeTags,
   removeImportedFile,
+  resetNote,
+  searchClippings,
   setReminder,
+  toggleFavorite,
   TOP_BOOKS,
+  updateNote,
 } from "./db";
 import { emptyFilter } from "./library";
 import type { ClippingDto, ClippingFilter } from "./types";
+import { idOfBook, idOfClipping, seedImport } from "../test/sqlite";
 
 function clipping(overrides: Partial<ClippingDto> = {}): ClippingDto {
   return {
@@ -169,6 +181,269 @@ describe("importParsedClippings against real SQLite", () => {
     // 500 rows * 11 columns = 5,500 parameters, below SQLite's 32,766 limit.
     const firstChunkNames = [...statements[0].matchAll(/\$(\d+)/g)];
     expect(Math.max(...firstChunkNames.map((match) => Number(match[1])))).toBe(5_500);
+  });
+});
+
+describe("tag filters against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book", content: "one", content_hash: "tag-1" }),
+      clipping({ title: "Book", content: "two", content_hash: "tag-2" }),
+      clipping({ title: "Book", content: "three", content_hash: "tag-3" }),
+    ]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    const one = idOfClipping(port, "tag-1");
+    const two = idOfClipping(port, "tag-2");
+    const three = idOfClipping(port, "tag-3");
+    await addClippingTag(port, one, alpha);
+    await addClippingTag(port, two, alpha);
+    await addClippingTag(port, two, beta);
+    await addClippingTag(port, three, beta);
+    return { port, alpha, beta, one, two, three };
+  }
+
+  it("keeps only clippings carrying every selected tag", async () => {
+    const { port, alpha, beta, one, two } = await seeded();
+
+    const both = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha, beta] },
+      { page: 1, pageSize: 20 },
+    );
+
+    expect(both.items.map((row) => row.id)).toEqual([two]);
+    expect(both.total).toBe(1);
+    expect(both.items[0]?.tags.map((tag) => tag.name).sort()).toEqual(["alpha", "beta"]);
+
+    const onlyAlpha = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(onlyAlpha.items.map((row) => row.id).sort((a, b) => a - b)).toEqual(
+      [one, two].sort((a, b) => a - b),
+    );
+    expect(onlyAlpha.total).toBe(2);
+  });
+
+  it("deduplicates repeated tag ids without changing the intersection", async () => {
+    const { port, alpha, beta, two } = await seeded();
+
+    const both = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha, beta, beta] },
+      { page: 1, pageSize: 20 },
+    );
+
+    expect(both.items.map((row) => row.id)).toEqual([two]);
+    expect(both.total).toBe(1);
+  });
+});
+
+describe("tag merge against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book", content: "one", content_hash: "merge-1" }),
+      clipping({ title: "Book", content: "two", content_hash: "merge-2" }),
+      clipping({ title: "Book", content: "three", content_hash: "merge-3" }),
+    ]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    const one = idOfClipping(port, "merge-1");
+    const two = idOfClipping(port, "merge-2");
+    const three = idOfClipping(port, "merge-3");
+    await addClippingTag(port, one, alpha);
+    await addClippingTag(port, one, beta);
+    await addClippingTag(port, two, alpha);
+    await addClippingTag(port, three, beta);
+    return { port, alpha, beta };
+  }
+
+  it("moves every link, keeps one per clipping and reports the created links", async () => {
+    const { port, alpha, beta } = await seeded();
+
+    await expect(mergeTags(port, beta, alpha)).resolves.toEqual({
+      status: "merged",
+      moved: 1,
+    });
+
+    const tagged = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(tagged.total).toBe(3);
+    for (const row of tagged.items) {
+      expect(row.tags.map((tag) => tag.id)).toEqual([alpha]);
+    }
+
+    const tags = await listTags(port);
+    expect(tags.map((tag) => tag.name)).toEqual(["alpha"]);
+    expect(tags[0]?.clipping_count).toBe(3);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(3);
+  });
+
+  it("reports a missing target without moving anything", async () => {
+    const { port } = await seeded();
+    const before = port.count("SELECT COUNT(*) AS n FROM clipping_tags");
+
+    await expect(mergeTags(port, 1, 999)).resolves.toEqual({ status: "missing" });
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(before);
+  });
+});
+
+describe("note edits against real SQLite", () => {
+  async function seededNote() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({
+        kind: "note",
+        title: "Cuisine",
+        content: "Café au lait",
+        content_hash: "note-1",
+      }),
+    ]);
+    return { port, id: idOfClipping(port, "note-1") };
+  }
+
+  it("searches, exports and resets the edited text", async () => {
+    const { port, id } = await seededNote();
+
+    await expect(updateNote(port, id, "Thé vert")).resolves.toBe(true);
+
+    const edited = await listClippings(
+      port,
+      { ...emptyFilter(), query: "the vert" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(edited.items.map((row) => row.id)).toEqual([id]);
+    expect(edited.items[0]?.content_edited).toBe("Thé vert");
+    expect(edited.items[0]?.content).toBe("Café au lait");
+
+    const original = await listClippings(
+      port,
+      { ...emptyFilter(), query: "cafe" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(original.items).toEqual([]);
+
+    const palette = await searchClippings(port, "the vert");
+    expect(palette.map((row) => row.id)).toEqual([id]);
+    await expect(countClippings(port, "the vert")).resolves.toBe(1);
+
+    const exported = await exportClippings(port, emptyFilter());
+    expect(exported[0]?.content_edited).toBe("Thé vert");
+
+    const editedOnly = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(editedOnly.items.map((row) => row.id)).toEqual([id]);
+
+    await expect(resetNote(port, id)).resolves.toBe(true);
+
+    const restored = await listClippings(
+      port,
+      { ...emptyFilter(), query: "cafe" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(restored.items.map((row) => row.id)).toEqual([id]);
+    expect(restored.items[0]?.content_edited).toBeNull();
+
+    const exportedAfter = await exportClippings(port, emptyFilter());
+    expect(exportedAfter[0]?.content_edited).toBeNull();
+
+    const editedAfter = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(editedAfter.items).toEqual([]);
+  });
+
+  it("refuses to edit a highlight", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ kind: "highlight", content: "original", content_hash: "highlight-1" }),
+    ]);
+
+    await expect(updateNote(port, idOfClipping(port, "highlight-1"), "no")).resolves.toBe(false);
+  });
+});
+
+describe("favorites against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book A", content_hash: "fav-1" }),
+      clipping({ title: "Book A", content_hash: "fav-2" }),
+    ]);
+    return { port, one: idOfClipping(port, "fav-1"), book: idOfBook(port, "Book A") };
+  }
+
+  it("adds and removes the favorite row the filtered view reads", async () => {
+    const { port, one } = await seeded();
+
+    await expect(toggleFavorite(port, one)).resolves.toBe(true);
+    const favorites = await listClippings(
+      port,
+      { ...emptyFilter(), favoritesOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(favorites.items.map((row) => row.id)).toEqual([one]);
+    expect(favorites.total).toBe(1);
+    expect(favorites.items[0]?.favorite).toBe(true);
+
+    await expect(toggleFavorite(port, one)).resolves.toBe(false);
+    const none = await listClippings(
+      port,
+      { ...emptyFilter(), favoritesOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(none.items).toEqual([]);
+    expect(none.total).toBe(0);
+  });
+
+  it("deletes favorites with their book", async () => {
+    const { port, one, book } = await seeded();
+    await toggleFavorite(port, one);
+
+    await expect(deleteBook(port, book)).resolves.toBe(2);
+    expect(port.count("SELECT COUNT(*) AS n FROM favorites")).toBe(0);
+  });
+});
+
+describe("tag hydration beyond the SQLite batch limit", () => {
+  it("attaches tags to every exported row above 500", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      Array.from({ length: 501 }, (_, index) =>
+        clipping({
+          title: "Big Book",
+          content: `Content ${index}`,
+          content_hash: `bulk-${index}`,
+        }),
+      ),
+      "file-bulk",
+    );
+    const tag = (await ensureTag(port, "bulk")) as number;
+    for (let index = 0; index < 501; index += 1) {
+      await addClippingTag(port, idOfClipping(port, `bulk-${index}`), tag);
+    }
+
+    const rows = await exportClippings(port, emptyFilter());
+
+    expect(rows).toHaveLength(501);
+    expect(rows.every((row) => row.tags.length === 1 && row.tags[0]?.id === tag)).toBe(true);
+    const hydrationQueries = port.executedSql.filter((sql) =>
+      sql.includes("FROM clipping_tags ct"),
+    );
+    expect(hydrationQueries).toHaveLength(2);
   });
 });
 
