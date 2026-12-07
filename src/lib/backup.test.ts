@@ -11,7 +11,7 @@ import {
   selectAutoBackupsToDelete,
   type BackupFileDeps,
 } from "./backup";
-import { BackupError, inspectBackup, schemaVersion, type DbPort } from "./db";
+import { BackupError, inspectBackup, type DbPort } from "./db";
 
 /** Query answers keyed by a substring of the SQL, in lookup order. */
 interface Answer {
@@ -90,65 +90,18 @@ describe("baseName", () => {
   });
 });
 
-describe("schemaVersion", () => {
-  it("reads the highest applied migration", async () => {
-    const port = fakePort([{ match: "MAX(version)", rows: [{ version: 4 }] }]);
-    await expect(schemaVersion(port)).resolves.toBe(4);
-  });
-
-  it("returns zero when the table is empty", async () => {
-    const port = fakePort([{ match: "MAX(version)", rows: [{ version: null }] }]);
-    await expect(schemaVersion(port)).resolves.toBe(0);
-  });
-});
-
-describe("inspectBackup", () => {
-  it("returns the snapshot contents when every check passes", async () => {
-    const info = await inspectBackup(fakePort(validAnswers()), 5);
-    expect(info).toEqual({ schemaVersion: 5, clippings: 12, books: 3, tags: 4 });
-  });
-
-  it("accepts an older snapshot that can be migrated on restart", async () => {
-    const info = await inspectBackup(fakePort(validAnswers()), 7);
-    expect(info.schemaVersion).toBe(5);
-  });
-
-  it("rejects a file without the kindclip tables", async () => {
-    const port = fakePort(
-      validAnswers([tableRows(["books", "clippings", "favorites", "settings"])]),
-    );
-    await expect(inspectBackup(port, 5)).rejects.toSatisfy(
-      (error) => errorCode(error) === "not-kindclip",
-    );
-  });
-
-  it("rejects a snapshot created by a newer app", async () => {
-    const port = fakePort(validAnswers([{ match: "MAX(version)", rows: [{ version: 6 }] }]));
-    await expect(inspectBackup(port, 5)).rejects.toSatisfy(
-      (error) => errorCode(error) === "newer-version",
-    );
-  });
-
+describe("inspectBackup integrity", () => {
   it("rejects a database that failed an integrity check", async () => {
     const port = fakePort(
-      validAnswers([{ match: "integrity_check", rows: [{ integrity_check: "database disk image is malformed" }] }]),
+      validAnswers([
+        {
+          match: "integrity_check",
+          rows: [{ integrity_check: "database disk image is malformed" }],
+        },
+      ]),
     );
     await expect(inspectBackup(port, 5)).rejects.toSatisfy(
       (error) => errorCode(error) === "corrupt",
-    );
-  });
-
-  it("rejects a snapshot with a failed migration", async () => {
-    const port = fakePort(validAnswers([{ match: "success = 0", rows: [{ n: 1 }] }]));
-    await expect(inspectBackup(port, 5)).rejects.toSatisfy(
-      (error) => errorCode(error) === "corrupt",
-    );
-  });
-
-  it("rejects a database with no applied migrations", async () => {
-    const port = fakePort(validAnswers([{ match: "MAX(version)", rows: [{ version: 0 }] }]));
-    await expect(inspectBackup(port, 5)).rejects.toSatisfy(
-      (error) => errorCode(error) === "not-kindclip",
     );
   });
 

@@ -303,6 +303,7 @@ describe("tag merge against real SQLite", () => {
     const before = port.count("SELECT COUNT(*) AS n FROM clipping_tags");
 
     await expect(mergeTags(port, 1, 999)).resolves.toEqual({ status: "missing" });
+    await expect(mergeTags(port, 1, 1)).resolves.toEqual({ status: "merged", moved: 0 });
     expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(before);
   });
 });
@@ -784,10 +785,12 @@ describe("search folding backfill against real SQLite", () => {
       port,
       [
         clipping({ title: "Café", content: "Café", content_hash: "bf-1" }),
-        clipping({ kind: "bookmark", content: null, content_hash: "bf-2" }),
+        clipping({ content: "Removed", content_hash: "bf-2" }),
+        clipping({ kind: "bookmark", content: null, content_hash: "bf-3" }),
       ],
       "file-backfill",
     );
+    await port.execute("DELETE FROM clippings WHERE content_hash = 'bf-2'");
     await port.execute("UPDATE clippings SET content_folded = '', content_edited_folded = NULL");
     await port.execute("DELETE FROM settings WHERE key = $1", [SETTINGS_KEYS.searchFolding]);
     return port;
@@ -874,6 +877,15 @@ describe("books and tags against real SQLite", () => {
     await expect(renameBook(port, 999, "Other", null)).resolves.toEqual({ status: "missing" });
   });
 
+  it("rethrows an unexpected write failure", async () => {
+    const port = await seeded();
+    const flaky = new FlakyPort(port, 0);
+
+    await expect(renameBook(flaky, idOfBook(port, "Dune"), "Other", null)).rejects.toThrow(
+      "disk I/O error",
+    );
+  });
+
   it("merges books, keeps their clippings and refuses a missing target", async () => {
     const port = await seeded();
     const dune = idOfBook(port, "Dune");
@@ -905,7 +917,7 @@ describe("books and tags against real SQLite", () => {
       status: "merge-required",
       existingTagId: beta,
     });
-    await expect(renameTag(port, alpha, "Gamma")).resolves.toEqual({ status: "renamed" });
+    await expect(renameTag(port, alpha, "  Gamma  ")).resolves.toEqual({ status: "renamed" });
     expect(port.count("SELECT COUNT(*) AS n FROM tags WHERE name = 'Gamma'")).toBe(1);
     await expect(renameTag(port, 999, "Other")).resolves.toEqual({ status: "missing" });
     await expect(renameTag(port, alpha, "   ")).resolves.toEqual({ status: "invalid" });
