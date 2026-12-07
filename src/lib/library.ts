@@ -246,11 +246,11 @@ export function withoutTagId(tagIds: number[], tagId: number): number[] {
   return tagIds.filter((id) => id !== tagId);
 }
 
-export function tagOverflow(
-  tags: Tag[],
-  limit = TAG_CHIP_LIMIT,
-): { visible: Tag[]; hidden: number } {
-  return { visible: tags.slice(0, limit), hidden: Math.max(0, tags.length - limit) };
+export function tagOverflow(tags: Tag[]): { visible: Tag[]; hidden: number } {
+  return {
+    visible: tags.slice(0, TAG_CHIP_LIMIT),
+    hidden: Math.max(0, tags.length - TAG_CHIP_LIMIT),
+  };
 }
 
 export async function copyClippingContent(

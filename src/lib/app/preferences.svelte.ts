@@ -10,6 +10,7 @@ import {
   applyFontScale,
   FONT_FAMILY_STORAGE_KEY,
   isFontFamily,
+  isFontScale,
   loadFontFamily,
   loadFontScale,
   saveFontFamily,
@@ -52,7 +53,6 @@ import {
 
 const LOCALE_KEY = "kindclip-locale";
 const FONT_KEY = "kindclip-font-scale";
-const FONT_SCALES: FontScale[] = ["small", "medium", "large"];
 
 export interface PreferencesDeps {
   getSetting: (key: string) => Promise<string | null>;
@@ -223,8 +223,8 @@ export class Preferences {
         await this.deps.setSetting(SETTINGS_KEYS.theme, this.themeMode);
       }
 
-      if (dbFontScale !== null && FONT_SCALES.includes(dbFontScale as FontScale)) {
-        this.fontScale = dbFontScale as FontScale;
+      if (isFontScale(dbFontScale)) {
+        this.fontScale = dbFontScale;
         saveFontScale(this.fontScale);
       } else {
         await this.deps.setSetting(SETTINGS_KEYS.fontScale, this.fontScale);

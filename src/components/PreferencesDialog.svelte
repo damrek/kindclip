@@ -283,7 +283,7 @@
 </script>
 
 {#snippet sectionLabel(id: string, key: I18nKey)}
-  <h3 id={id} class="text-[11px] font-medium text-fg-muted">{i18n.t(key)}</h3>
+  <h3 id={id} class="text-[0.6875rem] font-medium text-fg-muted">{i18n.t(key)}</h3>
 {/snippet}
 
 {#snippet switchRow(
@@ -296,7 +296,7 @@
   {#if visible}
     <div class="flex items-center gap-3 px-3 py-2.5">
       <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <p class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</p>
       <button
         type="button"
         role="switch"
@@ -328,14 +328,14 @@
   {#if visible}
     <div class="flex items-center gap-3 px-3 py-2.5">
       <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <p class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</p>
       <div class="flex shrink-0 rounded-lg border border-line p-0.5" role="group" aria-label={title}>
         {#each options as option (option.value)}
           <button
             type="button"
             onclick={() => select(option.value)}
             aria-pressed={value === option.value}
-            class="rounded-md px-2 py-0.5 text-[12px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {value ===
+            class="rounded-md px-2 py-0.5 text-[0.75rem] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {value ===
             option.value
               ? 'bg-inverse text-inverse-fg'
               : 'text-fg-muted hover:bg-surface-hover'}"
@@ -359,12 +359,12 @@
   {#if visible}
     <div class="flex items-center gap-3 px-3 py-2.5">
       <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-      <p class="min-w-0 flex-1 text-[13px] text-fg">{title}</p>
+      <p class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</p>
       <select
         {value}
         onchange={(event) => select(event.currentTarget.value)}
         aria-label={title}
-        class="h-7 w-40 shrink-0 cursor-pointer rounded-md border border-line bg-surface-inset px-2 text-[12px] text-fg outline-none focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
+        class="h-7 w-40 shrink-0 cursor-pointer rounded-md border border-line bg-surface-inset px-2 text-[0.75rem] text-fg outline-none focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
       >
         {#each options as option (option.value)}
           <option value={option.value}>{option.label}</option>
@@ -389,7 +389,7 @@
       class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset disabled:opacity-40"
     >
       <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-      <span class="min-w-0 flex-1 truncate text-[13px] text-fg">{title}</span>
+      <span class="min-w-0 flex-1 truncate text-[0.8125rem] text-fg">{title}</span>
       <Icon name="chevron" class="size-4 shrink-0 text-fg-subtle" />
     </button>
   {/if}
@@ -404,7 +404,7 @@
     class="flex shrink-0 items-center justify-between gap-4 border-b border-line-subtle py-2.5 pr-2.5 pl-4"
   >
     <div class="flex min-w-0 flex-1 items-center gap-3">
-      <h2 class="shrink-0 text-[13px] font-semibold text-fg">{i18n.t("prefs.title")}</h2>
+      <h2 class="shrink-0 text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.title")}</h2>
       <div class="relative w-full max-w-64">
         <Icon
           name="search"
@@ -422,7 +422,7 @@
               query = "";
             }
           }}
-          class="h-8 w-full appearance-none rounded-lg border border-line bg-surface-inset pr-8 pl-8 text-[12px] text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
+          class="h-8 w-full appearance-none rounded-lg border border-line bg-surface-inset pr-8 pl-8 text-[0.75rem] text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
         />
         {#if searching}
           <button
@@ -465,7 +465,7 @@
           tabindex={panel === item.id ? 0 : -1}
           onclick={() => selectPanel(item.id)}
           onkeydown={(event) => onTabKeydown(event, index)}
-          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {panel ===
+          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {panel ===
           item.id
             ? 'bg-surface-active font-medium text-fg'
             : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
@@ -491,7 +491,7 @@
           class="outline-none"
         >
           {#if searching && matchedPanels.size === 0}
-            <p class="py-10 text-center text-[13px] text-fg-subtle">
+            <p class="py-10 text-center text-[0.8125rem] text-fg-subtle">
               {i18n.t("prefs.searchEmpty", { query: query.trim() })}
             </p>
           {/if}
@@ -503,7 +503,7 @@
                 : ""}
             >
               {#if searching}
-                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.general")}</h3>
+                <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.general")}</h3>
               {/if}
 
               {#if sectionMatches("general", "prefs.section.app", ["lang.label"])}
@@ -543,7 +543,7 @@
                       onAutostart,
                       rowMatches("general", "prefs.behavior", "prefs.autostart"),
                     )}
-                    <p class="px-3 py-2 text-[11px] text-fg-subtle">
+                    <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">
                       {i18n.t("prefs.remindersHint")}
                     </p>
                   </div>
@@ -559,7 +559,7 @@
                 : ""}
             >
               {#if searching}
-                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
+                <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
               {/if}
 
               {#if sectionMatches("appearance", "prefs.section.color", [
@@ -580,8 +580,8 @@
                     {#if rowMatches("appearance", "prefs.section.color", "prefs.darkPalette")}
                       <div class="px-3 py-3">
                         <div class="flex items-baseline justify-between gap-2">
-                          <p class="text-[13px] text-fg">{i18n.t("prefs.darkPalette")}</p>
-                          <span class="text-[11px] text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
+                          <p class="text-[0.8125rem] text-fg">{i18n.t("prefs.darkPalette")}</p>
+                          <span class="text-[0.6875rem] text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
                         </div>
                         <div
                           class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
@@ -605,8 +605,8 @@
                               >
                                 <div class="flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
                                   <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
-                                  <span class="text-[10px] font-medium leading-none text-fg">Aa</span>
-                                  <span class="text-[10px] leading-none text-fg-muted">Aa</span>
+                                  <span class="text-[0.625rem] font-medium leading-none text-fg">Aa</span>
+                                  <span class="text-[0.625rem] leading-none text-fg-muted">Aa</span>
                                   <span class="ml-auto flex items-center gap-1">
                                     <span class="h-1 w-1 rounded-full bg-danger"></span>
                                     <span class="h-1 w-1 rounded-full bg-success"></span>
@@ -614,7 +614,7 @@
                                 </div>
                               </div>
                               <span
-                                class="mt-0.5 block truncate text-[11px] {palette === option
+                                class="mt-0.5 block truncate text-[0.6875rem] {palette === option
                                   ? 'font-medium text-fg'
                                   : 'text-fg-muted'}"
                               >
@@ -674,7 +674,7 @@
                 : ""}
             >
               {#if searching}
-                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.data")}</h3>
+                <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.data")}</h3>
               {/if}
 
               {#if sectionMatches("data", "prefs.section.backups", [
@@ -707,7 +707,7 @@
                       rowMatches("data", "prefs.section.backups", "prefs.restore"),
                     )}
                     {#if backupStatus}
-                      <p class="px-3 py-2 text-[11px] text-fg-muted" role="status">
+                      <p class="px-3 py-2 text-[0.6875rem] text-fg-muted" role="status">
                         {backupStatus}
                       </p>
                     {/if}
@@ -727,7 +727,7 @@
                       rowMatches("data", "prefs.section.storage", "db.open"),
                     )}
                     {#if dbError}
-                      <p class="px-3 py-2 text-[11px] text-danger" role="alert">{dbError}</p>
+                      <p class="px-3 py-2 text-[0.6875rem] text-danger" role="alert">{dbError}</p>
                     {/if}
                   </div>
                 </section>
@@ -744,9 +744,9 @@
                       false,
                       rowMatches("data", "prefs.diagnostics", "logs.open"),
                     )}
-                    <p class="px-3 py-2 text-[11px] text-fg-subtle">{i18n.t("logs.privacy")}</p>
+                    <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">{i18n.t("logs.privacy")}</p>
                     {#if logsError}
-                      <p class="px-3 py-2 text-[11px] text-danger" role="alert">{logsError}</p>
+                      <p class="px-3 py-2 text-[0.6875rem] text-danger" role="alert">{logsError}</p>
                     {/if}
                   </div>
                 </section>
@@ -761,14 +761,14 @@
                 : ""}
             >
               {#if searching}
-                <h3 class="text-[13px] font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
+                <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
               {/if}
 
               <section class="mt-3" aria-labelledby="prefs-shortcuts">
                 {@render sectionLabel("prefs-shortcuts", "shortcuts.title")}
                 <div class={CARD}>
                   <ShortcutList filter={shortcutFilter} />
-                  <p class="px-3 py-2 text-[11px] text-fg-subtle">{i18n.t("shortcuts.hint")}</p>
+                  <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">{i18n.t("shortcuts.hint")}</p>
                 </div>
               </section>
             </div>

@@ -19,7 +19,6 @@ export type EscapeLayer =
   | "preferences"
   | "filters"
   | "query"
-  | "search"
   | "selection"
   | "none";
 
@@ -37,7 +36,6 @@ export interface EscapeState {
   preferences: boolean;
   filters: boolean;
   query: string;
-  searchExpanded: boolean;
   selection: boolean;
 }
 
@@ -55,7 +53,6 @@ export function escapeLayer(state: EscapeState): EscapeLayer {
   if (state.preferences) return "preferences";
   if (state.filters) return "filters";
   if (state.query !== "") return "query";
-  if (state.searchExpanded) return "search";
   if (state.selection) return "selection";
   return "none";
 }
@@ -90,6 +87,7 @@ export type PreferencesPanel = "general" | "appearance" | "data" | "shortcuts";
  * original opener, so focus never lands on a panel that unmounted. */
 export class Overlays {
   palette = $state(false);
+  paletteQuery = $state("");
   /** Popover that filters the list; it never makes the shell inert. */
   filters = $state(false);
   preferences = $state(false);

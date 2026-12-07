@@ -4,7 +4,6 @@ import {
   applyNoteEdit,
   copyClippingContent,
   debounce,
-  emptyFilter,
   filterBooks,
   foldChar,
   foldText,
@@ -12,7 +11,6 @@ import {
   groupBooksByAuthor,
   pruneAuthors,
   tagOverflow,
-  totalClippings,
   withTag,
   withoutTag,
   withoutTagId,
@@ -50,20 +48,6 @@ describe("debounce", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe("emptyFilter", () => {
-  it("returns the default filter", () => {
-    expect(emptyFilter()).toEqual({
-      query: "",
-      bookId: null,
-      authors: [],
-      kinds: [],
-      favoritesOnly: false,
-      editedOnly: false,
-      tagIds: [],
-    });
   });
 });
 
@@ -129,20 +113,6 @@ describe("copyClippingContent", () => {
       throw new Error("denied");
     };
     await expect(copyClippingContent(denied, "text")).resolves.toBe(false);
-  });
-});
-
-describe("totalClippings", () => {
-  it("sums clipping counts across books", () => {
-    const books: Book[] = [
-      { id: 1, title: "A", author: null, clipping_count: 10 },
-      { id: 2, title: "B", author: "X", clipping_count: 5 },
-    ];
-    expect(totalClippings(books)).toBe(15);
-  });
-
-  it("is zero for an empty library", () => {
-    expect(totalClippings([])).toBe(0);
   });
 });
 
@@ -359,11 +329,6 @@ describe("tagOverflow", () => {
       visible: [tag(1, "a"), tag(2, "b"), tag(3, "c")],
       hidden: 2,
     });
-  });
-
-  it("honours a custom limit", () => {
-    const tags = [tag(1, "a"), tag(2, "b")];
-    expect(tagOverflow(tags, 1)).toEqual({ visible: [tag(1, "a")], hidden: 1 });
   });
 });
 

@@ -1,130 +1,47 @@
-import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+
 import { describe, expect, it } from "vitest";
+import { FlakyPort, SqlitePort } from "../test/sqlite";
 import {
-  cancelReminder,
-  deleteBook,
-  importParsedClippings,
-  inspectBackup,
-  listPendingReminders,
-  loadReadingStats,
-  mergeBooks,
-  removeImportedFile,
-  setReminder,
-  TOP_BOOKS,
+  addClippingTag,
+  backfillSearchFolding,
   buildCountQuery,
   buildListQuery,
   buildSearchQuery,
-  type DbPort,
+  cancelReminder,
+  countClippings,
+  deleteBook,
+  deleteTag,
+  ensureTag,
+  exportClippings,
+  getSetting,
+  importParsedClippings,
+  inspectBackup,
+  listClippings,
+  listImportedFiles,
+  listPendingReminders,
+  listTags,
+  loadFilterState,
+  loadReadingStats,
+  mergeBooks,
+  mergeTags,
+  removeClippingTag,
+  removeImportedFile,
+  renameBook,
+  renameTag,
+  resetNote,
+  saveFilterState,
+  searchClippings,
+  setReminder,
+  setSetting,
+  SETTINGS_KEYS,
+  toggleFavorite,
+  TOP_BOOKS,
+  updateNote,
+  type StoredFilterState,
 } from "./db";
 import { emptyFilter } from "./library";
 import type { ClippingDto, ClippingFilter } from "./types";
-
-/** Applied in order, exactly like tauri-plugin-sql does at startup. */
-const MIGRATIONS = [
-  "001_init.sql",
-  "002_settings.sql",
-  "003_note_editing.sql",
-  "004_tags.sql",
-  "005_search_folding.sql",
-  "006_reminders.sql",
-];
-
-function schema(): string {
-  return MIGRATIONS.map((name) =>
-    readFileSync(new URL(`../../src-tauri/migrations/${name}`, import.meta.url), "utf8"),
-  ).join("\n");
-}
-
-/** A value node:sqlite accepts, normalized the way sqlx binds parameters. */
-type BoundValue = string | number | null;
-
-function boundValue(raw: unknown): BoundValue {
-  return typeof raw === "number" || typeof raw === "string"
-    ? raw
-    : raw === null || raw === undefined
-      ? null
-      : String(raw);
-}
-
-/**
- * `DbPort` over a real in-memory SQLite. Placeholders are bound the same way
- * sqlx does in tauri-plugin-sql: `$N` names resolve to the N-th supplied value,
- * so a repeated `$N` reuses one value no matter how many values were pushed.
- */
-class SqlitePort implements DbPort {
-  readonly executedSql: string[] = [];
-  private readonly db = new DatabaseSync(":memory:");
-
-  constructor() {
-    this.db.exec(schema());
-  }
-
-  /**
-   * `sqlx` binds `$N` by name, so a name repeated in the SQL receives a single
-   * value. node:sqlite resolves a large named-parameter object extremely
-   * slowly, so when the names are exactly 1..N in ascending order — the shape
-   * of every batched INSERT — the placeholders are rewritten to `?` and bound
-   * positionally, which is equivalent and orders of magnitude faster. Anything
-   * else keeps the named object and the `$N` reuse semantics intact.
-   */
-  private bind(
-    sql: string,
-    params?: unknown[],
-  ): { sql: string; arg?: BoundValue[] | Record<string, BoundValue> } {
-    if (!params || params.length === 0) return { sql };
-    const names = [...sql.matchAll(/\$(\d+)/g)].map((match) => Number(match[1]));
-    if (names.length === 0) return { sql };
-    if (names.every((name, index) => name === index + 1)) {
-      return {
-        sql: sql.replace(/\$\d+/g, "?"),
-        arg: names.map((name) => boundValue(params[name - 1])),
-      };
-    }
-    const arg: Record<string, BoundValue> = {};
-    // SQLite counts each distinct name once; only the declared names are bound.
-    for (let index = 1; index <= Math.max(...names); index += 1) {
-      arg[String(index)] = boundValue(params[index - 1]);
-    }
-    return { sql, arg };
-  }
-
-  async select<T>(sql: string, params?: unknown[]): Promise<T[]> {
-    this.executedSql.push(sql);
-    const bound = this.bind(sql, params);
-    const statement = this.db.prepare(bound.sql);
-    const rows =
-      bound.arg === undefined
-        ? statement.all()
-        : Array.isArray(bound.arg)
-          ? statement.all(...bound.arg)
-          : statement.all(bound.arg);
-    return rows as T[];
-  }
-
-  async execute(
-    sql: string,
-    params?: unknown[],
-  ): Promise<{ lastInsertId?: number; rowsAffected?: number }> {
-    this.executedSql.push(sql);
-    const bound = this.bind(sql, params);
-    const statement = this.db.prepare(bound.sql);
-    const result =
-      bound.arg === undefined
-        ? statement.run()
-        : Array.isArray(bound.arg)
-          ? statement.run(...bound.arg)
-          : statement.run(bound.arg);
-    return {
-      lastInsertId: Number(result.lastInsertRowid),
-      rowsAffected: Number(result.changes),
-    };
-  }
-
-  count(sql: string): number {
-    return Number((this.db.prepare(sql).get() as { n: number }).n);
-  }
-}
+import { idOfBook, idOfClipping, seedImport } from "../test/sqlite";
 
 function clipping(overrides: Partial<ClippingDto> = {}): ClippingDto {
   return {
@@ -279,35 +196,799 @@ describe("importParsedClippings against real SQLite", () => {
   });
 });
 
-/** Wraps a port and fails one `execute` after `failAfter` successful ones,
- * simulating a statement that dies halfway through a multi-step write. */
-class FlakyPort implements DbPort {
-  private calls = 0;
-
-  constructor(
-    private readonly inner: SqlitePort,
-    private readonly failAfter: number,
-  ) {}
-
-  select<T>(sql: string, params?: unknown[]): Promise<T[]> {
-    return this.inner.select<T>(sql, params);
+describe("tag filters against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book", content: "one", content_hash: "tag-1" }),
+      clipping({ title: "Book", content: "two", content_hash: "tag-2" }),
+      clipping({ title: "Book", content: "three", content_hash: "tag-3" }),
+    ]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    const one = idOfClipping(port, "tag-1");
+    const two = idOfClipping(port, "tag-2");
+    const three = idOfClipping(port, "tag-3");
+    await addClippingTag(port, one, alpha);
+    await addClippingTag(port, two, alpha);
+    await addClippingTag(port, two, beta);
+    await addClippingTag(port, three, beta);
+    return { port, alpha, beta, one, two, three };
   }
 
-  async execute(
-    sql: string,
-    params?: unknown[],
-  ): Promise<{ lastInsertId?: number; rowsAffected?: number }> {
-    this.calls += 1;
-    if (this.calls === this.failAfter + 1) {
-      throw new Error("disk I/O error");
+  it("keeps only clippings carrying every selected tag", async () => {
+    const { port, alpha, beta, one, two } = await seeded();
+
+    const both = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha, beta] },
+      { page: 1, pageSize: 20 },
+    );
+
+    expect(both.items.map((row) => row.id)).toEqual([two]);
+    expect(both.total).toBe(1);
+    expect(both.items[0]?.tags.map((tag) => tag.name).sort()).toEqual(["alpha", "beta"]);
+
+    const onlyAlpha = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(onlyAlpha.items.map((row) => row.id).sort((a, b) => a - b)).toEqual(
+      [one, two].sort((a, b) => a - b),
+    );
+    expect(onlyAlpha.total).toBe(2);
+  });
+
+  it("deduplicates repeated tag ids without changing the intersection", async () => {
+    const { port, alpha, beta, two } = await seeded();
+
+    const both = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha, beta, beta] },
+      { page: 1, pageSize: 20 },
+    );
+
+    expect(both.items.map((row) => row.id)).toEqual([two]);
+    expect(both.total).toBe(1);
+  });
+});
+
+describe("tag merge against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book", content: "one", content_hash: "merge-1" }),
+      clipping({ title: "Book", content: "two", content_hash: "merge-2" }),
+      clipping({ title: "Book", content: "three", content_hash: "merge-3" }),
+    ]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    const one = idOfClipping(port, "merge-1");
+    const two = idOfClipping(port, "merge-2");
+    const three = idOfClipping(port, "merge-3");
+    await addClippingTag(port, one, alpha);
+    await addClippingTag(port, one, beta);
+    await addClippingTag(port, two, alpha);
+    await addClippingTag(port, three, beta);
+    return { port, alpha, beta };
+  }
+
+  it("moves every link, keeps one per clipping and reports the created links", async () => {
+    const { port, alpha, beta } = await seeded();
+
+    await expect(mergeTags(port, beta, alpha)).resolves.toEqual({
+      status: "merged",
+      moved: 1,
+    });
+
+    const tagged = await listClippings(
+      port,
+      { ...emptyFilter(), tagIds: [alpha] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(tagged.total).toBe(3);
+    for (const row of tagged.items) {
+      expect(row.tags.map((tag) => tag.id)).toEqual([alpha]);
     }
-    return this.inner.execute(sql, params);
+
+    const tags = await listTags(port);
+    expect(tags.map((tag) => tag.name)).toEqual(["alpha"]);
+    expect(tags[0]?.clipping_count).toBe(3);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(3);
+  });
+
+  it("reports a missing target without moving anything", async () => {
+    const { port } = await seeded();
+    const before = port.count("SELECT COUNT(*) AS n FROM clipping_tags");
+
+    await expect(mergeTags(port, 1, 999)).resolves.toEqual({ status: "missing" });
+    await expect(mergeTags(port, 1, 1)).resolves.toEqual({ status: "merged", moved: 0 });
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(before);
+  });
+});
+
+describe("note edits against real SQLite", () => {
+  async function seededNote() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({
+        kind: "note",
+        title: "Cuisine",
+        content: "Café au lait",
+        content_hash: "note-1",
+      }),
+    ]);
+    return { port, id: idOfClipping(port, "note-1") };
   }
 
-  count(sql: string): number {
-    return this.inner.count(sql);
+  it("searches, exports and resets the edited text", async () => {
+    const { port, id } = await seededNote();
+
+    await expect(updateNote(port, id, "Thé vert")).resolves.toBe(true);
+
+    const edited = await listClippings(
+      port,
+      { ...emptyFilter(), query: "the vert" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(edited.items.map((row) => row.id)).toEqual([id]);
+    expect(edited.items[0]?.content_edited).toBe("Thé vert");
+    expect(edited.items[0]?.content).toBe("Café au lait");
+
+    const original = await listClippings(
+      port,
+      { ...emptyFilter(), query: "cafe" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(original.items).toEqual([]);
+
+    const palette = await searchClippings(port, "the vert");
+    expect(palette.map((row) => row.id)).toEqual([id]);
+    await expect(countClippings(port, "the vert")).resolves.toBe(1);
+
+    const exported = await exportClippings(port, emptyFilter());
+    expect(exported[0]?.content_edited).toBe("Thé vert");
+
+    const editedOnly = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(editedOnly.items.map((row) => row.id)).toEqual([id]);
+
+    await expect(resetNote(port, id)).resolves.toBe(true);
+
+    const restored = await listClippings(
+      port,
+      { ...emptyFilter(), query: "cafe" },
+      { page: 1, pageSize: 20 },
+    );
+    expect(restored.items.map((row) => row.id)).toEqual([id]);
+    expect(restored.items[0]?.content_edited).toBeNull();
+
+    const exportedAfter = await exportClippings(port, emptyFilter());
+    expect(exportedAfter[0]?.content_edited).toBeNull();
+
+    const editedAfter = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(editedAfter.items).toEqual([]);
+  });
+
+  it("refuses to edit a highlight", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ kind: "highlight", content: "original", content_hash: "highlight-1" }),
+    ]);
+
+    await expect(updateNote(port, idOfClipping(port, "highlight-1"), "no")).resolves.toBe(false);
+  });
+});
+
+describe("favorites against real SQLite", () => {
+  async function seeded() {
+    const port = new SqlitePort();
+    await seedImport(port, [
+      clipping({ title: "Book A", content_hash: "fav-1" }),
+      clipping({ title: "Book A", content_hash: "fav-2" }),
+    ]);
+    return { port, one: idOfClipping(port, "fav-1"), book: idOfBook(port, "Book A") };
   }
-}
+
+  it("adds and removes the favorite row the filtered view reads", async () => {
+    const { port, one } = await seeded();
+
+    await expect(toggleFavorite(port, one)).resolves.toBe(true);
+    const favorites = await listClippings(
+      port,
+      { ...emptyFilter(), favoritesOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(favorites.items.map((row) => row.id)).toEqual([one]);
+    expect(favorites.total).toBe(1);
+    expect(favorites.items[0]?.favorite).toBe(true);
+
+    await expect(toggleFavorite(port, one)).resolves.toBe(false);
+    const none = await listClippings(
+      port,
+      { ...emptyFilter(), favoritesOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(none.items).toEqual([]);
+    expect(none.total).toBe(0);
+  });
+
+  it("deletes favorites with their book", async () => {
+    const { port, one, book } = await seeded();
+    await toggleFavorite(port, one);
+
+    await expect(deleteBook(port, book)).resolves.toBe(2);
+    expect(port.count("SELECT COUNT(*) AS n FROM favorites")).toBe(0);
+  });
+});
+
+describe("tag hydration beyond the SQLite batch limit", () => {
+  it("attaches tags to every exported row above 500", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      Array.from({ length: 501 }, (_, index) =>
+        clipping({
+          title: "Big Book",
+          content: `Content ${index}`,
+          content_hash: `bulk-${index}`,
+        }),
+      ),
+      "file-bulk",
+    );
+    const tag = (await ensureTag(port, "bulk")) as number;
+    for (let index = 0; index < 501; index += 1) {
+      await addClippingTag(port, idOfClipping(port, `bulk-${index}`), tag);
+    }
+
+    const rows = await exportClippings(port, emptyFilter());
+
+    expect(rows).toHaveLength(501);
+    expect(rows.every((row) => row.tags.length === 1 && row.tags[0]?.id === tag)).toBe(true);
+    const hydrationQueries = port.executedSql.filter((sql) =>
+      sql.includes("FROM clipping_tags ct"),
+    );
+    expect(hydrationQueries).toHaveLength(2);
+  });
+});
+
+describe("list filters, pagination and sorts against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          kind: "highlight",
+          page: 10,
+          added_on: "2020-01-01T00:00:00",
+          content: "a",
+          content_hash: "list-1",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          kind: "note",
+          page: null,
+          added_on: "2020-02-01T00:00:00",
+          content: "b",
+          content_hash: "list-2",
+        }),
+        clipping({
+          title: "Beta",
+          author: null,
+          kind: "bookmark",
+          page: 3,
+          added_on: "2020-03-01T00:00:00",
+          content: null,
+          content_hash: "list-3",
+        }),
+        clipping({
+          title: "Gamma",
+          author: "Bob",
+          kind: "highlight",
+          page: 5,
+          added_on: "2020-04-01T00:00:00",
+          content: "c",
+          content_hash: "list-4",
+        }),
+      ],
+      "file-list",
+    );
+    return port;
+  }
+
+  it("filters by book, kind, unknown author and edited state", async () => {
+    const port = await seeded();
+
+    const byBook = await listClippings(
+      port,
+      { ...emptyFilter(), bookId: idOfBook(port, "Alpha") },
+      { page: 1, pageSize: 20 },
+    );
+    expect(byBook.items.map((row) => row.content_hash).sort()).toEqual(["list-1", "list-2"]);
+    expect(byBook.total).toBe(2);
+
+    const kinds = await listClippings(
+      port,
+      { ...emptyFilter(), kinds: ["note", "bookmark"] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(kinds.items.map((row) => row.content_hash).sort()).toEqual(["list-2", "list-3"]);
+
+    const unknownAuthor = await listClippings(
+      port,
+      { ...emptyFilter(), authors: [""] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(unknownAuthor.items.map((row) => row.content_hash)).toEqual(["list-3"]);
+
+    await updateNote(port, idOfClipping(port, "list-2"), "edited");
+    const edited = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(edited.items.map((row) => row.content_hash)).toEqual(["list-2"]);
+  });
+
+  it("paginates the filtered set and keeps the unfiltered total", async () => {
+    const port = await seeded();
+
+    const first = await listClippings(port, emptyFilter(), { page: 1, pageSize: 3 });
+    expect(first.items.map((row) => row.content_hash)).toEqual(["list-4", "list-3", "list-2"]);
+    expect(first.total).toBe(4);
+
+    const second = await listClippings(port, emptyFilter(), { page: 2, pageSize: 3 });
+    expect(second.items.map((row) => row.content_hash)).toEqual(["list-1"]);
+    expect(second.total).toBe(4);
+  });
+
+  it("orders by date, title and page with unnumbered rows last", async () => {
+    const port = await seeded();
+
+    const oldest = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "date", dir: "asc" },
+    );
+    expect(oldest.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-2",
+      "list-3",
+      "list-4",
+    ]);
+
+    const byTitle = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "title", dir: "asc" },
+    );
+    expect(byTitle.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-2",
+      "list-3",
+      "list-4",
+    ]);
+
+    const byPageDesc = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "page", dir: "desc" },
+    );
+    expect(byPageDesc.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-4",
+      "list-3",
+      "list-2",
+    ]);
+
+    const byPageAsc = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "page", dir: "asc" },
+    );
+    expect(byPageAsc.items.map((row) => row.content_hash)).toEqual([
+      "list-3",
+      "list-4",
+      "list-1",
+      "list-2",
+    ]);
+  });
+});
+
+describe("export against real SQLite", () => {
+  it("orders by book then chronology and respects the filter", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({
+          title: "Beta",
+          author: "Bob",
+          added_on: "2020-03-01T00:00:00",
+          content_hash: "exp-3",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          added_on: "2020-02-01T00:00:00",
+          content_hash: "exp-2",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          added_on: "2020-01-01T00:00:00",
+          content_hash: "exp-1",
+        }),
+      ],
+      "file-export",
+    );
+
+    const all = await exportClippings(port, emptyFilter());
+    expect(all.map((row) => [row.title, row.content_hash])).toEqual([
+      ["Alpha", "exp-1"],
+      ["Alpha", "exp-2"],
+      ["Beta", "exp-3"],
+    ]);
+
+    const ann = await exportClippings(port, { ...emptyFilter(), authors: ["ann"] });
+    expect(ann.map((row) => row.content_hash)).toEqual(["exp-1", "exp-2"]);
+  });
+});
+
+describe("settings and stored filters against real SQLite", () => {
+  function payload(overrides: Record<string, unknown>): string {
+    return JSON.stringify({
+      query: "x",
+      bookId: null,
+      kinds: [],
+      favoritesOnly: false,
+      editedOnly: false,
+      pageSize: 20,
+      ...overrides,
+    });
+  }
+
+  it("roundtrips settings and reports a missing key as null", async () => {
+    const port = new SqlitePort();
+
+    await expect(getSetting(port, "missing")).resolves.toBeNull();
+    await setSetting(port, "locale", "en");
+    await expect(getSetting(port, "locale")).resolves.toBe("en");
+    await setSetting(port, "locale", "fr");
+    await expect(getSetting(port, "locale")).resolves.toBe("fr");
+  });
+
+  it("roundtrips filter state with every field", async () => {
+    const port = new SqlitePort();
+    const state: StoredFilterState = {
+      query: "stoic",
+      bookId: 3,
+      authors: ["marcus aurelius", "seneca"],
+      kinds: ["note"],
+      favoritesOnly: true,
+      editedOnly: true,
+      tagIds: [3, 4],
+      pageSize: 50,
+      sortBy: "page",
+      sortDir: "asc",
+    };
+
+    await saveFilterState(port, state);
+    await expect(loadFilterState(port)).resolves.toEqual(state);
+  });
+
+  it("dedupes selected authors on load", async () => {
+    const port = new SqlitePort();
+    await saveFilterState(port, {
+      query: "",
+      bookId: null,
+      authors: ["ana", "ana", "emile zola"],
+      kinds: [],
+      favoritesOnly: false,
+      editedOnly: false,
+      pageSize: 20,
+    });
+
+    await expect(loadFilterState(port)).resolves.toMatchObject({
+      authors: ["ana", "emile zola"],
+    });
+  });
+
+  it("defaults fields a payload stored before they existed", async () => {
+    const port = new SqlitePort();
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "x", favoritesOnly: true, pageSize: 20, bookId: 3, kinds: ["note"] }),
+    );
+
+    await expect(loadFilterState(port)).resolves.toEqual({
+      query: "x",
+      bookId: 3,
+      authors: [],
+      kinds: ["note"],
+      favoritesOnly: true,
+      editedOnly: false,
+      tagIds: [],
+      pageSize: 20,
+    });
+  });
+
+  it("migrates the legacy single-kind payload", async () => {
+    const port = new SqlitePort();
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "", favoritesOnly: false, pageSize: 20, bookId: null, kind: "note" }),
+    );
+    await expect(loadFilterState(port)).resolves.toEqual({
+      query: "",
+      bookId: null,
+      authors: [],
+      kinds: ["note"],
+      favoritesOnly: false,
+      editedOnly: false,
+      tagIds: [],
+      pageSize: 20,
+    });
+
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "", favoritesOnly: false, pageSize: 20, bookId: null, kind: null }),
+    );
+    await expect(loadFilterState(port)).resolves.toMatchObject({ kinds: [] });
+  });
+
+  it("rejects corrupt payloads instead of guessing", async () => {
+    const port = new SqlitePort();
+    const corrupt = [
+      "not-json{{",
+      payload({ pageSize: 999 }),
+      payload({ kinds: ["bogus"] }),
+      payload({ editedOnly: "yes" }),
+      payload({ sortBy: "author" }),
+      payload({ sortDir: "up" }),
+      payload({ tagIds: "nope" }),
+      payload({ tagIds: [1, "2"] }),
+      payload({ authors: "nope" }),
+      payload({ authors: ["ana", 2] }),
+    ];
+
+    for (const raw of corrupt) {
+      await setSetting(port, SETTINGS_KEYS.filter, raw);
+      await expect(loadFilterState(port)).resolves.toBeNull();
+    }
+  });
+});
+
+describe("search folding backfill against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Café", content: "Café", content_hash: "bf-1" }),
+        clipping({ content: "Removed", content_hash: "bf-2" }),
+        clipping({ kind: "bookmark", content: null, content_hash: "bf-3" }),
+      ],
+      "file-backfill",
+    );
+    await port.execute("DELETE FROM clippings WHERE content_hash = 'bf-2'");
+    await port.execute("UPDATE clippings SET content_folded = '', content_edited_folded = NULL");
+    await port.execute("DELETE FROM settings WHERE key = $1", [SETTINGS_KEYS.searchFolding]);
+    return port;
+  }
+
+  it("folds every clipping, never the word null, and writes the marker last", async () => {
+    const port = await seeded();
+
+    await backfillSearchFolding(port);
+
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = 'cafe'")).toBe(1);
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = ''")).toBe(1);
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBe("1");
+
+    const before = port.executedSql.length;
+    await backfillSearchFolding(port);
+    const repeated = port.executedSql.slice(before);
+    expect(repeated).toHaveLength(1);
+    expect(repeated[0]).toContain("FROM settings");
+  });
+
+  it("leaves the marker unset when a write fails and retries the whole backfill", async () => {
+    const port = await seeded();
+
+    await expect(backfillSearchFolding(new FlakyPort(port, 0))).rejects.toThrow("disk I/O error");
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBeNull();
+
+    await backfillSearchFolding(port);
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBe("1");
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = 'cafe'")).toBe(1);
+  });
+});
+
+describe("books and tags against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Dune", author: null, content_hash: "book-1" }),
+        clipping({ title: "Dune", author: null, content_hash: "book-2" }),
+        clipping({ title: "Emma", author: "Austen", content_hash: "book-3" }),
+      ],
+      "file-books",
+    );
+    return port;
+  }
+
+  it("renames a book, normalizes the author and keeps folded columns in step", async () => {
+    const port = await seeded();
+
+    await expect(renameBook(port, idOfBook(port, "Dune"), "  Café  ", "   ")).resolves.toEqual({
+      status: "renamed",
+    });
+    expect(
+      port.count(
+        "SELECT COUNT(*) AS n FROM books WHERE title = 'Café' AND author IS NULL " +
+          "AND title_folded = 'cafe' AND author_folded = ''",
+      ),
+    ).toBe(1);
+  });
+
+  it("reports a merge-required rename instead of a UNIQUE failure", async () => {
+    const port = await seeded();
+    const dune = idOfBook(port, "Dune");
+    const emma = idOfBook(port, "Emma");
+
+    await expect(renameBook(port, emma, "Dune", null)).resolves.toEqual({
+      status: "merge-required",
+      existingBookId: dune,
+    });
+    expect(port.count(`SELECT COUNT(*) AS n FROM books WHERE id = ${emma}`)).toBe(1);
+  });
+
+  it("rejects a blank title and reports a missing book", async () => {
+    const port = await seeded();
+    const before = port.count("SELECT COUNT(*) AS n FROM books");
+
+    await expect(renameBook(port, idOfBook(port, "Dune"), "   ", null)).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(port.count("SELECT COUNT(*) AS n FROM books")).toBe(before);
+
+    await expect(renameBook(port, 999, "Other", null)).resolves.toEqual({ status: "missing" });
+  });
+
+  it("rethrows an unexpected write failure", async () => {
+    const port = await seeded();
+    const flaky = new FlakyPort(port, 0);
+
+    await expect(renameBook(flaky, idOfBook(port, "Dune"), "Other", null)).rejects.toThrow(
+      "disk I/O error",
+    );
+  });
+
+  it("merges books, keeps their clippings and refuses a missing target", async () => {
+    const port = await seeded();
+    const dune = idOfBook(port, "Dune");
+    const emma = idOfBook(port, "Emma");
+
+    await expect(mergeBooks(port, dune, emma)).resolves.toEqual({ status: "merged", moved: 2 });
+    expect(port.count(`SELECT COUNT(*) AS n FROM books WHERE id = ${dune}`)).toBe(0);
+    expect(port.count(`SELECT COUNT(*) AS n FROM clippings WHERE book_id = ${emma}`)).toBe(3);
+    await expect(mergeBooks(port, emma, emma)).resolves.toEqual({ status: "merged", moved: 0 });
+    await expect(mergeBooks(port, emma, 999)).resolves.toEqual({ status: "missing" });
+  });
+
+  it("reuses tags case-insensitively and refuses a blank name", async () => {
+    const port = new SqlitePort();
+    const first = await ensureTag(port, " Alpha ");
+
+    expect(first).not.toBeNull();
+    await expect(ensureTag(port, "alpha")).resolves.toBe(first);
+    await expect(ensureTag(port, "   ")).resolves.toBeNull();
+    expect(port.count("SELECT COUNT(*) AS n FROM tags")).toBe(1);
+  });
+
+  it("renames a tag, reports a collision and a missing tag", async () => {
+    const port = new SqlitePort();
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+
+    await expect(renameTag(port, alpha, "BETA")).resolves.toEqual({
+      status: "merge-required",
+      existingTagId: beta,
+    });
+    await expect(renameTag(port, alpha, "  Gamma  ")).resolves.toEqual({ status: "renamed" });
+    expect(port.count("SELECT COUNT(*) AS n FROM tags WHERE name = 'Gamma'")).toBe(1);
+    await expect(renameTag(port, 999, "Other")).resolves.toEqual({ status: "missing" });
+    await expect(renameTag(port, alpha, "   ")).resolves.toEqual({ status: "invalid" });
+  });
+
+  it("deletes a tag with its links and reports whether it existed", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [clipping({ content_hash: "tag-link-1" })]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    await addClippingTag(port, idOfClipping(port, "tag-link-1"), alpha);
+
+    await expect(deleteTag(port, alpha)).resolves.toBe(true);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(0);
+    await expect(deleteTag(port, alpha)).resolves.toBe(false);
+  });
+
+  it("assigns a tag idempotently and removes only the requested link", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [clipping({ content_hash: "link-1" })]);
+    const id = idOfClipping(port, "link-1");
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+
+    await addClippingTag(port, id, alpha);
+    await addClippingTag(port, id, alpha);
+    await addClippingTag(port, id, beta);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(2);
+
+    await removeClippingTag(port, id, alpha);
+    const tags = await listTags(port);
+    expect(tags.map((tag) => [tag.name, tag.clipping_count])).toEqual([
+      ["alpha", 0],
+      ["beta", 1],
+    ]);
+  });
+
+  it("lists tags by name with a live count and files with a live count", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Book", content_hash: "count-1" }),
+        clipping({ title: "Book", content_hash: "count-2" }),
+      ],
+      "file-counts",
+    );
+    const alpha = (await ensureTag(port, "Alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    await addClippingTag(port, idOfClipping(port, "count-1"), alpha);
+    await addClippingTag(port, idOfClipping(port, "count-1"), beta);
+    await addClippingTag(port, idOfClipping(port, "count-2"), beta);
+
+    await expect(listTags(port)).resolves.toEqual([
+      { id: alpha, name: "Alpha", clipping_count: 1 },
+      { id: beta, name: "beta", clipping_count: 2 },
+    ]);
+
+    const files = await listImportedFiles(port);
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatchObject({
+      path: "/kindle/My Clippings.txt",
+      clipping_count: 2,
+    });
+
+    await expect(removeImportedFile(port, files[0]?.id as number)).resolves.toEqual({
+      clippings: 2,
+      books: 1,
+    });
+    await expect(listImportedFiles(port)).resolves.toEqual([]);
+  });
+});
 
 describe("interrupted destructive writes converge on retry", () => {
   async function seeded(): Promise<SqlitePort> {

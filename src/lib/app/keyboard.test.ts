@@ -76,7 +76,6 @@ function escapeSpy(overrides: Partial<EscapeHandlers> = {}) {
     closePreferences: () => calls.push("preferences"),
     closeFilters: () => calls.push("filters"),
     clearQuery: () => calls.push("query"),
-    foldSearch: () => calls.push("search"),
     clearSelection: () => calls.push("selection"),
     ...overrides,
   };
@@ -98,7 +97,6 @@ describe("dispatchEscape", () => {
       "preferences",
       "filters",
       "query",
-      "search",
       "selection",
     ] as const) {
       const { calls, handlers } = escapeSpy();

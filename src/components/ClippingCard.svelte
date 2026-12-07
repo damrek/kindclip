@@ -3,6 +3,7 @@
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
   import { selectOnInteraction } from "../lib/focus";
   import { formatAddedOn, referenceText } from "../lib/format";
+  import { placeMenu } from "../lib/menuPlacement";
   import { formatReminderAt } from "../lib/reminders";
   import { tagOverflow } from "../lib/library";
   import type { ClippingKind, ClippingRow, Tag } from "../lib/types";
@@ -149,75 +150,296 @@
       saving = false;
     }
   }
+
+  let overflowOpen = $state(false);
+  let overflowWrap = $state<HTMLDivElement | null>(null);
+  let overflowTrigger = $state<HTMLButtonElement | null>(null);
+  let menuStyle = $state("");
+
+  function rootFontSize(): number {
+    const px = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(px) && px > 0 ? px : 16;
+  }
+
+  function positionMenu(rect: DOMRect): void {
+    menuStyle = placeMenu(
+      rect,
+      { width: window.innerWidth, height: window.innerHeight },
+      rootFontSize(),
+    );
+  }
+
+  function toggleOverflow(): void {
+    if (overflowOpen) {
+      overflowOpen = false;
+      return;
+    }
+    const rect = overflowTrigger?.getBoundingClientRect();
+    if (!rect) return;
+    positionMenu(rect);
+    overflowOpen = true;
+  }
+
+  $effect(() => {
+    if (!overflowOpen) return;
+    const reposition = () => {
+      const rect = overflowTrigger?.getBoundingClientRect();
+      if (rect) positionMenu(rect);
+    };
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  });
+
+  function runOverflow(action: () => void): void {
+    overflowOpen = false;
+    action();
+  }
+
+  function onOverflowKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && overflowOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      overflowOpen = false;
+      overflowTrigger?.focus();
+      return;
+    }
+    if (!overflowOpen || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+      return;
+    }
+    const items = Array.from(
+      overflowWrap?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    );
+    if (items.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const active = document.activeElement;
+    const current =
+      active instanceof HTMLElement && items.includes(active) ? items.indexOf(active) : -1;
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next =
+      current === -1
+        ? step === 1
+          ? 0
+          : items.length - 1
+        : (current + step + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  function onOverflowFocusout(event: FocusEvent): void {
+    if (!overflowOpen) {
+      return;
+    }
+    const next = event.relatedTarget;
+    if (next instanceof Node && overflowWrap?.contains(next)) {
+      return;
+    }
+    overflowOpen = false;
+  }
 </script>
 
 <article
   data-clipping-id={clipping.id}
   tabindex="-1"
   use:selectOnInteraction={() => onSelect(clipping.id)}
-  class="clipping-card rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
+  style="content-visibility: {overflowOpen ? 'visible' : 'auto'}"
+  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
 >
-  <div class="flex items-start gap-2.5">
-    <div class="min-w-0 flex-1">
-      {#if editing}
-        <textarea
-          bind:value={draft}
-          rows="4"
-          class="w-full resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-[15px] leading-relaxed text-fg outline-none focus:border-accent"
-        ></textarea>
-        <div class="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            onclick={save}
-            disabled={saving}
-            class="rounded-full bg-inverse px-3.5 py-1.5 text-xs font-medium text-inverse-fg transition hover:opacity-80 disabled:opacity-50"
-          >
-            {i18n.t("card.save")}
-          </button>
-          <button
-            type="button"
-            onclick={() => (editing = false)}
-            disabled={saving}
-            class="rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-fg-muted transition hover:bg-surface-hover disabled:opacity-50"
-          >
-            {i18n.t("card.cancel")}
-          </button>
-        </div>
-      {:else if displayContent}
-        <blockquote
-          class="border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-fg"
-        >
-          <HighlightedText text={displayContent} {query} />
-        </blockquote>
-      {:else}
-        <p class="text-sm text-fg-subtle italic">
-          {i18n.t("card.noText", { kind: kindLabel })}
-        </p>
-      {/if}
-    </div>
+  <div class="flex items-start gap-3">
+    {#if editing}
+      <textarea
+        bind:value={draft}
+        rows="4"
+        class="min-w-0 flex-1 resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-[15px] leading-relaxed text-fg outline-none focus:border-accent"
+      ></textarea>
+    {:else if displayContent}
+      <blockquote
+        class="min-w-0 flex-1 border-l-2 border-accent pl-4 text-[17px] leading-[1.6] font-medium text-fg"
+      >
+        <HighlightedText text={displayContent} {query} />
+      </blockquote>
+    {:else}
+      <p class="min-w-0 flex-1 text-sm text-fg-subtle italic">
+        {i18n.t("card.noText", { kind: kindLabel })}
+      </p>
+    {/if}
 
-    <button
-      type="button"
-      onclick={() => onToggleFavorite(clipping.id)}
-      aria-label={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
-      aria-pressed={clipping.favorite}
-      title={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
-      class="-mr-1 -mt-1 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
-        ? 'text-accent hover:text-accent-hover'
-        : 'text-fg-muted hover:text-fg'}"
-    >
-      <Icon name="star" filled={clipping.favorite} class="h-5 w-5" />
-    </button>
+    <div class="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        onclick={() => onToggleFavorite(clipping.id)}
+        aria-label={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
+        aria-pressed={clipping.favorite}
+        title={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
+        class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
+          ? 'text-accent hover:text-accent-hover'
+          : 'text-fg-muted hover:text-fg'}"
+      >
+        <Icon name="star" filled={clipping.favorite} class="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onclick={() => onOpen(clipping.id)}
+        aria-label={i18n.t("reading.open")}
+        title={i18n.t("reading.open")}
+        class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+      >
+        <Icon name="bookOpen" class="h-[18px] w-[18px]" />
+      </button>
+      <div class="relative">
+        <button
+          bind:this={overflowTrigger}
+          type="button"
+          onclick={toggleOverflow}
+          onfocusout={onOverflowFocusout}
+          onkeydown={onOverflowKeydown}
+          aria-label={i18n.t("card.more")}
+          aria-expanded={overflowOpen}
+          aria-haspopup="menu"
+          title={i18n.t("card.more")}
+          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        >
+          <span class="text-lg leading-none" aria-hidden="true">···</span>
+        </button>
+        {#if overflowOpen}
+          <div
+            bind:this={overflowWrap}
+            role="menu"
+            aria-label={i18n.t("card.more")}
+            tabindex="-1"
+            onfocusout={onOverflowFocusout}
+            onkeydown={onOverflowKeydown}
+            style={menuStyle}
+            class="fixed z-50 w-56 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(toggleTagForm)}
+              aria-label={i18n.t("card.addTag")}
+              title={i18n.t("card.addTag")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon name="plus" class="h-4 w-4 text-fg-muted" />
+              <span>{i18n.t("card.addTag")}</span>
+            </button>
+            <!-- Content and quote copies stay separate actions in the overflow;
+                 the flash state rides on the icon and title, not the label. -->
+            {#if displayContent}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopy(clipping.id))}
+                aria-label={i18n.t("card.copy")}
+                title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={copied ? "check" : "copy"}
+                  class="h-4 w-4 {copied ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copy")}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopyQuote(clipping.id))}
+                aria-label={i18n.t("card.copyQuote")}
+                title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={quoted ? "check" : "quote"}
+                  class="h-4 w-4 {quoted ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copyQuote")}</span>
+              </button>
+            {/if}
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(() => onRemind(clipping.id))}
+              aria-label={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              title={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon
+                name="bell"
+                filled={reminderAt !== null}
+                class="h-4 w-4 {reminderAt ? 'text-accent' : 'text-fg-muted'}"
+              />
+              <span>{reminderAt ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) }) : i18n.t("card.remind")}</span>
+            </button>
+            {#if canEdit}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(startEditing)}
+                aria-label={i18n.t("card.edit")}
+                title={i18n.t("card.edit")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="edit" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.edit")}</span>
+              </button>
+            {/if}
+            {#if edited}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onRequestReset(clipping.id))}
+                aria-label={i18n.t("card.reset")}
+                title={i18n.t("card.reset")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="restore" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.reset")}</span>
+              </button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    </div>
   </div>
 
+  {#if editing}
+    <div class="mt-2 flex items-center gap-2">
+      <button
+        type="button"
+        onclick={save}
+        disabled={saving}
+        class="rounded-full bg-inverse px-3.5 py-1.5 text-xs font-medium text-inverse-fg transition hover:opacity-80 disabled:opacity-50"
+      >
+        {i18n.t("card.save")}
+      </button>
+      <button
+        type="button"
+        onclick={() => (editing = false)}
+        disabled={saving}
+        class="rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-fg-muted transition hover:bg-surface-hover disabled:opacity-50"
+      >
+        {i18n.t("card.cancel")}
+      </button>
+    </div>
+  {/if}
+
   <div class="mt-[var(--card-section-gap)] text-sm">
-    <span class="block font-medium text-fg"><HighlightedText text={clipping.title} {query} /></span>
+    <span class="block font-semibold text-fg"><HighlightedText text={clipping.title} {query} /></span>
     {#if clipping.author}
       <span class="block text-fg-muted"><HighlightedText text={clipping.author} {query} /></span>
     {/if}
   </div>
 
-  <div class="mt-[var(--card-meta-gap)] flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+  <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
     <button
       type="button"
       onclick={(event) => {
@@ -230,22 +452,7 @@
     >
       {kindLabel}
     </button>
-    {#if edited && !editing}
-      <button
-        type="button"
-        onclick={(event) => {
-          event.stopPropagation();
-          onFilterEdited();
-        }}
-        aria-label={i18n.t("card.filterEdited")}
-        title={editedOnLabel === ""
-          ? i18n.t("card.filterEdited")
-          : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
-        class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-      >
-        {i18n.t("card.edited")}
-      </button>
-    {/if}
+    <span class="text-fg-subtle">{addedOnLabel}</span>
     {#each visibleTags as tag (tag.id)}
       <span
         class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
@@ -292,25 +499,43 @@
         {tagsExpanded ? "−" : `+${chips.hidden}`}
       </button>
     {/if}
+  <span
+    class="reveal-on-focus pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+  >
+    {#if edited && !editing}
+      <button
+        type="button"
+        onclick={(event) => {
+          event.stopPropagation();
+          onFilterEdited();
+        }}
+        aria-label={i18n.t("card.filterEdited")}
+        title={editedOnLabel === ""
+          ? i18n.t("card.filterEdited")
+          : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
+        class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+      >
+        {i18n.t("card.edited")}
+      </button>
+    {/if}
     <button
       type="button"
-      onclick={toggleTagForm}
-      aria-label={i18n.t("card.addTag")}
-      aria-expanded={tagFormOpen}
-      title={i18n.t("card.addTag")}
-      class="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {tagFormOpen
-        ? 'border-accent bg-accent-soft text-accent-text'
-        : 'border-line-strong text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-    >
-      <Icon name="plus" class="h-3 w-3" />
-      {i18n.t("card.tagChip")}
-    </button>
-    {#if reference !== ""}
-      <span class="text-fg-faint" aria-hidden="true">·</span>
-      <span>{reference}</span>
-    {/if}
-    <span class="text-fg-faint" aria-hidden="true">·</span>
-    <span class="text-fg-subtle">{addedOnLabel}</span>
+        onclick={toggleTagForm}
+        aria-label={i18n.t("card.addTag")}
+        aria-expanded={tagFormOpen}
+        title={i18n.t("card.addTag")}
+        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {tagFormOpen
+          ? 'border-accent bg-accent-soft text-accent-text'
+          : 'border-line-strong text-fg-muted hover:bg-surface-hover hover:text-fg'}"
+      >
+        <Icon name="plus" class="h-3 w-3" />
+        {i18n.t("card.tagChip")}
+      </button>
+      {#if reference !== ""}
+        <span class="text-fg-faint" aria-hidden="true">·</span>
+        <span>{reference}</span>
+      {/if}
+    </span>
   </div>
 
   {#if tagFormOpen}
@@ -347,88 +572,12 @@
     </form>
   {/if}
 
-  {#if !editing}
-    <div class="mt-2 flex items-center gap-2 border-t border-line-subtle pt-2">
-      <button
-        type="button"
-        onclick={() => onOpen(clipping.id)}
-        title={i18n.t("reading.open")}
-        class="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-      >
-        <Icon name="bookOpen" class="h-[18px] w-[18px]" />
-        {i18n.t("card.read")}
-      </button>
-      {#if canEdit}
-        <button
-          type="button"
-          onclick={startEditing}
-          aria-label={i18n.t("card.edit")}
-          title={i18n.t("card.edit")}
-          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <Icon name="edit" class="h-[18px] w-[18px]" />
-        </button>
-      {/if}
-      {#if edited}
-        <button
-          type="button"
-          onclick={() => onRequestReset(clipping.id)}
-          aria-label={i18n.t("card.reset")}
-          title={i18n.t("card.reset")}
-          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <Icon name="restore" class="h-[18px] w-[18px]" />
-        </button>
-      {/if}
-      <button
-        type="button"
-        onclick={() => onRemind(clipping.id)}
-        aria-label={reminderAt
-          ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-          : i18n.t("card.remind")}
-        aria-pressed={reminderAt !== null}
-        title={reminderAt
-          ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-          : i18n.t("card.remind")}
-        class="ml-auto grid h-[34px] w-[34px] place-items-center rounded-[10px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {reminderAt
-          ? 'text-accent hover:text-accent-hover'
-          : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-      >
-        <Icon name="bell" filled={reminderAt !== null} class="h-[18px] w-[18px]" />
-      </button>
-      {#if displayContent}
-        <!-- One object, two real buttons: the shared well groups the two copies
-             without turning them into a menu. The hairline is a ring, not a
-             border, so the pill stays as tall as the halves plus 1 px. -->
-        <div
-          class="inline-flex items-center gap-0.5 rounded-xl bg-surface-inset p-px ring-1 ring-line-strong/50"
-        >
-          <button
-            type="button"
-            onclick={() => onCopy(clipping.id)}
-            aria-label={i18n.t("card.copy")}
-            title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
-            class="grid h-8 w-8 place-items-center rounded-[9px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {copied
-              ? 'text-success'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-          >
-            <Icon name={copied ? "check" : "copy"} class="h-[17px] w-[17px]" />
-          </button>
-          <span class="h-4 w-px bg-line-strong/60" aria-hidden="true"></span>
-          <button
-            type="button"
-            onclick={() => onCopyQuote(clipping.id)}
-            aria-label={i18n.t("card.copyQuote")}
-            title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
-            class="grid h-8 w-8 place-items-center rounded-[9px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {quoted
-              ? 'text-success'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
-          >
-            <Icon name={quoted ? "check" : "quote"} class="h-[17px] w-[17px]" />
-          </button>
-        </div>
-      {/if}
-    </div>
-  {/if}
-
 </article>
+
+<style>
+  .reveal-on-focus:focus-visible,
+  .clipping-card:has(:focus-visible) .reveal-on-focus {
+    opacity: 1;
+    pointer-events: auto;
+  }
+</style>

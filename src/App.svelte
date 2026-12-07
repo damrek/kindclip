@@ -168,7 +168,6 @@
   const filters = boot.filters;
   let sidebarOpen = $state(readSidebarOpen());
   let sidebarView = $state(readSidebarView());
-  let searchExpanded = $state(false);
   let searchInput = $state<HTMLInputElement | null>(null);
 
   let importStatus = $state<string | null>(null);
@@ -278,13 +277,11 @@
     saveSidebarView(next);
   }
 
-  async function openSearch(): Promise<void> {
-    searchExpanded = true;
-    await tick();
+  function openSearch(): void {
     searchInput?.focus();
   }
 
-  /** Escape clears the search text first, then folds the field away. */
+  /** Escape clears the search text first, then leaves the field. */
   function onSearchKeydown(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
     // The window handler closes overlays; the field owns this Escape.
@@ -294,17 +291,11 @@
       filters.values.query = "";
       return;
     }
-    searchExpanded = false;
     (event.currentTarget as HTMLInputElement).blur();
-  }
-
-  function onSearchBlur(): void {
-    if (filters.values.query === "") searchExpanded = false;
   }
 
   function clearSearch(): void {
     filters.values.query = "";
-    searchExpanded = false;
   }
 
   const toggleKind = (next: ClippingKind): void => filters.toggleKind(next);
@@ -487,7 +478,7 @@
 
   /** One handler per resolved shortcut; the shell owns the actions. */
   const shortcutHandlers: ShortcutHandlers = {
-    openSearch: () => void openSearch(),
+    openSearch,
     openPalette,
     openShortcuts,
     toggleSidebar,
@@ -534,9 +525,6 @@
     clearQuery: () => {
       filters.values.query = "";
     },
-    foldSearch: () => {
-      searchExpanded = false;
-    },
     clearSelection: () => overlays.clearSelection(),
   };
 
@@ -559,7 +547,6 @@
         preferences: overlays.preferences,
         filters: overlays.filters,
         query: filters.values.query,
-        searchExpanded,
         selection: overlays.selectedId !== null,
       });
       if (layer === "none" || layer === "reading") return;
@@ -598,7 +585,6 @@
 
   function clearFilters(): void {
     filters.clear();
-    searchExpanded = false;
   }
 
   async function onImport(): Promise<void> {
@@ -844,7 +830,7 @@
       {/if}
       <aside
         id="book-sidebar"
-        class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
+        class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-hidden border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
           ? ''
           : 'hidden'}"
       >
@@ -875,47 +861,34 @@
           class="flex flex-wrap items-center gap-2 border-b border-line px-6 py-3"
         >
           <div class="flex min-w-0 flex-1 items-center">
-            {#if searchExpanded || filters.values.query !== ""}
-              <div class="relative w-full max-w-sm">
-                <span
-                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle"
-                  aria-hidden="true"
-                >
-                  <Icon name="search" class="h-4 w-4" />
-                </span>
-                <input
-                  bind:this={searchInput}
-                  type="search"
-                  bind:value={filters.values.query}
-                  onkeydown={onSearchKeydown}
-                  onblur={onSearchBlur}
-                  placeholder={t("search.placeholder")}
-                  aria-label={t("search.placeholder")}
-                  class="w-full rounded-full border border-line bg-surface-inset py-2 pr-8 pl-9 text-sm outline-none placeholder:text-fg-subtle focus:border-line-strong"
-                />
-                {#if filters.values.query !== ""}
-                  <button
-                    type="button"
-                    onclick={clearSearch}
-                    aria-label={t("search.clear")}
-                    class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-2 text-fg-subtle hover:text-fg"
-                  >
-                    ×
-                  </button>
-                {/if}
-              </div>
-            {:else}
-              <button
-                type="button"
-                onclick={openSearch}
-                title={t("search.open")}
-                aria-label={t("search.open")}
-                aria-keyshortcuts="/"
-                class="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-hover hover:text-fg"
+            <div class="relative w-full max-w-xl">
+              <span
+                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle"
+                aria-hidden="true"
               >
-                <Icon name="search" />
-              </button>
-            {/if}
+                <Icon name="search" class="h-4 w-4" />
+              </span>
+              <input
+                bind:this={searchInput}
+                type="search"
+                bind:value={filters.values.query}
+                onkeydown={onSearchKeydown}
+                placeholder={t("search.placeholder")}
+                aria-label={t("search.placeholder")}
+                aria-keyshortcuts="Meta+K Control+K /"
+                class="w-full rounded-full border border-line bg-surface-raised py-2 pr-8 pl-9 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-accent"
+              />
+              {#if filters.values.query !== ""}
+                <button
+                  type="button"
+                  onclick={clearSearch}
+                  aria-label={t("search.clear")}
+                  class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-2 text-fg-subtle hover:text-fg"
+                >
+                  ×
+                </button>
+              {/if}
+            </div>
           </div>
 
           <FilterMenu
@@ -1044,6 +1017,7 @@
                   {t("results.noItems")}
                 {/if}
               </p>
+              <p class="mt-2 text-xs text-fg-subtle">{t("results.hint")}</p>
               {#if view.hasActiveFilters}
                 <button
                   type="button"
@@ -1088,7 +1062,12 @@
 {/if}
 
 {#if overlays.palette}
-  <CommandPalette onClose={closePalette} onOpen={openPaletteResult} />
+  <CommandPalette
+    onClose={closePalette}
+    onOpen={openPaletteResult}
+    query={overlays.paletteQuery}
+    onQueryChange={(value) => (overlays.paletteQuery = value)}
+  />
 {/if}
 
 {#if reading.session && readingClipping}
