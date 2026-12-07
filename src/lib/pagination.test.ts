@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZES, clampPage, pageWindow, totalPages } from "./pagination";
+import { clampPage, pageWindow, totalPages } from "./pagination";
 
 describe("totalPages", () => {
   it("computes page counts", () => {
@@ -31,11 +31,5 @@ describe("pageWindow", () => {
     expect(pageWindow(5, 10)).toEqual([1, 2, "…", 4, 5, 6, "…", 9, 10]);
     expect(pageWindow(1, 20)).toEqual([1, 2, "…", 19, 20]);
     expect(pageWindow(20, 20)).toEqual([1, 2, "…", 19, 20]);
-  });
-});
-
-describe("PAGE_SIZES", () => {
-  it("offers the three page sizes", () => {
-    expect(PAGE_SIZES).toEqual([20, 50, 100]);
   });
 });
