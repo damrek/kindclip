@@ -253,8 +253,8 @@ describe("overflow actions", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("keeps tag metadata visible after a tag is added", async () => {
-    renderCard();
+  it("keeps added tags visible at rest after the card is remounted", async () => {
+    const view = renderCard({ clipping: makeClipping({ tags: TAGS.slice(0, 2) }) });
     await openOverflow();
     await fireEvent.click(screen.getByRole("menuitem", { name: translate("en", "card.addTag") }));
     const input = screen.getByRole("textbox", {
@@ -262,7 +262,14 @@ describe("overflow actions", () => {
     }) as HTMLInputElement;
     await fireEvent.input(input, { target: { value: "nueva" } });
     await fireEvent.submit(input.closest("form")!);
-    expect(document.querySelector(".clipping-card")?.className).toContain("metadata-pinned");
+    await view.rerender({
+      ...view.props,
+      clipping: { ...view.props.clipping, tags: [...TAGS.slice(0, 2), { id: 5, name: "nueva" }] },
+    });
+    const tag = screen.getByRole("button", {
+      name: translate("en", "card.filterByTag", { name: "nueva" }),
+    });
+    expect(tag.closest(".reveal-on-focus")).toBeNull();
   });
 
   it("keeps the overflow open when the list scrolls", async () => {

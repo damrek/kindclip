@@ -74,7 +74,6 @@
   let saving = $state(false);
 
   let tagsExpanded = $state(false);
-  let tagsPinned = $state(false);
   let tagFormOpen = $state(false);
   let tagDraft = $state("");
   let tagSaving = $state(false);
@@ -82,7 +81,6 @@
 
   const chips = $derived(tagOverflow(clipping.tags));
   const visibleTags = $derived(tagsExpanded ? clipping.tags : chips.visible);
-  const metadataPinned = $derived(tagsPinned && clipping.tags.length > 0);
   const tagDraftTrimmed = $derived(tagDraft.trim());
   const suggestions = $derived(
     tagDraftTrimmed === ""
@@ -121,7 +119,6 @@
       if (await onAddTag(clipping.id, clean)) {
         tagDraft = "";
         tagFormOpen = false;
-        tagsPinned = true;
       }
     } finally {
       tagSaving = false;
@@ -224,7 +221,7 @@
   tabindex="-1"
   use:selectOnInteraction={() => onSelect(clipping.id)}
   style="content-visibility: {overflowOpen ? 'visible' : 'auto'}"
-  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong {metadataPinned ? 'metadata-pinned' : ''}"
+  class="clipping-card group rounded-2xl border border-line bg-surface-raised p-[var(--card-padding)] transition-colors hover:border-line-strong"
 >
   <div class="flex items-start gap-3">
     {#if editing}
@@ -429,73 +426,73 @@
       {kindLabel}
     </button>
     <span class="text-fg-subtle">{addedOnLabel}</span>
-    <span
-      class="reveal-on-focus reveal-metadata pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
-    >
-      {#if edited && !editing}
+    {#each visibleTags as tag (tag.id)}
+      <span
+        class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
+      >
         <button
           type="button"
           onclick={(event) => {
             event.stopPropagation();
-            onFilterEdited();
+            onFilterByTag(tag.id);
           }}
-          aria-label={i18n.t("card.filterEdited")}
-          title={editedOnLabel === ""
-            ? i18n.t("card.filterEdited")
-            : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
-          class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+          aria-label={i18n.t("card.filterByTag", { name: tag.name })}
+          title={i18n.t("card.filterByTag", { name: tag.name })}
+          class="focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
         >
-          {i18n.t("card.edited")}
+          <span>#{tag.name}</span>
         </button>
-      {/if}
-      {#each visibleTags as tag (tag.id)}
-        <span
-          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
-        >
-          <button
-            type="button"
-            onclick={(event) => {
-              event.stopPropagation();
-              onFilterByTag(tag.id);
-            }}
-            aria-label={i18n.t("card.filterByTag", { name: tag.name })}
-            title={i18n.t("card.filterByTag", { name: tag.name })}
-            class="focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-          >
-            <span>#{tag.name}</span>
-          </button>
-          <button
-            type="button"
-            onclick={(event) => {
-              event.stopPropagation();
-              onRemoveTag(clipping.id, tag.id);
-            }}
-            aria-label={i18n.t("card.removeTag", { name: tag.name })}
-            title={i18n.t("card.removeTag", { name: tag.name })}
-            class="-mr-0.5 grid h-4 w-4 place-items-center rounded-full text-accent-text transition hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-          >
-            <Icon name="close" class="h-3 w-3" />
-          </button>
-        </span>
-      {/each}
-      {#if chips.hidden > 0}
         <button
           type="button"
-          onclick={() => (tagsExpanded = !tagsExpanded)}
-          aria-expanded={tagsExpanded}
-          aria-label={tagsExpanded
-            ? i18n.t("card.showFewerTags")
-            : i18n.t("card.showMoreTags", { count: chips.hidden })}
-          title={tagsExpanded
-            ? i18n.t("card.showFewerTags")
-            : i18n.t("card.showMoreTags", { count: chips.hidden })}
-          class="rounded-full border border-dashed border-line-strong px-2 py-0.5 font-medium text-fg-muted transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+          onclick={(event) => {
+            event.stopPropagation();
+            onRemoveTag(clipping.id, tag.id);
+          }}
+          aria-label={i18n.t("card.removeTag", { name: tag.name })}
+          title={i18n.t("card.removeTag", { name: tag.name })}
+          class="-mr-0.5 grid h-4 w-4 place-items-center rounded-full text-accent-text transition hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
         >
-          {tagsExpanded ? "−" : `+${chips.hidden}`}
+          <Icon name="close" class="h-3 w-3" />
         </button>
-      {/if}
+      </span>
+    {/each}
+    {#if chips.hidden > 0}
       <button
         type="button"
+        onclick={() => (tagsExpanded = !tagsExpanded)}
+        aria-expanded={tagsExpanded}
+        aria-label={tagsExpanded
+          ? i18n.t("card.showFewerTags")
+          : i18n.t("card.showMoreTags", { count: chips.hidden })}
+        title={tagsExpanded
+          ? i18n.t("card.showFewerTags")
+          : i18n.t("card.showMoreTags", { count: chips.hidden })}
+        class="rounded-full border border-dashed border-line-strong px-2 py-0.5 font-medium text-fg-muted transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+      >
+        {tagsExpanded ? "−" : `+${chips.hidden}`}
+      </button>
+    {/if}
+  <span
+    class="reveal-on-focus reveal-metadata pointer-events-none inline-flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+  >
+    {#if edited && !editing}
+      <button
+        type="button"
+        onclick={(event) => {
+          event.stopPropagation();
+          onFilterEdited();
+        }}
+        aria-label={i18n.t("card.filterEdited")}
+        title={editedOnLabel === ""
+          ? i18n.t("card.filterEdited")
+          : `${i18n.t("card.filterEdited")} · ${editedOnLabel}`}
+        class="rounded-full bg-accent-soft-strong px-2.5 py-0.5 font-medium text-accent-text transition hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+      >
+        {i18n.t("card.edited")}
+      </button>
+    {/if}
+    <button
+      type="button"
         onclick={toggleTagForm}
         aria-label={i18n.t("card.addTag")}
         aria-expanded={tagFormOpen}
@@ -552,8 +549,7 @@
 
 <style>
   .reveal-on-focus:focus-visible,
-  .clipping-card:has(:focus-visible) .reveal-on-focus,
-  .clipping-card.metadata-pinned .reveal-metadata {
+  .clipping-card:has(:focus-visible) .reveal-on-focus {
     opacity: 1;
     pointer-events: auto;
   }
