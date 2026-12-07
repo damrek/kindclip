@@ -50,6 +50,62 @@ describe("escapeLayer", () => {
     expect(escapeLayer({ ...closed, query: "aurora", selection: true })).toBe("query");
     expect(escapeLayer({ ...closed, selection: true })).toBe("selection");
   });
+
+  it("maps every single open surface to its own layer", () => {
+    const table: Array<[keyof EscapeState, string]> = [
+      ["reading", "reading"],
+      ["palette", "palette"],
+      ["updates", "updates"],
+      ["reset", "reset"],
+      ["exportOpen", "export"],
+      ["reminder", "reminder"],
+      ["reminderList", "reminderList"],
+      ["library", "library"],
+      ["stats", "stats"],
+      ["restore", "restore"],
+      ["preferences", "preferences"],
+      ["filters", "filters"],
+      ["query", "query"],
+      ["selection", "selection"],
+    ];
+
+    for (const [key, layer] of table) {
+      const value = key === "query" ? "aurora" : true;
+      expect(escapeLayer({ ...closed, [key]: value } as EscapeState), key).toBe(layer);
+    }
+  });
+});
+
+function stateOf(overlays: Overlays): EscapeState {
+  return {
+    ...closed,
+    palette: overlays.palette,
+    reminder: overlays.reminder,
+    reminderList: overlays.reminderList,
+    preferences: overlays.preferences,
+    filters: overlays.filters,
+    query: overlays.paletteQuery,
+    selection: overlays.selectedId !== null,
+  };
+}
+
+describe("Overlays escape contract", () => {
+  it("gives every overlay surface a layer that closes it", () => {
+    const surfaces: Array<[string, (overlays: Overlays) => void]> = [
+      ["palette", (overlays) => overlays.openPalette(false)],
+      ["filters", (overlays) => overlays.openFilters()],
+      ["preferences", (overlays) => overlays.openPreferences()],
+      ["reminder", (overlays) => overlays.openReminder()],
+      ["reminderList", (overlays) => overlays.openReminderList()],
+      ["selection", (overlays) => overlays.select(7)],
+    ];
+
+    for (const [name, open] of surfaces) {
+      const overlays = new Overlays(fakeDom().dom);
+      open(overlays);
+      expect(escapeLayer(stateOf(overlays)), name).toBe(name);
+    }
+  });
 });
 
 function fakeDom() {
