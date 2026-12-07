@@ -70,7 +70,7 @@
     "src/lib/backup.ts": 14,
     "src/lib/ci-workflows.test.ts": 48,
     "src/lib/db-location.ts": 3,
-    "src/lib/db.sqlite.test.ts": 21,
+    "src/lib/db.sqlite.test.ts": 15,
     "src/lib/db.test.ts": 18,
     "src/lib/db/backfill.ts": 1,
     "src/lib/db/books.ts": 5,

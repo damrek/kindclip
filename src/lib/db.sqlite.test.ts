@@ -1,7 +1,10 @@
-import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+
 import { describe, expect, it } from "vitest";
+import { FlakyPort, SqlitePort } from "../test/sqlite";
 import {
+  buildCountQuery,
+  buildListQuery,
+  buildSearchQuery,
   cancelReminder,
   deleteBook,
   importParsedClippings,
@@ -12,119 +15,9 @@ import {
   removeImportedFile,
   setReminder,
   TOP_BOOKS,
-  buildCountQuery,
-  buildListQuery,
-  buildSearchQuery,
-  type DbPort,
 } from "./db";
 import { emptyFilter } from "./library";
 import type { ClippingDto, ClippingFilter } from "./types";
-
-/** Applied in order, exactly like tauri-plugin-sql does at startup. */
-const MIGRATIONS = [
-  "001_init.sql",
-  "002_settings.sql",
-  "003_note_editing.sql",
-  "004_tags.sql",
-  "005_search_folding.sql",
-  "006_reminders.sql",
-];
-
-function schema(): string {
-  return MIGRATIONS.map((name) =>
-    readFileSync(new URL(`../../src-tauri/migrations/${name}`, import.meta.url), "utf8"),
-  ).join("\n");
-}
-
-/** A value node:sqlite accepts, normalized the way sqlx binds parameters. */
-type BoundValue = string | number | null;
-
-function boundValue(raw: unknown): BoundValue {
-  return typeof raw === "number" || typeof raw === "string"
-    ? raw
-    : raw === null || raw === undefined
-      ? null
-      : String(raw);
-}
-
-/**
- * `DbPort` over a real in-memory SQLite. Placeholders are bound the same way
- * sqlx does in tauri-plugin-sql: `$N` names resolve to the N-th supplied value,
- * so a repeated `$N` reuses one value no matter how many values were pushed.
- */
-class SqlitePort implements DbPort {
-  readonly executedSql: string[] = [];
-  private readonly db = new DatabaseSync(":memory:");
-
-  constructor() {
-    this.db.exec(schema());
-  }
-
-  /**
-   * `sqlx` binds `$N` by name, so a name repeated in the SQL receives a single
-   * value. node:sqlite resolves a large named-parameter object extremely
-   * slowly, so when the names are exactly 1..N in ascending order — the shape
-   * of every batched INSERT — the placeholders are rewritten to `?` and bound
-   * positionally, which is equivalent and orders of magnitude faster. Anything
-   * else keeps the named object and the `$N` reuse semantics intact.
-   */
-  private bind(
-    sql: string,
-    params?: unknown[],
-  ): { sql: string; arg?: BoundValue[] | Record<string, BoundValue> } {
-    if (!params || params.length === 0) return { sql };
-    const names = [...sql.matchAll(/\$(\d+)/g)].map((match) => Number(match[1]));
-    if (names.length === 0) return { sql };
-    if (names.every((name, index) => name === index + 1)) {
-      return {
-        sql: sql.replace(/\$\d+/g, "?"),
-        arg: names.map((name) => boundValue(params[name - 1])),
-      };
-    }
-    const arg: Record<string, BoundValue> = {};
-    // SQLite counts each distinct name once; only the declared names are bound.
-    for (let index = 1; index <= Math.max(...names); index += 1) {
-      arg[String(index)] = boundValue(params[index - 1]);
-    }
-    return { sql, arg };
-  }
-
-  async select<T>(sql: string, params?: unknown[]): Promise<T[]> {
-    this.executedSql.push(sql);
-    const bound = this.bind(sql, params);
-    const statement = this.db.prepare(bound.sql);
-    const rows =
-      bound.arg === undefined
-        ? statement.all()
-        : Array.isArray(bound.arg)
-          ? statement.all(...bound.arg)
-          : statement.all(bound.arg);
-    return rows as T[];
-  }
-
-  async execute(
-    sql: string,
-    params?: unknown[],
-  ): Promise<{ lastInsertId?: number; rowsAffected?: number }> {
-    this.executedSql.push(sql);
-    const bound = this.bind(sql, params);
-    const statement = this.db.prepare(bound.sql);
-    const result =
-      bound.arg === undefined
-        ? statement.run()
-        : Array.isArray(bound.arg)
-          ? statement.run(...bound.arg)
-          : statement.run(bound.arg);
-    return {
-      lastInsertId: Number(result.lastInsertRowid),
-      rowsAffected: Number(result.changes),
-    };
-  }
-
-  count(sql: string): number {
-    return Number((this.db.prepare(sql).get() as { n: number }).n);
-  }
-}
 
 function clipping(overrides: Partial<ClippingDto> = {}): ClippingDto {
   return {
@@ -278,36 +171,6 @@ describe("importParsedClippings against real SQLite", () => {
     expect(Math.max(...firstChunkNames.map((match) => Number(match[1])))).toBe(5_500);
   });
 });
-
-/** Wraps a port and fails one `execute` after `failAfter` successful ones,
- * simulating a statement that dies halfway through a multi-step write. */
-class FlakyPort implements DbPort {
-  private calls = 0;
-
-  constructor(
-    private readonly inner: SqlitePort,
-    private readonly failAfter: number,
-  ) {}
-
-  select<T>(sql: string, params?: unknown[]): Promise<T[]> {
-    return this.inner.select<T>(sql, params);
-  }
-
-  async execute(
-    sql: string,
-    params?: unknown[],
-  ): Promise<{ lastInsertId?: number; rowsAffected?: number }> {
-    this.calls += 1;
-    if (this.calls === this.failAfter + 1) {
-      throw new Error("disk I/O error");
-    }
-    return this.inner.execute(sql, params);
-  }
-
-  count(sql: string): number {
-    return this.inner.count(sql);
-  }
-}
 
 describe("interrupted destructive writes converge on retry", () => {
   async function seeded(): Promise<SqlitePort> {

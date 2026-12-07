@@ -12,3 +12,7 @@
 - `src/lib/db.test.ts` mocks `@tauri-apps/plugin-sql`; `src/lib/db.sqlite.test.ts`
   replays its listed migrations through `node:sqlite`. Use the latter for SQL
   behavior.
+- `src/test/sqlite.ts` is the shared real-SQLite `DbPort` for behavior tests.
+  It binds `$N` by name like sqlx, so a repeated name reuses one value. Batched
+  inserts whose names are exactly 1..N are rewritten to positional `?`, because
+  node:sqlite resolves large named-parameter objects extremely slowly.
