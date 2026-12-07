@@ -3,29 +3,41 @@ import { describe, expect, it } from "vitest";
 import { FlakyPort, SqlitePort } from "../test/sqlite";
 import {
   addClippingTag,
+  backfillSearchFolding,
   buildCountQuery,
   buildListQuery,
   buildSearchQuery,
   cancelReminder,
   countClippings,
   deleteBook,
+  deleteTag,
   ensureTag,
   exportClippings,
+  getSetting,
   importParsedClippings,
   inspectBackup,
   listClippings,
+  listImportedFiles,
   listPendingReminders,
   listTags,
+  loadFilterState,
   loadReadingStats,
   mergeBooks,
   mergeTags,
+  removeClippingTag,
   removeImportedFile,
+  renameBook,
+  renameTag,
   resetNote,
+  saveFilterState,
   searchClippings,
   setReminder,
+  setSetting,
+  SETTINGS_KEYS,
   toggleFavorite,
   TOP_BOOKS,
   updateNote,
+  type StoredFilterState,
 } from "./db";
 import { emptyFilter } from "./library";
 import type { ClippingDto, ClippingFilter } from "./types";
@@ -444,6 +456,525 @@ describe("tag hydration beyond the SQLite batch limit", () => {
       sql.includes("FROM clipping_tags ct"),
     );
     expect(hydrationQueries).toHaveLength(2);
+  });
+});
+
+describe("list filters, pagination and sorts against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          kind: "highlight",
+          page: 10,
+          added_on: "2020-01-01T00:00:00",
+          content: "a",
+          content_hash: "list-1",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          kind: "note",
+          page: null,
+          added_on: "2020-02-01T00:00:00",
+          content: "b",
+          content_hash: "list-2",
+        }),
+        clipping({
+          title: "Beta",
+          author: null,
+          kind: "bookmark",
+          page: 3,
+          added_on: "2020-03-01T00:00:00",
+          content: null,
+          content_hash: "list-3",
+        }),
+        clipping({
+          title: "Gamma",
+          author: "Bob",
+          kind: "highlight",
+          page: 5,
+          added_on: "2020-04-01T00:00:00",
+          content: "c",
+          content_hash: "list-4",
+        }),
+      ],
+      "file-list",
+    );
+    return port;
+  }
+
+  it("filters by book, kind, unknown author and edited state", async () => {
+    const port = await seeded();
+
+    const byBook = await listClippings(
+      port,
+      { ...emptyFilter(), bookId: idOfBook(port, "Alpha") },
+      { page: 1, pageSize: 20 },
+    );
+    expect(byBook.items.map((row) => row.content_hash).sort()).toEqual(["list-1", "list-2"]);
+    expect(byBook.total).toBe(2);
+
+    const kinds = await listClippings(
+      port,
+      { ...emptyFilter(), kinds: ["note", "bookmark"] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(kinds.items.map((row) => row.content_hash).sort()).toEqual(["list-2", "list-3"]);
+
+    const unknownAuthor = await listClippings(
+      port,
+      { ...emptyFilter(), authors: [""] },
+      { page: 1, pageSize: 20 },
+    );
+    expect(unknownAuthor.items.map((row) => row.content_hash)).toEqual(["list-3"]);
+
+    await updateNote(port, idOfClipping(port, "list-2"), "edited");
+    const edited = await listClippings(
+      port,
+      { ...emptyFilter(), editedOnly: true },
+      { page: 1, pageSize: 20 },
+    );
+    expect(edited.items.map((row) => row.content_hash)).toEqual(["list-2"]);
+  });
+
+  it("paginates the filtered set and keeps the unfiltered total", async () => {
+    const port = await seeded();
+
+    const first = await listClippings(port, emptyFilter(), { page: 1, pageSize: 3 });
+    expect(first.items.map((row) => row.content_hash)).toEqual(["list-4", "list-3", "list-2"]);
+    expect(first.total).toBe(4);
+
+    const second = await listClippings(port, emptyFilter(), { page: 2, pageSize: 3 });
+    expect(second.items.map((row) => row.content_hash)).toEqual(["list-1"]);
+    expect(second.total).toBe(4);
+  });
+
+  it("orders by date, title and page with unnumbered rows last", async () => {
+    const port = await seeded();
+
+    const oldest = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "date", dir: "asc" },
+    );
+    expect(oldest.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-2",
+      "list-3",
+      "list-4",
+    ]);
+
+    const byTitle = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "title", dir: "asc" },
+    );
+    expect(byTitle.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-2",
+      "list-3",
+      "list-4",
+    ]);
+
+    const byPageDesc = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "page", dir: "desc" },
+    );
+    expect(byPageDesc.items.map((row) => row.content_hash)).toEqual([
+      "list-1",
+      "list-4",
+      "list-3",
+      "list-2",
+    ]);
+
+    const byPageAsc = await listClippings(
+      port,
+      emptyFilter(),
+      { page: 1, pageSize: 20 },
+      { key: "page", dir: "asc" },
+    );
+    expect(byPageAsc.items.map((row) => row.content_hash)).toEqual([
+      "list-3",
+      "list-4",
+      "list-1",
+      "list-2",
+    ]);
+  });
+});
+
+describe("export against real SQLite", () => {
+  it("orders by book then chronology and respects the filter", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({
+          title: "Beta",
+          author: "Bob",
+          added_on: "2020-03-01T00:00:00",
+          content_hash: "exp-3",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          added_on: "2020-02-01T00:00:00",
+          content_hash: "exp-2",
+        }),
+        clipping({
+          title: "Alpha",
+          author: "Ann",
+          added_on: "2020-01-01T00:00:00",
+          content_hash: "exp-1",
+        }),
+      ],
+      "file-export",
+    );
+
+    const all = await exportClippings(port, emptyFilter());
+    expect(all.map((row) => [row.title, row.content_hash])).toEqual([
+      ["Alpha", "exp-1"],
+      ["Alpha", "exp-2"],
+      ["Beta", "exp-3"],
+    ]);
+
+    const ann = await exportClippings(port, { ...emptyFilter(), authors: ["ann"] });
+    expect(ann.map((row) => row.content_hash)).toEqual(["exp-1", "exp-2"]);
+  });
+});
+
+describe("settings and stored filters against real SQLite", () => {
+  function payload(overrides: Record<string, unknown>): string {
+    return JSON.stringify({
+      query: "x",
+      bookId: null,
+      kinds: [],
+      favoritesOnly: false,
+      editedOnly: false,
+      pageSize: 20,
+      ...overrides,
+    });
+  }
+
+  it("roundtrips settings and reports a missing key as null", async () => {
+    const port = new SqlitePort();
+
+    await expect(getSetting(port, "missing")).resolves.toBeNull();
+    await setSetting(port, "locale", "en");
+    await expect(getSetting(port, "locale")).resolves.toBe("en");
+    await setSetting(port, "locale", "fr");
+    await expect(getSetting(port, "locale")).resolves.toBe("fr");
+  });
+
+  it("roundtrips filter state with every field", async () => {
+    const port = new SqlitePort();
+    const state: StoredFilterState = {
+      query: "stoic",
+      bookId: 3,
+      authors: ["marcus aurelius", "seneca"],
+      kinds: ["note"],
+      favoritesOnly: true,
+      editedOnly: true,
+      tagIds: [3, 4],
+      pageSize: 50,
+      sortBy: "page",
+      sortDir: "asc",
+    };
+
+    await saveFilterState(port, state);
+    await expect(loadFilterState(port)).resolves.toEqual(state);
+  });
+
+  it("dedupes selected authors on load", async () => {
+    const port = new SqlitePort();
+    await saveFilterState(port, {
+      query: "",
+      bookId: null,
+      authors: ["ana", "ana", "emile zola"],
+      kinds: [],
+      favoritesOnly: false,
+      editedOnly: false,
+      pageSize: 20,
+    });
+
+    await expect(loadFilterState(port)).resolves.toMatchObject({
+      authors: ["ana", "emile zola"],
+    });
+  });
+
+  it("defaults fields a payload stored before they existed", async () => {
+    const port = new SqlitePort();
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "x", favoritesOnly: true, pageSize: 20, bookId: 3, kinds: ["note"] }),
+    );
+
+    await expect(loadFilterState(port)).resolves.toEqual({
+      query: "x",
+      bookId: 3,
+      authors: [],
+      kinds: ["note"],
+      favoritesOnly: true,
+      editedOnly: false,
+      tagIds: [],
+      pageSize: 20,
+    });
+  });
+
+  it("migrates the legacy single-kind payload", async () => {
+    const port = new SqlitePort();
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "", favoritesOnly: false, pageSize: 20, bookId: null, kind: "note" }),
+    );
+    await expect(loadFilterState(port)).resolves.toEqual({
+      query: "",
+      bookId: null,
+      authors: [],
+      kinds: ["note"],
+      favoritesOnly: false,
+      editedOnly: false,
+      tagIds: [],
+      pageSize: 20,
+    });
+
+    await setSetting(
+      port,
+      SETTINGS_KEYS.filter,
+      JSON.stringify({ query: "", favoritesOnly: false, pageSize: 20, bookId: null, kind: null }),
+    );
+    await expect(loadFilterState(port)).resolves.toMatchObject({ kinds: [] });
+  });
+
+  it("rejects corrupt payloads instead of guessing", async () => {
+    const port = new SqlitePort();
+    const corrupt = [
+      "not-json{{",
+      payload({ pageSize: 999 }),
+      payload({ kinds: ["bogus"] }),
+      payload({ editedOnly: "yes" }),
+      payload({ sortBy: "author" }),
+      payload({ sortDir: "up" }),
+      payload({ tagIds: "nope" }),
+      payload({ tagIds: [1, "2"] }),
+      payload({ authors: "nope" }),
+      payload({ authors: ["ana", 2] }),
+    ];
+
+    for (const raw of corrupt) {
+      await setSetting(port, SETTINGS_KEYS.filter, raw);
+      await expect(loadFilterState(port)).resolves.toBeNull();
+    }
+  });
+});
+
+describe("search folding backfill against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Café", content: "Café", content_hash: "bf-1" }),
+        clipping({ kind: "bookmark", content: null, content_hash: "bf-2" }),
+      ],
+      "file-backfill",
+    );
+    await port.execute("UPDATE clippings SET content_folded = '', content_edited_folded = NULL");
+    await port.execute("DELETE FROM settings WHERE key = $1", [SETTINGS_KEYS.searchFolding]);
+    return port;
+  }
+
+  it("folds every clipping, never the word null, and writes the marker last", async () => {
+    const port = await seeded();
+
+    await backfillSearchFolding(port);
+
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = 'cafe'")).toBe(1);
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = ''")).toBe(1);
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBe("1");
+
+    const before = port.executedSql.length;
+    await backfillSearchFolding(port);
+    const repeated = port.executedSql.slice(before);
+    expect(repeated).toHaveLength(1);
+    expect(repeated[0]).toContain("FROM settings");
+  });
+
+  it("leaves the marker unset when a write fails and retries the whole backfill", async () => {
+    const port = await seeded();
+
+    await expect(backfillSearchFolding(new FlakyPort(port, 0))).rejects.toThrow("disk I/O error");
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBeNull();
+
+    await backfillSearchFolding(port);
+    await expect(getSetting(port, SETTINGS_KEYS.searchFolding)).resolves.toBe("1");
+    expect(port.count("SELECT COUNT(*) AS n FROM clippings WHERE content_folded = 'cafe'")).toBe(1);
+  });
+});
+
+describe("books and tags against real SQLite", () => {
+  async function seeded(): Promise<SqlitePort> {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Dune", author: null, content_hash: "book-1" }),
+        clipping({ title: "Dune", author: null, content_hash: "book-2" }),
+        clipping({ title: "Emma", author: "Austen", content_hash: "book-3" }),
+      ],
+      "file-books",
+    );
+    return port;
+  }
+
+  it("renames a book, normalizes the author and keeps folded columns in step", async () => {
+    const port = await seeded();
+
+    await expect(renameBook(port, idOfBook(port, "Dune"), "  Café  ", "   ")).resolves.toEqual({
+      status: "renamed",
+    });
+    expect(
+      port.count(
+        "SELECT COUNT(*) AS n FROM books WHERE title = 'Café' AND author IS NULL " +
+          "AND title_folded = 'cafe' AND author_folded = ''",
+      ),
+    ).toBe(1);
+  });
+
+  it("reports a merge-required rename instead of a UNIQUE failure", async () => {
+    const port = await seeded();
+    const dune = idOfBook(port, "Dune");
+    const emma = idOfBook(port, "Emma");
+
+    await expect(renameBook(port, emma, "Dune", null)).resolves.toEqual({
+      status: "merge-required",
+      existingBookId: dune,
+    });
+    expect(port.count(`SELECT COUNT(*) AS n FROM books WHERE id = ${emma}`)).toBe(1);
+  });
+
+  it("rejects a blank title and reports a missing book", async () => {
+    const port = await seeded();
+    const before = port.count("SELECT COUNT(*) AS n FROM books");
+
+    await expect(renameBook(port, idOfBook(port, "Dune"), "   ", null)).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(port.count("SELECT COUNT(*) AS n FROM books")).toBe(before);
+
+    await expect(renameBook(port, 999, "Other", null)).resolves.toEqual({ status: "missing" });
+  });
+
+  it("merges books, keeps their clippings and refuses a missing target", async () => {
+    const port = await seeded();
+    const dune = idOfBook(port, "Dune");
+    const emma = idOfBook(port, "Emma");
+
+    await expect(mergeBooks(port, dune, emma)).resolves.toEqual({ status: "merged", moved: 2 });
+    expect(port.count(`SELECT COUNT(*) AS n FROM books WHERE id = ${dune}`)).toBe(0);
+    expect(port.count(`SELECT COUNT(*) AS n FROM clippings WHERE book_id = ${emma}`)).toBe(3);
+    await expect(mergeBooks(port, emma, emma)).resolves.toEqual({ status: "merged", moved: 0 });
+    await expect(mergeBooks(port, emma, 999)).resolves.toEqual({ status: "missing" });
+  });
+
+  it("reuses tags case-insensitively and refuses a blank name", async () => {
+    const port = new SqlitePort();
+    const first = await ensureTag(port, " Alpha ");
+
+    expect(first).not.toBeNull();
+    await expect(ensureTag(port, "alpha")).resolves.toBe(first);
+    await expect(ensureTag(port, "   ")).resolves.toBeNull();
+    expect(port.count("SELECT COUNT(*) AS n FROM tags")).toBe(1);
+  });
+
+  it("renames a tag, reports a collision and a missing tag", async () => {
+    const port = new SqlitePort();
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+
+    await expect(renameTag(port, alpha, "BETA")).resolves.toEqual({
+      status: "merge-required",
+      existingTagId: beta,
+    });
+    await expect(renameTag(port, alpha, "Gamma")).resolves.toEqual({ status: "renamed" });
+    expect(port.count("SELECT COUNT(*) AS n FROM tags WHERE name = 'Gamma'")).toBe(1);
+    await expect(renameTag(port, 999, "Other")).resolves.toEqual({ status: "missing" });
+    await expect(renameTag(port, alpha, "   ")).resolves.toEqual({ status: "invalid" });
+  });
+
+  it("deletes a tag with its links and reports whether it existed", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [clipping({ content_hash: "tag-link-1" })]);
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    await addClippingTag(port, idOfClipping(port, "tag-link-1"), alpha);
+
+    await expect(deleteTag(port, alpha)).resolves.toBe(true);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(0);
+    await expect(deleteTag(port, alpha)).resolves.toBe(false);
+  });
+
+  it("assigns a tag idempotently and removes only the requested link", async () => {
+    const port = new SqlitePort();
+    await seedImport(port, [clipping({ content_hash: "link-1" })]);
+    const id = idOfClipping(port, "link-1");
+    const alpha = (await ensureTag(port, "alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+
+    await addClippingTag(port, id, alpha);
+    await addClippingTag(port, id, alpha);
+    await addClippingTag(port, id, beta);
+    expect(port.count("SELECT COUNT(*) AS n FROM clipping_tags")).toBe(2);
+
+    await removeClippingTag(port, id, alpha);
+    const tags = await listTags(port);
+    expect(tags.map((tag) => [tag.name, tag.clipping_count])).toEqual([
+      ["alpha", 0],
+      ["beta", 1],
+    ]);
+  });
+
+  it("lists tags by name with a live count and files with a live count", async () => {
+    const port = new SqlitePort();
+    await seedImport(
+      port,
+      [
+        clipping({ title: "Book", content_hash: "count-1" }),
+        clipping({ title: "Book", content_hash: "count-2" }),
+      ],
+      "file-counts",
+    );
+    const alpha = (await ensureTag(port, "Alpha")) as number;
+    const beta = (await ensureTag(port, "beta")) as number;
+    await addClippingTag(port, idOfClipping(port, "count-1"), alpha);
+    await addClippingTag(port, idOfClipping(port, "count-1"), beta);
+    await addClippingTag(port, idOfClipping(port, "count-2"), beta);
+
+    await expect(listTags(port)).resolves.toEqual([
+      { id: alpha, name: "Alpha", clipping_count: 1 },
+      { id: beta, name: "beta", clipping_count: 2 },
+    ]);
+
+    const files = await listImportedFiles(port);
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatchObject({
+      path: "/kindle/My Clippings.txt",
+      clipping_count: 2,
+    });
+
+    await expect(removeImportedFile(port, files[0]?.id as number)).resolves.toEqual({
+      clippings: 2,
+      books: 1,
+    });
+    await expect(listImportedFiles(port)).resolves.toEqual([]);
   });
 });
 
