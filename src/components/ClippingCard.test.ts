@@ -114,10 +114,18 @@ describe("scan-first card", () => {
     expect(card?.getAttribute("tabindex")).toBe("-1");
   });
 
-  it("keeps Read reachable and opens the clipping", async () => {
+  it("keeps an icon read action in the top row and opens the clipping", async () => {
     const mocks = renderCard();
-    await fireEvent.click(screen.getByRole("button", { name: translate("en", "card.read") }));
+    const read = screen.getByRole("button", { name: translate("en", "reading.open") });
+    expect(read.className).not.toContain("opacity-0");
+    await fireEvent.click(read);
     expect(mocks.onOpen).toHaveBeenCalledWith(7);
+  });
+
+  it("has no footer divider and leaves space between author and metadata", () => {
+    const { container } = renderCard();
+    expect(container.querySelector(".border-t")).toBeNull();
+    expect(container.querySelector(".mt-2\\.5")).toBeTruthy();
   });
 
   it("keeps the star pinned with its favorite state", async () => {

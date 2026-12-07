@@ -245,18 +245,146 @@
       </p>
     {/if}
 
-    <button
-      type="button"
-      onclick={() => onToggleFavorite(clipping.id)}
-      aria-label={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
-      aria-pressed={clipping.favorite}
-      title={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
-      class="-mr-1 -mt-1 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
-        ? 'text-accent hover:text-accent-hover'
-        : 'text-fg-muted hover:text-fg'}"
-    >
-      <Icon name="star" filled={clipping.favorite} class="h-5 w-5" />
-    </button>
+    <div class="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        onclick={() => onToggleFavorite(clipping.id)}
+        aria-label={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
+        aria-pressed={clipping.favorite}
+        title={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
+        class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
+          ? 'text-accent hover:text-accent-hover'
+          : 'text-fg-muted hover:text-fg'}"
+      >
+        <Icon name="star" filled={clipping.favorite} class="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onclick={() => onOpen(clipping.id)}
+        aria-label={i18n.t("reading.open")}
+        title={i18n.t("reading.open")}
+        class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+      >
+        <Icon name="bookOpen" class="h-[18px] w-[18px]" />
+      </button>
+      <div class="relative">
+        <button
+          bind:this={overflowTrigger}
+          type="button"
+          onclick={toggleOverflow}
+          onfocusout={onOverflowFocusout}
+          onkeydown={onOverflowKeydown}
+          aria-label={i18n.t("card.more")}
+          aria-expanded={overflowOpen}
+          aria-haspopup="menu"
+          title={i18n.t("card.more")}
+          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        >
+          <span class="text-lg leading-none" aria-hidden="true">···</span>
+        </button>
+        {#if overflowOpen}
+          <div
+            bind:this={overflowWrap}
+            role="menu"
+            aria-label={i18n.t("card.more")}
+            tabindex="-1"
+            onfocusout={onOverflowFocusout}
+            onkeydown={onOverflowKeydown}
+            style={menuStyle}
+            class="fixed z-50 w-56 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(toggleTagForm)}
+              aria-label={i18n.t("card.addTag")}
+              title={i18n.t("card.addTag")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon name="plus" class="h-4 w-4 text-fg-muted" />
+              <span>{i18n.t("card.addTag")}</span>
+            </button>
+            <!-- Content and quote copies stay separate actions in the overflow;
+                 the flash state rides on the icon and title, not the label. -->
+            {#if displayContent}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopy(clipping.id))}
+                aria-label={i18n.t("card.copy")}
+                title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={copied ? "check" : "copy"}
+                  class="h-4 w-4 {copied ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copy")}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onCopyQuote(clipping.id))}
+                aria-label={i18n.t("card.copyQuote")}
+                title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon
+                  name={quoted ? "check" : "quote"}
+                  class="h-4 w-4 {quoted ? 'text-success' : 'text-fg-muted'}"
+                />
+                <span>{i18n.t("card.copyQuote")}</span>
+              </button>
+            {/if}
+            <button
+              type="button"
+              role="menuitem"
+              onclick={() => runOverflow(() => onRemind(clipping.id))}
+              aria-label={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              title={reminderAt
+                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
+                : i18n.t("card.remind")}
+              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Icon
+                name="bell"
+                filled={reminderAt !== null}
+                class="h-4 w-4 {reminderAt ? 'text-accent' : 'text-fg-muted'}"
+              />
+              <span>{reminderAt ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) }) : i18n.t("card.remind")}</span>
+            </button>
+            {#if canEdit}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(startEditing)}
+                aria-label={i18n.t("card.edit")}
+                title={i18n.t("card.edit")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="edit" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.edit")}</span>
+              </button>
+            {/if}
+            {#if edited}
+              <button
+                type="button"
+                role="menuitem"
+                onclick={() => runOverflow(() => onRequestReset(clipping.id))}
+                aria-label={i18n.t("card.reset")}
+                title={i18n.t("card.reset")}
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon name="restore" class="h-4 w-4 text-fg-muted" />
+                <span>{i18n.t("card.reset")}</span>
+              </button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    </div>
   </div>
 
   {#if editing}
@@ -287,7 +415,7 @@
     {/if}
   </div>
 
-  <div class="mt-[var(--card-meta-gap)] flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+  <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
     <button
       type="button"
       onclick={(event) => {
@@ -418,137 +546,6 @@
         </div>
       {/if}
     </form>
-  {/if}
-
-  {#if !editing}
-    <div class="mt-2 flex items-center gap-1.5 border-t border-line-subtle pt-2">
-      <button
-        type="button"
-        onclick={() => onOpen(clipping.id)}
-        title={i18n.t("reading.open")}
-        class="reveal-on-focus pointer-events-none inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[13.5px] font-medium text-fg-muted opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-      >
-        <Icon name="bookOpen" class="h-[18px] w-[18px]" />
-        {i18n.t("card.read")}
-      </button>
-      <div class="relative ml-auto">
-        <button
-          bind:this={overflowTrigger}
-          type="button"
-          onclick={toggleOverflow}
-          onfocusout={onOverflowFocusout}
-          onkeydown={onOverflowKeydown}
-          aria-label={i18n.t("card.more")}
-          aria-expanded={overflowOpen}
-          aria-haspopup="menu"
-          title={i18n.t("card.more")}
-          class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
-        >
-          <span class="text-lg leading-none" aria-hidden="true">···</span>
-        </button>
-        {#if overflowOpen}
-          <div
-            bind:this={overflowWrap}
-            role="menu"
-            aria-label={i18n.t("card.more")}
-            tabindex="-1"
-            onfocusout={onOverflowFocusout}
-            onkeydown={onOverflowKeydown}
-            style={menuStyle}
-            class="fixed z-50 w-56 rounded-xl border border-line bg-surface-raised p-1 shadow-lg"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onclick={() => runOverflow(toggleTagForm)}
-              aria-label={i18n.t("card.addTag")}
-              title={i18n.t("card.addTag")}
-              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Icon name="plus" class="h-4 w-4 text-fg-muted" />
-              <span>{i18n.t("card.addTag")}</span>
-            </button>
-            <!-- Content and quote copies stay separate actions in the overflow;
-                 the flash state rides on the icon and title, not the label. -->
-            {#if displayContent}
-              <button
-                type="button"
-                role="menuitem"
-                onclick={() => runOverflow(() => onCopy(clipping.id))}
-                aria-label={i18n.t("card.copy")}
-                title={copied ? i18n.t("card.copied") : i18n.t("card.copy")}
-                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Icon
-                  name={copied ? "check" : "copy"}
-                  class="h-4 w-4 {copied ? 'text-success' : 'text-fg-muted'}"
-                />
-                <span>{i18n.t("card.copy")}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onclick={() => runOverflow(() => onCopyQuote(clipping.id))}
-                aria-label={i18n.t("card.copyQuote")}
-                title={quoted ? i18n.t("card.quoteCopied") : i18n.t("card.copyQuote")}
-                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Icon
-                  name={quoted ? "check" : "quote"}
-                  class="h-4 w-4 {quoted ? 'text-success' : 'text-fg-muted'}"
-                />
-                <span>{i18n.t("card.copyQuote")}</span>
-              </button>
-            {/if}
-            <button
-              type="button"
-              role="menuitem"
-              onclick={() => runOverflow(() => onRemind(clipping.id))}
-              aria-label={reminderAt
-                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-                : i18n.t("card.remind")}
-              title={reminderAt
-                ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) })
-                : i18n.t("card.remind")}
-              class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Icon
-                name="bell"
-                filled={reminderAt !== null}
-                class="h-4 w-4 {reminderAt ? 'text-accent' : 'text-fg-muted'}"
-              />
-              <span>{reminderAt ? i18n.t("card.reminderAt", { date: formatReminderAt(reminderAt, i18n.locale) }) : i18n.t("card.remind")}</span>
-            </button>
-            {#if canEdit}
-              <button
-                type="button"
-                role="menuitem"
-                onclick={() => runOverflow(startEditing)}
-                aria-label={i18n.t("card.edit")}
-                title={i18n.t("card.edit")}
-                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Icon name="edit" class="h-4 w-4 text-fg-muted" />
-                <span>{i18n.t("card.edit")}</span>
-              </button>
-            {/if}
-            {#if edited}
-              <button
-                type="button"
-                role="menuitem"
-                onclick={() => runOverflow(() => onRequestReset(clipping.id))}
-                aria-label={i18n.t("card.reset")}
-                title={i18n.t("card.reset")}
-                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg transition hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Icon name="restore" class="h-4 w-4 text-fg-muted" />
-                <span>{i18n.t("card.reset")}</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
-      </div>
-    </div>
   {/if}
 
 </article>
