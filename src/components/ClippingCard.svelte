@@ -3,6 +3,7 @@
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
   import { selectOnInteraction } from "../lib/focus";
   import { formatAddedOn, referenceText } from "../lib/format";
+  import { placeMenu } from "../lib/menuPlacement";
   import { formatReminderAt } from "../lib/reminders";
   import { tagOverflow } from "../lib/library";
   import type { ClippingKind, ClippingRow, Tag } from "../lib/types";
@@ -155,20 +156,17 @@
   let overflowTrigger = $state<HTMLButtonElement | null>(null);
   let menuStyle = $state("");
 
-  const MENU_REACH_REM = 16.25;
-
   function rootFontSize(): number {
     const px = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return Number.isFinite(px) && px > 0 ? px : 16;
   }
 
   function positionMenu(rect: DOMRect): void {
-    const reach = MENU_REACH_REM * rootFontSize();
-    const right = window.innerWidth - rect.right;
-    const flip = window.innerHeight - rect.bottom < reach && rect.top > reach;
-    menuStyle = flip
-      ? `right:${right}px;bottom:${window.innerHeight - rect.top + 4}px`
-      : `right:${right}px;top:${rect.bottom + 4}px`;
+    menuStyle = placeMenu(
+      rect,
+      { width: window.innerWidth, height: window.innerHeight },
+      rootFontSize(),
+    );
   }
 
   function toggleOverflow(): void {

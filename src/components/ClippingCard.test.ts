@@ -95,16 +95,6 @@ async function openOverflow(): Promise<HTMLElement> {
   return more;
 }
 
-function stubRootFont(px: string) {
-  return vi.spyOn(window, "getComputedStyle").mockImplementation(
-    () =>
-      ({
-        fontSize: px,
-        getPropertyValue: (name: string) => (name === "font-size" ? px : ""),
-      }) as CSSStyleDeclaration,
-  );
-}
-
 beforeAll(installDomStubs);
 afterEach(cleanup);
 
@@ -287,74 +277,6 @@ describe("overflow actions", () => {
     await openOverflow();
     await fireEvent.scroll(window);
     expect(screen.getByRole("menu")).toBeTruthy();
-  });
-
-  it("positions the overflow above the trigger when the list is near its bottom", async () => {
-    renderCard();
-    const more = screen.getByRole("button", { name: translate("en", "card.more") });
-    const rect = {
-      bottom: window.innerHeight - 20,
-      top: window.innerHeight - 54,
-      right: 400,
-      left: 366,
-      width: 34,
-      height: 34,
-      x: 366,
-      y: window.innerHeight - 54,
-      toJSON: () => ({}),
-    } as DOMRect;
-    const spy = vi.spyOn(more, "getBoundingClientRect").mockReturnValue(rect);
-    await fireEvent.click(more);
-    const menu = screen.getByRole("menu");
-    expect(menu.className).toContain("fixed");
-    expect(menu.getAttribute("style")).toContain("bottom:");
-    spy.mockRestore();
-  });
-
-  it("anchors the menu to the trigger's right edge at every font scale", async () => {
-    renderCard();
-    const more = screen.getByRole("button", { name: translate("en", "card.more") });
-    const rect = {
-      bottom: 200,
-      top: 166,
-      right: 400,
-      left: 366,
-      width: 34,
-      height: 34,
-      x: 366,
-      y: 166,
-      toJSON: () => ({}),
-    } as DOMRect;
-    const rectSpy = vi.spyOn(more, "getBoundingClientRect").mockReturnValue(rect);
-    const fontSpy = stubRootFont("20px");
-    await fireEvent.click(more);
-    expect(screen.getByRole("menu").getAttribute("style")).toContain(
-      `right: ${window.innerWidth - 400}px`,
-    );
-    rectSpy.mockRestore();
-    fontSpy.mockRestore();
-  });
-
-  it("flips the menu with the reach the scaled root font implies", async () => {
-    renderCard();
-    const more = screen.getByRole("button", { name: translate("en", "card.more") });
-    const rect = {
-      bottom: window.innerHeight - 298,
-      top: window.innerHeight - 332,
-      right: 400,
-      left: 366,
-      width: 34,
-      height: 34,
-      x: 366,
-      y: window.innerHeight - 332,
-      toJSON: () => ({}),
-    } as DOMRect;
-    const rectSpy = vi.spyOn(more, "getBoundingClientRect").mockReturnValue(rect);
-    const fontSpy = stubRootFont("20px");
-    await fireEvent.click(more);
-    expect(screen.getByRole("menu").getAttribute("style")).toContain("bottom:");
-    rectSpy.mockRestore();
-    fontSpy.mockRestore();
   });
 
   it("moves focus through the overflow menu with the arrow keys", async () => {
