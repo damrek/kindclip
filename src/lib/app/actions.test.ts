@@ -176,18 +176,27 @@ describe("ClippingActions", () => {
     expect(list.result?.items[0].tags).toEqual([]);
   });
 
-  it("patches an edited note and reloads when the view only shows edits", async () => {
+  it("patches an edited note without reloading an unfiltered view", async () => {
     const list = makeList([row(1, { kind: "note" })]);
-    const { actions, reloads } = makeActions(list, { editedOnly: () => true });
+    const { actions, reloads } = makeActions(list);
 
     expect(await actions.editNote(1, "new text")).toBe(true);
     expect(list.result?.items[0].content_edited).toBe("new text");
     expect(reloads()).toBe(0);
   });
 
-  it("closes the reset dialog after the note is restored", async () => {
+  it("reloads an edited note when a query scopes the visible results", async () => {
+    const list = makeList([row(1, { kind: "note" })]);
+    list.resultFilter = { ...list.resultFilter, query: "original" };
+    const { actions, reloads } = makeActions(list);
+
+    expect(await actions.editNote(1, "new text")).toBe(true);
+    expect(reloads()).toBe(1);
+  });
+
+  it("closes the reset dialog without reloading an unfiltered view", async () => {
     const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
-    const { actions } = makeActions(list);
+    const { actions, reloads } = makeActions(list);
 
     actions.requestReset(1);
     expect(actions.resetTarget?.id).toBe(1);
@@ -195,5 +204,27 @@ describe("ClippingActions", () => {
 
     expect(actions.resetTarget).toBeNull();
     expect(list.result?.items[0].content_edited).toBeNull();
+    expect(reloads()).toBe(0);
+  });
+
+  it("reloads a reset note when a query scopes the visible results", async () => {
+    const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
+    list.resultFilter = { ...list.resultFilter, query: "edited" };
+    const { actions, reloads } = makeActions(list);
+
+    actions.requestReset(1);
+    await actions.confirmReset();
+
+    expect(reloads()).toBe(1);
+  });
+
+  it("keeps reloading a reset note in the edited-only view", async () => {
+    const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
+    const { actions, reloads } = makeActions(list, { editedOnly: () => true });
+
+    actions.requestReset(1);
+    await actions.confirmReset();
+
+    expect(reloads()).toBe(1);
   });
 });

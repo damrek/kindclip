@@ -199,6 +199,9 @@ export class ClippingActions {
             edited_at: nowIso(),
           }),
         };
+        if (list.resultFilter.query !== "") {
+          await this.deps.reload();
+        }
       }
       return confirmed;
     } catch (error) {
@@ -218,7 +221,7 @@ export class ClippingActions {
           ...list.result,
           items: applyNoteEdit(list.result.items, id, { content_edited: null, edited_at: null }),
         };
-        if (this.deps.editedOnly()) {
+        if (this.deps.editedOnly() || list.resultFilter.query !== "") {
           // The reset note no longer belongs to this view.
           await this.deps.reload();
         }
