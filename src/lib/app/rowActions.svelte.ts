@@ -99,6 +99,7 @@ export class RowActions<T extends { id: number }, D> {
     this.mergeSourceId = row.id;
     this.mergeTargetId = null;
     this.renameTarget = null;
+    this.mergeOffer = null;
     this.deleteTarget = null;
   }
 
@@ -122,6 +123,7 @@ export class RowActions<T extends { id: number }, D> {
     this.renameTarget = null;
     this.mergeSourceId = null;
     this.mergeTargetId = null;
+    this.mergeOffer = null;
   }
 
   async confirmDelete(): Promise<void> {

@@ -40,12 +40,14 @@ describe("RowActions", () => {
   it("seeds the draft and closes the other row panels on rename", () => {
     const { actions } = make();
     actions.startMerge(row(2, "otro"));
+    actions.mergeOffer = { sourceId: 2, targetId: 7 };
 
     actions.startRename(row(1, "Uno", "Autor"));
 
     expect(actions.renameTarget?.id).toBe(1);
     expect(actions.draft).toEqual({ name: "Uno", extra: "Autor" });
     expect(actions.mergeSourceId).toBeNull();
+    expect(actions.mergeOffer).toBeNull();
     expect(actions.deleteTarget).toBeNull();
   });
 
@@ -91,6 +93,26 @@ describe("RowActions", () => {
 
     expect(merge).toHaveBeenCalledWith(1, 7);
     expect(actions.mergeOffer).toEqual({ sourceId: 1, targetId: 7 });
+  });
+
+  it("clears a pending merge offer when merge starts", () => {
+    const { actions } = make();
+    actions.mergeOffer = { sourceId: 1, targetId: 7 };
+
+    actions.startMerge(row(2, "Dos"));
+
+    expect(actions.mergeOffer).toBeNull();
+    expect(actions.mergeSourceId).toBe(2);
+  });
+
+  it("clears a pending merge offer when delete starts", () => {
+    const { actions } = make();
+    actions.mergeOffer = { sourceId: 1, targetId: 7 };
+
+    actions.startDelete(row(3, "Tres"));
+
+    expect(actions.mergeOffer).toBeNull();
+    expect(actions.deleteTarget?.id).toBe(3);
   });
 
   it("needs a merge target and clears both ids when the merge lands", async () => {
