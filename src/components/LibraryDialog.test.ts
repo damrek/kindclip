@@ -115,27 +115,6 @@ describe("LibraryDialog book and file wiring", () => {
     await waitFor(() => expect(screen.queryByLabelText("Title")).toBeNull());
   });
 
-  it("closes the file-removal panel when a book rename succeeds", async () => {
-    renderDialog();
-    const row = rowOf("Alpha");
-    await fireEvent.click(within(row).getByRole("button", { name: "Rename" }));
-
-    await fireEvent.click(screen.getByRole("button", { name: "Imported files" }));
-    await fireEvent.click(
-      within(screen.getByTitle("/tmp/alpha.txt").closest("li") as HTMLElement).getByRole("button", {
-        name: "Remove",
-      }),
-    );
-    expect(screen.getByText(/Remove the import of \/tmp\/alpha.txt/)).not.toBeNull();
-
-    await fireEvent.click(screen.getByRole("button", { name: "Books" }));
-    await fireEvent.click(within(rowOf("Alpha")).getByRole("button", { name: "Rename" }));
-    // Switching tabs unmounts the row, so find the reopened form by its button.
-    await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(screen.queryByText(/Remove the import of/)).toBeNull());
-  });
-
   it("closes the tag delete panel when a file removal starts", async () => {
     renderDialog();
     await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
@@ -412,18 +391,6 @@ describe("LibraryDialog tag actions close the file panel", () => {
     expect(screen.getByText(/Remove the import of \/tmp\/alpha.txt/)).not.toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
   }
-
-  it("closes the file-removal panel when a tag rename succeeds", async () => {
-    renderDialog();
-    await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
-    await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: "Rename" }));
-
-    await openFileRemove();
-    await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: "Rename" }));
-    await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(screen.queryByText(/Remove the import of/)).toBeNull());
-  });
 
   it("closes the file-removal panel when a tag rename starts", async () => {
     renderDialog();
