@@ -85,6 +85,13 @@ function rowOf(text: string): HTMLElement {
   return screen.getByTitle(text).closest("li") as HTMLElement;
 }
 
+async function startFileRemoval(): Promise<void> {
+  await fireEvent.click(screen.getByRole("button", { name: "Imported files" }));
+  const row = screen.getByTitle("/tmp/alpha.txt").closest("li") as HTMLElement;
+  await fireEvent.click(within(row).getByRole("button", { name: "Remove" }));
+  expect(screen.getByText(/Remove the import of \/tmp\/alpha.txt/)).not.toBeNull();
+}
+
 beforeAll(installDomStubs);
 beforeEach(async () => {
   await setup();
@@ -122,6 +129,7 @@ describe("LibraryDialog book and file wiring", () => {
     expect(screen.getByText(/Remove the import of \/tmp\/alpha.txt/)).not.toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Books" }));
+    await fireEvent.click(within(rowOf("Alpha")).getByRole("button", { name: "Rename" }));
     // Switching tabs unmounts the row, so find the reopened form by its button.
     await fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -158,6 +166,40 @@ describe("LibraryDialog book and file wiring", () => {
     );
 
     expect(screen.queryByText(/Delete “Alpha”/)).toBeNull();
+    expect(screen.getByText(/Remove the import of/)).not.toBeNull();
+  });
+
+  it.each([
+    { action: "Rename", field: "Title" },
+    { action: "Merge", field: "Merge into" },
+  ])("closes the book $action panel when a file removal starts", async ({ action, field }) => {
+    renderDialog();
+    await fireEvent.click(within(rowOf("Alpha")).getByRole("button", { name: action }));
+    expect(screen.getByLabelText(field)).not.toBeNull();
+
+    await startFileRemoval();
+    await fireEvent.click(screen.getByRole("button", { name: "Books" }));
+
+    expect(screen.queryByLabelText(field)).toBeNull();
+    expect(screen.getByText(/Remove the import of/)).not.toBeNull();
+  });
+
+  it("closes the book merge offer when a file removal starts", async () => {
+    const onRename = vi.fn(async (): Promise<RenameBookResult | null> => ({
+      status: "merge-required",
+      existingBookId: 2,
+    }));
+    renderDialog({ onRename });
+    const row = rowOf("Alpha");
+    await fireEvent.click(within(row).getByRole("button", { name: "Rename" }));
+    await fireEvent.click(within(row).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getByText("A book with that title and author already exists.")).not.toBeNull(),
+    );
+
+    await startFileRemoval();
+
+    expect(screen.queryByText("A book with that title and author already exists.")).toBeNull();
     expect(screen.getByText(/Remove the import of/)).not.toBeNull();
   });
 
@@ -267,6 +309,42 @@ describe("LibraryDialog tag wiring", () => {
     );
   });
 
+  it.each([
+    { action: "Rename", field: "Tag" },
+    { action: "Merge", field: "Merge into" },
+  ])("closes the tag $action panel when a file removal starts", async ({ action, field }) => {
+    renderDialog();
+    await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+    await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: action }));
+    expect(screen.getByLabelText(field)).not.toBeNull();
+
+    await startFileRemoval();
+    await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+
+    expect(screen.queryByLabelText(field)).toBeNull();
+    expect(screen.getByText(/Remove the import of/)).not.toBeNull();
+  });
+
+  it("closes the tag merge offer when a file removal starts", async () => {
+    const onRenameTag = vi.fn(async (): Promise<RenameTagResult | null> => ({
+      status: "merge-required",
+      existingTagId: 6,
+    }));
+    renderDialog({ onRenameTag });
+    await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+    const row = rowOf("focus");
+    await fireEvent.click(within(row).getByRole("button", { name: "Rename" }));
+    await fireEvent.click(within(row).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getByText("A tag with that name already exists.")).not.toBeNull(),
+    );
+
+    await startFileRemoval();
+
+    expect(screen.queryByText("A tag with that name already exists.")).toBeNull();
+    expect(screen.getByText(/Remove the import of/)).not.toBeNull();
+  });
+
   it("deletes the tag behind the confirmation panel", async () => {
     const mocks = renderDialog();
     await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
@@ -341,6 +419,7 @@ describe("LibraryDialog tag actions close the file panel", () => {
     await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: "Rename" }));
 
     await openFileRemove();
+    await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: "Rename" }));
     await fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByText(/Remove the import of/)).toBeNull());

@@ -127,8 +127,8 @@
   }
 
   function startFileRemove(file: ImportedFile): void {
-    bookActions.deleteTarget = null;
-    tagActions.deleteTarget = null;
+    bookActions.cancel();
+    tagActions.cancel();
     removeFileTarget = file;
   }
 
