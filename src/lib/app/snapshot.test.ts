@@ -17,6 +17,16 @@ function snapshot(name: string): AutoBackup {
   return { name, path: `/backups/${name}`, size: 1024 };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 function makeDeps(overrides: Partial<SnapshotBackend> = {}) {
   const written: string[] = [];
   const cleared: string[] = [];
@@ -198,6 +208,145 @@ describe("SnapshotState", () => {
     expect(state.error).toBeNull();
     expect(state.path).toBeNull();
     expect(state.snapshots.map((item) => item.name)).toEqual([today]);
+  });
+
+  it("keeps the newest snapshot list when responses resolve out of order", async () => {
+    const first = deferred<AutoBackup[]>();
+    const second = deferred<AutoBackup[]>();
+    const responses = [first, second];
+    let request = 0;
+    const { deps } = makeDeps({ list: () => responses[request++].promise });
+    const state = new SnapshotState(deps);
+
+    const firstOpen = state.openDialog();
+    expect(state.close()).toBe(true);
+    expect(state.snapshotsLoading).toBe(false);
+    const secondOpen = state.openDialog();
+    second.resolve([snapshot("new.db")]);
+    await secondOpen;
+    first.resolve([snapshot("old.db")]);
+    await firstOpen;
+
+    expect(state.snapshots.map((item) => item.name)).toEqual(["new.db"]);
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(false);
+  });
+
+  it("ignores a stale list error while the newest request is pending", async () => {
+    const first = deferred<AutoBackup[]>();
+    const second = deferred<AutoBackup[]>();
+    const responses = [first, second];
+    let request = 0;
+    const { deps } = makeDeps({ list: () => responses[request++].promise });
+    const state = new SnapshotState(deps);
+
+    const firstOpen = state.openDialog();
+    state.close();
+    const secondOpen = state.openDialog();
+    first.reject(new Error("old failure"));
+    await firstOpen;
+
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(true);
+
+    second.resolve([snapshot("new.db")]);
+    await secondOpen;
+    expect(state.snapshots.map((item) => item.name)).toEqual(["new.db"]);
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(false);
+  });
+
+  it("keeps a newer list failure when an earlier dialog response arrives", async () => {
+    const first = deferred<AutoBackup[]>();
+    const second = deferred<AutoBackup[]>();
+    const responses = [first, second];
+    let request = 0;
+    const { deps } = makeDeps({ list: () => responses[request++].promise });
+    const state = new SnapshotState(deps);
+
+    const firstOpen = state.openDialog();
+    state.close();
+    const secondOpen = state.openDialog();
+    second.reject(new Error("new failure"));
+    await secondOpen;
+    first.resolve([snapshot("old.db")]);
+    await firstOpen;
+
+    expect(state.snapshots).toEqual([]);
+    expect(state.snapshotsError).toBe('restore.listError {"message":"new failure"}');
+    expect(state.snapshotsLoading).toBe(false);
+  });
+
+  it("ignores a late list success after close without reopening", async () => {
+    const response = deferred<AutoBackup[]>();
+    const { deps } = makeDeps({ list: () => response.promise });
+    const state = new SnapshotState(deps);
+
+    const opening = state.openDialog();
+    expect(state.close()).toBe(true);
+    response.resolve([snapshot("old.db")]);
+    await opening;
+
+    expect(state.open).toBe(false);
+    expect(state.snapshots).toEqual([]);
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(false);
+  });
+
+  it("keeps the current direct reload pending when an earlier reload rejects", async () => {
+    const first = deferred<AutoBackup[]>();
+    const second = deferred<AutoBackup[]>();
+    const responses = [first, second];
+    let request = 0;
+    const { deps } = makeDeps({ list: () => responses[request++].promise });
+    const state = new SnapshotState(deps);
+
+    const firstLoad = state.loadSnapshots();
+    const secondLoad = state.loadSnapshots();
+    first.reject(new Error("old failure"));
+    await firstLoad;
+
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(true);
+
+    second.resolve([snapshot("new.db")]);
+    await secondLoad;
+    expect(state.snapshots.map((item) => item.name)).toEqual(["new.db"]);
+    expect(state.snapshotsError).toBeNull();
+    expect(state.snapshotsLoading).toBe(false);
+  });
+
+  it("keeps list and inspection generations independent in both directions", async () => {
+    const firstList = deferred<AutoBackup[]>();
+    const secondList = deferred<AutoBackup[]>();
+    const firstInspect = deferred<Awaited<ReturnType<SnapshotBackend["inspect"]>>>();
+    const secondInspect = deferred<Awaited<ReturnType<SnapshotBackend["inspect"]>>>();
+    const lists = [firstList, secondList];
+    const inspections = [firstInspect, secondInspect];
+    let listRequest = 0;
+    let inspectRequest = 0;
+    const { deps } = makeDeps({
+      list: () => lists[listRequest++].promise,
+      inspect: () => inspections[inspectRequest++].promise,
+    });
+    const state = new SnapshotState(deps);
+
+    const opening = state.openDialog();
+    const firstInspection = state.inspect("/first.db");
+    firstList.resolve([snapshot("first.db")]);
+    firstInspect.resolve({ schemaVersion: 5, clippings: 1, books: 1, tags: 0 });
+    await Promise.all([opening, firstInspection]);
+
+    const secondInspection = state.inspect("/second.db");
+    const reloading = state.loadSnapshots();
+    secondList.resolve([snapshot("second.db")]);
+    secondInspect.resolve({ schemaVersion: 5, clippings: 2, books: 1, tags: 0 });
+    await Promise.all([secondInspection, reloading]);
+
+    expect(state.snapshots.map((item) => item.name)).toEqual(["second.db"]);
+    expect(state.snapshotsLoading).toBe(false);
+    expect(state.info?.clippings).toBe(2);
+    expect(state.checking).toBe(false);
   });
 
   it("maps a rejected snapshot to its translated reason", async () => {
