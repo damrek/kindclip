@@ -19,21 +19,18 @@ function make(
     rename: (target: Row, draft: Draft) => Promise<RenameOutcome | null>;
     merge: (sourceId: number, targetId: number) => Promise<boolean>;
     remove: (target: Row) => Promise<boolean>;
-    onCancel: () => void;
   }> = {},
 ) {
   const rename = vi.fn(script.rename ?? (async () => ({ status: "renamed" as const })));
   const merge = vi.fn(script.merge ?? (async () => true));
   const remove = vi.fn(script.remove ?? (async () => true));
-  const onCancel = vi.fn(script.onCancel ?? (() => {}));
   const actions = new RowActions<Row, Draft>({
     draftOf: (target) => ({ name: target.name, extra: target.extra }),
     rename,
     merge,
     remove,
-    onCancel,
   });
-  return { actions, rename, merge, remove, onCancel };
+  return { actions, rename, merge, remove };
 }
 
 describe("RowActions", () => {
@@ -137,29 +134,6 @@ describe("RowActions", () => {
 
     expect(remove).toHaveBeenCalledWith(row(3, "Tres"));
     expect(actions.deleteTarget?.id).toBe(3);
-  });
-
-  it("closes the caller's extra panels on cancel and after a successful rename", async () => {
-    const { actions, onCancel } = make();
-    actions.startRename(row(1, "Uno"));
-
-    await actions.saveRename();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-
-    actions.startRename(row(2, "Dos"));
-    actions.cancel();
-    expect(onCancel).toHaveBeenCalledTimes(2);
-  });
-
-  it("leaves the caller's extra panels alone when the rename is refused", async () => {
-    const { actions, onCancel } = make({
-      rename: async () => ({ status: "merge-required", existingId: 2 }),
-    });
-    actions.startRename(row(1, "Uno"));
-
-    await actions.saveRename();
-
-    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it("ignores a second submit while the first write is in flight", async () => {

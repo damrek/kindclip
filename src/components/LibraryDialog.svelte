@@ -64,20 +64,12 @@
     rename: async (book, draft) => toOutcome(await onRename(book.id, draft.title, draft.author)),
     merge: (sourceId, targetId) => onMerge(sourceId, targetId),
     remove: (book) => onDeleteBook(book),
-    // A closed book panel also closes the file removal it used to sit next to.
-    onCancel: () => {
-      removeFileTarget = null;
-    },
   });
   const tagActions = new RowActions<TagCount, TagDraft>({
     draftOf: (tag) => ({ name: tag.name }),
     rename: async (tag, draft) => toOutcome(await onRenameTag(tag.id, draft.name)),
     merge: (sourceId, targetId) => onMergeTags(sourceId, targetId),
     remove: (tag) => onDeleteTag(tag),
-    // Same rule as the book list: its panels sit next to the file removal.
-    onCancel: () => {
-      removeFileTarget = null;
-    },
   });
 
   /** The panel reports `merge-required` with its own field name per entity. */
