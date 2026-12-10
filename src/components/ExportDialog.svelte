@@ -2,6 +2,7 @@
   import { getContext } from "svelte";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
   import Modal from "./Modal.svelte";
+  import Switch from "./Switch.svelte";
   import type { ExportFormat } from "../lib/exporter";
 
   interface Props {
@@ -62,24 +63,24 @@
     </fieldset>
 
     {#if format === "markdown"}
-      <label class="mt-3 flex items-center gap-2 text-sm text-fg">
-        <input
-          type="checkbox"
-          bind:checked={includeOriginal}
-          disabled={busy}
-          class="accent-[var(--accent)]"
-        />
-        {i18n.t("export.includeOriginal")}
-      </label>
-      <label class="mt-2 flex items-center gap-2 text-sm text-fg">
-        <input
-          type="checkbox"
-          bind:checked={perBook}
-          disabled={busy}
-          class="accent-[var(--accent)]"
-        />
-        {i18n.t("export.perBook")}
-      </label>
+      <Switch
+        checked={includeOriginal}
+        label={i18n.t("export.includeOriginal")}
+        disabled={busy}
+        onchange={(next) => (includeOriginal = next)}
+        class="mt-3 flex w-full cursor-pointer items-center gap-2 text-sm text-fg"
+      >
+        <span class="min-w-0 flex-1">{i18n.t("export.includeOriginal")}</span>
+      </Switch>
+      <Switch
+        checked={perBook}
+        label={i18n.t("export.perBook")}
+        disabled={busy}
+        onchange={(next) => (perBook = next)}
+        class="mt-2 flex w-full cursor-pointer items-center gap-2 text-sm text-fg"
+      >
+        <span class="min-w-0 flex-1">{i18n.t("export.perBook")}</span>
+      </Switch>
     {/if}
 
     <div class="mt-4 flex items-center justify-end gap-2">

@@ -121,9 +121,30 @@ describe("filter panel facets", () => {
     expect(screen.getByText("Mary Shelley")).toBeTruthy();
   });
 
-  it("uses one consistent column of rows instead of two unequal columns", () => {
+  it("pairs the Type and Status facets in one row", () => {
     const { container } = renderMenu();
-    expect(container.querySelector(".grid-cols-2")).toBeNull();
+    const grid = container.querySelector(".grid-cols-2");
+    expect(grid).toBeTruthy();
+    expect(grid?.textContent).toContain(translate("es", "filters.kind"));
+    expect(grid?.textContent).toContain(translate("es", "filters.status"));
+  });
+
+  it("uses switches for the fixed facets and checkboxes for authors and tags", () => {
+    renderMenu({ kinds: ["highlight"], favoritesOnly: true });
+
+    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    expect(screen.getByRole("switch", { name: translate("es", "kind.highlight") })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: translate("es", "kind.note") })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: translate("es", "kind.bookmark") })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: translate("es", "fav.toggle") })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: translate("es", "edit.toggle") })).toBeTruthy();
+  });
+
+  it("toggles a status switch", async () => {
+    const mocks = renderMenu();
+    await fireEvent.click(screen.getByRole("switch", { name: translate("es", "fav.toggle") }));
+    expect(mocks.onToggleFavorites).toHaveBeenCalledOnce();
   });
 });
 

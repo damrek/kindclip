@@ -5,6 +5,7 @@
   import Modal from "./Modal.svelte";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
   import ShortcutList from "./ShortcutList.svelte";
+  import Switch from "./Switch.svelte";
   import { foldText } from "../lib/library";
   import type { PreferencesPanel } from "../lib/app/overlays.svelte";
   import {
@@ -294,26 +295,15 @@
   visible: boolean,
 )}
   {#if visible}
-    <div class="flex items-center gap-3 px-3 py-2.5">
+    <Switch
+      {checked}
+      label={title}
+      onchange={toggle}
+      class="flex cursor-pointer items-center gap-3 px-3 py-2.5"
+    >
       <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-      <p class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={title}
-        onclick={() => toggle(!checked)}
-        class="relative h-5 w-9 shrink-0 cursor-pointer rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {checked
-          ? 'border-accent bg-accent'
-          : 'border-line-strong bg-surface-active'}"
-      >
-        <span
-          class="absolute top-0.5 left-0.5 size-3.5 rounded-full transition {checked
-            ? 'translate-x-4 bg-inverse-fg'
-            : 'bg-fg-subtle'}"
-        ></span>
-      </button>
-    </div>
+      <span class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</span>
+    </Switch>
   {/if}
 {/snippet}
 
