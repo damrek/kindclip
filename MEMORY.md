@@ -30,6 +30,9 @@ the code contradicts it.
   `window_geometry.rs` compensates.
 - Close-to-tray must keep `core:window:allow-destroy` beside `allow-hide`; a
   missing capability leaves the close button dead at runtime.
+- `tauri-plugin-single-instance` must stay the first plugin registered. Its
+  second-launch callback shows the running window; without it, opening the app
+  again while it sits in the tray creates a second process and tray icon.
 - The release workflow recomputes the bump from commits since the last tag, so
   the release commit must be the branch's last change; a later `feat`/`fix`
   needs a new version with the changelog section rewritten, not a second

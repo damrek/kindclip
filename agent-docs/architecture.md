@@ -34,7 +34,9 @@
 - **Tray**: built in Rust; its labels arrive through `set_tray_labels`, because
   Rust never owns UI language. Close-to-tray is opt-in: only while
   `prefs.closeToTray` is on and the tray exists does closing hide the window;
-  otherwise the window is destroyed and the app quits.
+  otherwise the window is destroyed and the app quits. A second launch goes
+  through `tauri-plugin-single-instance` (registered first) and shows the
+  running window instead of starting another process and tray icon.
 - **Window geometry**: `src-tauri/src/window_geometry.rs` validates against the
   work area because `tauri-plugin-window-state` cannot restore the main window
   alone on Linux (it saves the decorated GTK surface size but `set_size` takes

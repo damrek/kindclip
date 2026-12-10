@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.8.0] - 2026-12-10
+
+### Changed
+
+- **Filters and export**: the Type and Status facets and the export options
+  use the same switch as Preferences, so a whole row toggles with the mouse or
+  the keyboard; authors and tags keep their checkboxes because they are long,
+  searchable lists.
+
+### Fixed
+
+- **Tray**: opening kindclip while it runs in the tray shows, restores and
+  focuses the running window instead of starting a second instance.
+- **Library**: starting a file removal closes an open book or tag panel.
+- **Library**: a pending merge offer clears when you start another row action.
+- **Notes**: editing or resetting a note while a text filter is active
+  refreshes the list, so the filtered results stay in sync.
+- **Restore**: an older snapshot list response that arrives late no longer
+  replaces the newest list or leaves a stale error behind.
+
 ## [2.7.0] - 2026-12-07
 
 ### Added

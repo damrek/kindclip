@@ -126,6 +126,7 @@ export class SnapshotState {
   snapshotsLoading = $state(false);
   snapshotsError = $state<string | null>(null);
   #request = 0;
+  #snapshotsRequest = 0;
 
   constructor(private readonly deps: SnapshotDeps) {
     this.backup = new AsyncTask(deps.log.error);
@@ -212,15 +213,23 @@ export class SnapshotState {
   }
 
   async loadSnapshots(): Promise<void> {
+    const request = ++this.#snapshotsRequest;
     this.snapshotsLoading = true;
     this.snapshotsError = null;
     try {
-      this.snapshots = await this.deps.backend.list();
+      const snapshots = await this.deps.backend.list();
+      if (request === this.#snapshotsRequest) {
+        this.snapshots = snapshots;
+      }
     } catch (error) {
-      this.snapshotsError = this.deps.t("restore.listError", { message: describeError(error) });
+      if (request === this.#snapshotsRequest) {
+        this.snapshotsError = this.deps.t("restore.listError", { message: describeError(error) });
+      }
       this.deps.log.error("restore-list", error);
     } finally {
-      this.snapshotsLoading = false;
+      if (request === this.#snapshotsRequest) {
+        this.snapshotsLoading = false;
+      }
     }
   }
 
@@ -271,8 +280,10 @@ export class SnapshotState {
   close(): boolean {
     if (this.busy) return false;
     this.#request += 1;
+    this.#snapshotsRequest += 1;
     this.open = false;
     this.checking = false;
+    this.snapshotsLoading = false;
     return true;
   }
 

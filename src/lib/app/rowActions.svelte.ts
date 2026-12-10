@@ -24,8 +24,6 @@ export interface RowActionsConfig<T extends { id: number }, D> {
   rename: (row: T, draft: D) => Promise<RenameOutcome | null>;
   merge: (sourceId: number, targetId: number) => Promise<boolean>;
   remove: (row: T) => Promise<boolean>;
-  /** Caller-owned panels a cancel must close too (e.g. the file list). */
-  onCancel?: () => void;
 }
 
 export class RowActions<T extends { id: number }, D> {
@@ -52,14 +50,13 @@ export class RowActions<T extends { id: number }, D> {
     this.deleteTarget = null;
   }
 
-  /** Close every row panel; `onCancel` closes the caller's own extras. */
+  /** Close every row panel. */
   cancel(): void {
     this.renameTarget = null;
     this.mergeSourceId = null;
     this.mergeTargetId = null;
     this.mergeOffer = null;
     this.deleteTarget = null;
-    this.config.onCancel?.();
   }
 
   async saveRename(): Promise<void> {
@@ -99,6 +96,7 @@ export class RowActions<T extends { id: number }, D> {
     this.mergeSourceId = row.id;
     this.mergeTargetId = null;
     this.renameTarget = null;
+    this.mergeOffer = null;
     this.deleteTarget = null;
   }
 
@@ -122,6 +120,7 @@ export class RowActions<T extends { id: number }, D> {
     this.renameTarget = null;
     this.mergeSourceId = null;
     this.mergeTargetId = null;
+    this.mergeOffer = null;
   }
 
   async confirmDelete(): Promise<void> {

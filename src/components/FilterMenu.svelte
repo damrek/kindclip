@@ -2,6 +2,7 @@
   import { getContext, tick } from "svelte";
   import Icon from "./Icon.svelte";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
+  import Switch from "./Switch.svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "../lib/i18n";
   import type { TagCount } from "../lib/db";
   import { foldText, type AuthorGroup } from "../lib/library";
@@ -59,8 +60,7 @@
   let wasOpen = false;
 
   /** Authors and tags grow with the library, so each facet gets its own search
-   * and a bounded list. Kinds and status are three and two fixed rows that
-   * never need either, and share one column of checkbox rows. */
+   * and a bounded list. */
   let authorQuery = $state("");
   let tagQuery = $state("");
   let pinnedAuthors = $state<string[]>([]);
@@ -263,7 +263,7 @@
       aria-label={i18n.t("filters.title")}
       tabindex="-1"
       bind:this={panel}
-      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none"
+      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none"
     >
       <div
         class="sticky top-0 z-10 -mx-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"
@@ -287,51 +287,48 @@
         </button>
       </div>
 
-      {@render sectionLabel(i18n.t("filters.kind"), kinds.length, false)}
-      {#each KIND_OPTIONS as option (option)}
-        <label
-          class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-hover"
-        >
-          <input
-            type="checkbox"
-            checked={kinds.includes(option)}
-            onchange={() => onToggleKind(option)}
-            class="accent-[var(--accent)]"
-          />
-          <Icon name={KIND_ICONS[option]} class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
-          <span class="min-w-0 flex-1 truncate">{i18n.t(`kind.${option}`)}</span>
-        </label>
-      {/each}
+      <div class="grid grid-cols-2 gap-2">
+        <div class="min-w-0">
+          {@render sectionLabel(i18n.t("filters.kind"), kinds.length, false)}
+          {#each KIND_OPTIONS as option (option)}
+            <Switch
+              checked={kinds.includes(option)}
+              label={i18n.t(`kind.${option}`)}
+              onchange={() => onToggleKind(option)}
+              class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+            >
+              <Icon name={KIND_ICONS[option]} class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+              <span class="min-w-0 flex-1 truncate">{i18n.t(`kind.${option}`)}</span>
+            </Switch>
+          {/each}
+        </div>
 
-      {@render sectionLabel(
-        i18n.t("filters.status"),
-        (favoritesOnly ? 1 : 0) + (editedOnly ? 1 : 0),
-        true,
-      )}
-      <label
-        class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-hover"
-      >
-        <input
-          type="checkbox"
-          checked={favoritesOnly}
-          onchange={onToggleFavorites}
-          class="accent-[var(--accent)]"
-        />
-        <Icon name="star" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
-        <span class="min-w-0 flex-1 truncate">{i18n.t("fav.toggle")}</span>
-      </label>
-      <label
-        class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-hover"
-      >
-        <input
-          type="checkbox"
-          checked={editedOnly}
-          onchange={onToggleEdited}
-          class="accent-[var(--accent)]"
-        />
-        <Icon name="edit" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
-        <span class="min-w-0 flex-1 truncate">{i18n.t("edit.toggle")}</span>
-      </label>
+        <div class="min-w-0">
+          {@render sectionLabel(
+            i18n.t("filters.status"),
+            (favoritesOnly ? 1 : 0) + (editedOnly ? 1 : 0),
+            false,
+          )}
+          <Switch
+            checked={favoritesOnly}
+            label={i18n.t("fav.toggle")}
+            onchange={onToggleFavorites}
+            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+          >
+            <Icon name="star" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+            <span class="min-w-0 flex-1 truncate">{i18n.t("fav.toggle")}</span>
+          </Switch>
+          <Switch
+            checked={editedOnly}
+            label={i18n.t("edit.toggle")}
+            onchange={onToggleEdited}
+            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+          >
+            <Icon name="edit" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+            <span class="min-w-0 flex-1 truncate">{i18n.t("edit.toggle")}</span>
+          </Switch>
+        </div>
+      </div>
 
       {@render sectionLabel(i18n.t("filters.authors"), authors.length, true, authorGroups.length)}
       {#if authorGroups.length === 0}
