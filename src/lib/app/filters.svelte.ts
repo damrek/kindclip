@@ -26,6 +26,8 @@ export interface FilterStateDeps {
   persist: (state: StoredFilterState) => void;
 }
 
+export const QUERY_DEBOUNCE_MS = 150;
+
 export class FilterState {
   values = $state<FilterValues>(emptyFilters());
   #ready = false;
@@ -71,12 +73,18 @@ export class FilterState {
   scheduleQuery(value: string): void {
     if (this.#queryTimer !== null) {
       clearTimeout(this.#queryTimer);
+      this.#queryTimer = null;
+    }
+    if (value === "") {
+      this.values.debouncedQuery = "";
+      this.deps.resetPage();
+      return;
     }
     this.#queryTimer = setTimeout(() => {
       this.#queryTimer = null;
       this.values.debouncedQuery = value;
       this.deps.resetPage();
-    }, 250);
+    }, QUERY_DEBOUNCE_MS);
   }
 
   /** Toggle one kind in the OR filter; the list reloads from `filter`. */
