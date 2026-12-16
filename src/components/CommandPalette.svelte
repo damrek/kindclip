@@ -242,7 +242,7 @@
                 {#if item.content !== null || item.content_edited !== null}
                   <HighlightedText
                     text={item.content_edited ?? item.content ?? ""}
-                    {query}
+                    query={resultsQuery}
                   />
                 {:else}
                   <span class="italic text-fg-subtle">
@@ -258,11 +258,11 @@
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
               <span class="min-w-0 truncate">
-                <HighlightedText text={item.title} {query} />
+                <HighlightedText text={item.title} query={resultsQuery} />
               </span>
               {#if item.author}
                 <span class="min-w-0 truncate">
-                  · <HighlightedText text={item.author} {query} />
+                  · <HighlightedText text={item.author} query={resultsQuery} />
                 </span>
               {/if}
               {#if reference !== ""}
