@@ -1,6 +1,9 @@
 <script lang="ts">
   import { getContext, tick } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade, scale } from "svelte/transition";
   import Icon from "./Icon.svelte";
+  import { motionDuration } from "../lib/motion";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
   import Switch from "./Switch.svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "../lib/i18n";
@@ -58,6 +61,7 @@
   let trigger = $state<HTMLButtonElement | null>(null);
   let panel = $state<HTMLElement | null>(null);
   let wasOpen = false;
+  let leaving = $state(false);
 
   /** Authors and tags grow with the library, so each facet gets its own search
    * and a bounded list. */
@@ -253,17 +257,23 @@
   {#if open}
     <button
       type="button"
-      class="fixed inset-0 z-10 cursor-default"
+      class="fixed inset-0 z-10 cursor-default {leaving ? 'pointer-events-none' : ''}"
       tabindex="-1"
       aria-label={i18n.t("filters.close")}
       onclick={close}
+      transition:fade={{ duration: motionDuration(120), easing: cubicOut }}
+      onintrostart={() => (leaving = false)}
+      onoutrostart={() => (leaving = true)}
     ></button>
     <div
       role="dialog"
       aria-label={i18n.t("filters.title")}
       tabindex="-1"
       bind:this={panel}
-      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none"
+      transition:scale={{ start: 0.97, opacity: 0, duration: motionDuration(120), easing: cubicOut }}
+      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none {leaving
+        ? 'pointer-events-none'
+        : ''}"
     >
       <div
         class="sticky top-0 z-10 -mx-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { getContext, onMount } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade } from "svelte/transition";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
+  import { motionDuration } from "../lib/motion";
   import { formatAddedOn, referenceText } from "../lib/format";
   import type { ClippingRow } from "../lib/types";
   import HighlightedText from "./HighlightedText.svelte";
@@ -44,6 +47,7 @@
 
   let panel = $state<HTMLElement | null>(null);
   let scroller = $state<HTMLElement | null>(null);
+  let leaving = $state(false);
 
   const displayContent = $derived(clipping.content_edited ?? clipping.content);
   const kindLabel = $derived(i18n.t(`kind.${clipping.kind}`));
@@ -90,7 +94,12 @@
   role="dialog"
   aria-modal="true"
   aria-label={i18n.t("reading.title")}
-  class="reading-panel fixed inset-0 z-40 flex flex-col bg-surface"
+  transition:fade={{ duration: motionDuration(160), easing: cubicOut }}
+  onintrostart={() => (leaving = false)}
+  onoutrostart={() => (leaving = true)}
+  class="reading-panel fixed inset-0 z-40 flex flex-col bg-surface {leaving
+    ? 'pointer-events-none'
+    : ''}"
 >
   <header
     class="flex items-center gap-3 border-b border-line px-4 py-2.5"
