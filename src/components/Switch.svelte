@@ -18,6 +18,15 @@
     class: className = "",
     children,
   }: Props = $props();
+
+  function handleChange(event: Event & { currentTarget: HTMLInputElement }): void {
+    const input = event.currentTarget;
+    try {
+      onchange(input.checked);
+    } finally {
+      input.checked = checked;
+    }
+  }
 </script>
 
 <label class={className}>
@@ -29,7 +38,7 @@
     aria-label={label}
     {checked}
     {disabled}
-    onchange={(event) => onchange(event.currentTarget.checked)}
+    onchange={handleChange}
   />
   {@render children?.()}
   <span
