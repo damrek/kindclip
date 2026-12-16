@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext, onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
-  import { fade } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
   import { motionDuration } from "../lib/motion";
   import { formatAddedOn, referenceText } from "../lib/format";
@@ -120,6 +120,11 @@
       {i18n.t("reading.position", { current: position, total })}
     </p>
     <div class="flex items-center gap-1">
+      {#if loading}
+        <span class="px-1 text-xs text-fg-muted" role="status">
+          {i18n.t("reading.loading")}
+        </span>
+      {/if}
       {#if displayContent}
         <button
           type="button"
@@ -161,50 +166,58 @@
     class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
     aria-busy={loading}
   >
-    <article class="mx-auto max-w-2xl px-8 py-12">
-      {#if displayContent}
-        <blockquote
-          class="border-l-2 border-accent pl-6 text-2xl leading-relaxed text-fg"
+    <div class="mx-auto grid max-w-2xl px-8 py-12">
+      {#key clipping.id}
+        <article
+          class="col-start-1 row-start-1"
+          in:fly={{ y: 10, duration: motionDuration(150), easing: cubicOut }}
+          out:fade={{ duration: motionDuration(150), easing: cubicOut }}
         >
-          <HighlightedText text={displayContent} {query} />
-        </blockquote>
-      {:else}
-        <p class="text-base text-fg-subtle italic">
-          {i18n.t("card.noText", { kind: kindLabel })}
-        </p>
-      {/if}
-
-      <div class="mt-10 border-t border-line pt-5">
-        <p class="text-base font-semibold text-fg">
-          <HighlightedText text={clipping.title} {query} />
-        </p>
-        {#if clipping.author}
-          <p class="mt-0.5 text-sm text-fg-muted">
-            <HighlightedText text={clipping.author} {query} />
-          </p>
-        {/if}
-        <div
-          class="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-muted"
-        >
-          <span
-            class="rounded-full bg-surface-hover px-2.5 py-0.5 font-medium text-fg-muted"
-          >
-            {kindLabel}
-          </span>
-          {#if reference !== ""}
-            <span>{reference}</span>
-          {/if}
-          <span>{addedOnLabel}</span>
-          {#each clipping.tags as tag (tag.id)}
-            <span
-              class="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
+          {#if displayContent}
+            <blockquote
+              class="border-l-2 border-accent pl-6 text-2xl leading-relaxed text-fg"
             >
-              #{tag.name}
-            </span>
-          {/each}
-        </div>
-      </div>
-    </article>
+              <HighlightedText text={displayContent} {query} />
+            </blockquote>
+          {:else}
+            <p class="text-base text-fg-subtle italic">
+              {i18n.t("card.noText", { kind: kindLabel })}
+            </p>
+          {/if}
+
+          <div class="mt-10 border-t border-line pt-5">
+            <p class="text-base font-semibold text-fg">
+              <HighlightedText text={clipping.title} {query} />
+            </p>
+            {#if clipping.author}
+              <p class="mt-0.5 text-sm text-fg-muted">
+                <HighlightedText text={clipping.author} {query} />
+              </p>
+            {/if}
+            <div
+              class="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-muted"
+            >
+              <span
+                class="rounded-full bg-surface-hover px-2.5 py-0.5 font-medium text-fg-muted"
+              >
+                {kindLabel}
+              </span>
+              {#if reference !== ""}
+                <span>{reference}</span>
+              {/if}
+              <span>{addedOnLabel}</span>
+              {#each clipping.tags as tag (tag.id)}
+                <span
+                  class="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent-text"
+                >
+                  #{tag.name}
+                </span>
+              {/each}
+            </div>
+          </div>
+        </article>
+      {/key}
+    </div>
   </div>
 
   <div
