@@ -65,3 +65,25 @@ describe("switch checked state", () => {
   });
 });
 
+describe("switch disabled row", () => {
+  it("dims the whole row and drops the clickable cursor", () => {
+    const { container } = renderSwitch({ disabled: true, class: "cursor-pointer" });
+    const label = container.querySelector("label")!;
+    const input = screen.getByRole("switch") as HTMLInputElement;
+
+    expect(input.disabled).toBe(true);
+    expect(label.classList.contains("has-[input:disabled]:opacity-50")).toBe(true);
+    expect(label.classList.contains("has-[input:disabled]:cursor-not-allowed")).toBe(true);
+    expect(label.classList.contains("opacity-50")).toBe(false);
+  });
+
+  it("leaves an enabled row at full opacity and keeps the caller class", () => {
+    const { container } = renderSwitch({ class: "flex cursor-pointer items-center" });
+    const label = container.querySelector("label")!;
+
+    expect(label.classList.contains("flex")).toBe(true);
+    expect(label.classList.contains("cursor-pointer")).toBe(true);
+    expect(label.classList.contains("opacity-50")).toBe(false);
+    expect(label.classList.contains("cursor-not-allowed")).toBe(false);
+  });
+});
