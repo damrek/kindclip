@@ -6,6 +6,7 @@
   import FilterMenu from "./components/FilterMenu.svelte";
   import Icon from "./components/Icon.svelte";
   import LibraryDialog from "./components/LibraryDialog.svelte";
+  import ListSkeleton from "./components/ListSkeleton.svelte";
   import Modal from "./components/Modal.svelte";
   import Pagination from "./components/Pagination.svelte";
   import PreferencesDialog from "./components/PreferencesDialog.svelte";
@@ -22,7 +23,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { onMount, setContext, tick } from "svelte";
+  import { onDestroy, onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
   import {
     readSidebarOpen,
@@ -67,6 +68,7 @@
   import { createExportState } from "./lib/app/export.svelte";
   import { createStatsState } from "./lib/app/stats.svelte";
   import { createClippingActions } from "./lib/app/actions.svelte";
+  import { LoadingCue } from "./lib/app/loadingCue.svelte";
   import { createViewModel } from "./lib/app/viewModel";
   import { ShellBoot } from "./lib/app/boot.svelte";
   import { escapeLayer, Overlays } from "./lib/app/overlays.svelte";
@@ -166,6 +168,11 @@
     },
   });
   const filters = boot.filters;
+  const loadingCue = new LoadingCue();
+  $effect(() => {
+    loadingCue.update(list.loading && list.result !== null);
+  });
+  onDestroy(() => loadingCue.clear());
   let sidebarOpen = $state(readSidebarOpen());
   let sidebarView = $state(readSidebarView());
   let searchInput = $state<HTMLInputElement | null>(null);
@@ -979,8 +986,8 @@
         <div
           bind:this={listRegion}
           tabindex="-1"
-          class="flex flex-1 flex-col gap-[var(--list-gap)] overflow-y-auto px-6 py-4 {list.loading
-            ? 'opacity-50'
+          class="flex flex-1 flex-col gap-[var(--list-gap)] overflow-y-auto px-6 py-4 {loadingCue.visible
+            ? 'loading-fade'
             : ''}"
         >
           {#if list.result && list.result.items.length > 0}
@@ -1007,6 +1014,8 @@
                 onFilterEdited={toggleEditedOnly}
               />
             {/each}
+          {:else if list.result === null && list.loading && !list.error}
+            <ListSkeleton />
           {:else if !list.loading}
             <div class="py-16 text-center">
               <p class="text-base font-medium">{t("results.empty")}</p>

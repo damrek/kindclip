@@ -498,6 +498,16 @@ body {
   contain-intrinsic-size: auto 260px;
 }
 
+.loading-fade {
+  animation: loading-fade 160ms ease-out forwards;
+}
+
+@keyframes loading-fade {
+  to {
+    opacity: 0.5;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
