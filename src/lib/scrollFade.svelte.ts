@@ -4,6 +4,7 @@ import { hasMoreBelow, type ScrollMetrics } from "./scroll";
 export interface ScrollFadeDom {
   /** Call `measure` on scroll, on resize and on content changes; returns the stop. */
   watch: (node: HTMLElement, measure: () => void) => () => void;
+  scheduleFrame: (callback: () => void) => () => void;
 }
 
 function browserDom(): ScrollFadeDom {
@@ -19,6 +20,10 @@ function browserDom(): ScrollFadeDom {
         mutations.disconnect();
         node.removeEventListener("scroll", measure);
       };
+    },
+    scheduleFrame: (callback) => {
+      const id = requestAnimationFrame(callback);
+      return () => cancelAnimationFrame(id);
     },
   };
 }
@@ -37,13 +42,32 @@ export class ScrollFade {
   /** Only the geometry is read, so a real element and a test double both fit. */
   #node: ScrollMetrics | null = null;
   #stop: (() => void) | null = null;
+  #framePending = false;
+  #frameStop: (() => void) | null = null;
 
   constructor(private readonly dom: ScrollFadeDom = browserDom()) {}
 
+  #scheduleMeasure = (): void => {
+    if (this.#framePending) return;
+    this.#framePending = true;
+    this.#frameStop = this.dom.scheduleFrame(() => {
+      this.#framePending = false;
+      this.#frameStop = null;
+      this.measure();
+    });
+  };
+
+  #cancelFrame(): void {
+    this.#framePending = false;
+    this.#frameStop?.();
+    this.#frameStop = null;
+  }
+
   track = (node: HTMLElement): { destroy: () => void } => {
     this.#stop?.();
+    this.#cancelFrame();
     this.#node = node;
-    this.#stop = this.dom.watch(node, this.measure);
+    this.#stop = this.dom.watch(node, this.#scheduleMeasure);
     this.measure();
     // The action can run before its children are in the DOM; one microtask
     // still lands before the first paint, so the fade is never a frame late.
@@ -52,6 +76,7 @@ export class ScrollFade {
       destroy: () => {
         this.#stop?.();
         this.#stop = null;
+        this.#cancelFrame();
         this.#node = null;
         this.moreBelow = false;
       },
