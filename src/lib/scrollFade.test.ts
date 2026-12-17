@@ -18,6 +18,10 @@ function fakeDom() {
         notify = null;
       };
     },
+    scheduleFrame: (callback) => {
+      callback();
+      return () => {};
+    },
   };
   return {
     dom,
@@ -86,5 +90,64 @@ describe("ScrollFade", () => {
 
     expect(fake.stops()).toBe(1);
     expect(fade.moreBelow).toBe(false);
+  });
+
+  it("coalesces notifications into one geometry read per frame", async () => {
+    const state = {
+      notify: null as (() => void) | null,
+      pending: null as (() => void) | null,
+      cancels: 0,
+    };
+    const dom: ScrollFadeDom = {
+      watch: (_node, measure) => {
+        state.notify = measure;
+        return () => {
+          state.notify = null;
+        };
+      },
+      scheduleFrame: (callback) => {
+        state.pending = callback;
+        return () => {
+          if (state.pending === callback) state.pending = null;
+          state.cancels += 1;
+        };
+      },
+    };
+    let scrollHeight = 1000;
+    let reads = 0;
+    const node = {
+      get scrollHeight() {
+        reads += 1;
+        return scrollHeight;
+      },
+      scrollTop: 0,
+      clientHeight: 400,
+    };
+    const fire = () => state.notify?.();
+    const runFrame = () => state.pending?.();
+    const fade = new ScrollFade(dom);
+    fade.track(scroller(node));
+    await Promise.resolve();
+    expect(fade.moreBelow).toBe(true);
+    reads = 0;
+
+    scrollHeight = 0;
+    fire();
+    fire();
+    fire();
+    expect(state.pending).not.toBeNull();
+    expect(reads).toBe(0);
+    expect(fade.moreBelow).toBe(true);
+
+    runFrame();
+    expect(reads).toBe(1);
+    expect(fade.moreBelow).toBe(false);
+    expect(state.cancels).toBe(0);
+
+    fire();
+    expect(state.pending).not.toBeNull();
+    fade.track(scroller({ scrollHeight: 320, scrollTop: 0, clientHeight: 400 }));
+    expect(state.cancels).toBe(1);
+    expect(state.pending).toBeNull();
   });
 });

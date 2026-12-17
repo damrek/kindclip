@@ -6,6 +6,7 @@
   import FilterMenu from "./components/FilterMenu.svelte";
   import Icon from "./components/Icon.svelte";
   import LibraryDialog from "./components/LibraryDialog.svelte";
+  import ListSkeleton from "./components/ListSkeleton.svelte";
   import Modal from "./components/Modal.svelte";
   import Pagination from "./components/Pagination.svelte";
   import PreferencesDialog from "./components/PreferencesDialog.svelte";
@@ -15,6 +16,8 @@
   import RestoreDialog from "./components/RestoreDialog.svelte";
   import StatsDialog from "./components/StatsDialog.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade, fly } from "svelte/transition";
   import { getVersion } from "@tauri-apps/api/app";
   import appIcon from "./assets/icon.png";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -22,7 +25,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { onMount, setContext, tick } from "svelte";
+  import { onDestroy, onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
   import {
     readSidebarOpen,
@@ -41,6 +44,7 @@
   } from "./lib/db";
   import { runImportFlow } from "./lib/importer";
   import { describeError, logger } from "./lib/log";
+  import { motionDuration } from "./lib/motion";
   import { revealDbLocation, tauriDbLocationDeps } from "./lib/db-location";
   import type { ExportFormat } from "./lib/exporter";
   import { withoutTagId } from "./lib/library";
@@ -67,6 +71,7 @@
   import { createExportState } from "./lib/app/export.svelte";
   import { createStatsState } from "./lib/app/stats.svelte";
   import { createClippingActions } from "./lib/app/actions.svelte";
+  import { LoadingCue } from "./lib/app/loadingCue.svelte";
   import { createViewModel } from "./lib/app/viewModel";
   import { ShellBoot } from "./lib/app/boot.svelte";
   import { escapeLayer, Overlays } from "./lib/app/overlays.svelte";
@@ -166,7 +171,13 @@
     },
   });
   const filters = boot.filters;
+  const loadingCue = new LoadingCue();
+  $effect(() => {
+    loadingCue.update(list.loading && list.result !== null);
+  });
+  onDestroy(() => loadingCue.clear());
   let sidebarOpen = $state(readSidebarOpen());
+  let sidebarLeaving = $state(false);
   let sidebarView = $state(readSidebarView());
   let searchInput = $state<HTMLInputElement | null>(null);
 
@@ -825,36 +836,44 @@
           onclick={toggleSidebar}
           aria-label={t("sidebar.toggle")}
           tabindex="-1"
-          class="fixed inset-0 z-20 cursor-default bg-black/20 md:hidden"
+          transition:fade={{ duration: motionDuration(160), easing: cubicOut }}
+          onintrostart={() => (sidebarLeaving = false)}
+          onoutrostart={() => (sidebarLeaving = true)}
+          class="fixed inset-0 z-20 cursor-default bg-black/20 md:hidden {sidebarLeaving
+            ? 'pointer-events-none'
+            : ''}"
         ></button>
+        <aside
+          id="book-sidebar"
+          transition:fly={{ x: -16, duration: motionDuration(160), easing: cubicOut }}
+          onintrostart={() => (sidebarLeaving = false)}
+          onoutrostart={() => (sidebarLeaving = true)}
+          class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-hidden border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarLeaving
+            ? 'pointer-events-none'
+            : ''}"
+        >
+          <BookSidebar
+            books={view.sortedBooks}
+            groups={view.authorGroups}
+            view={sidebarView}
+            onViewChange={setSidebarView}
+            selectedId={filters.values.bookId}
+            totalCount={view.libraryTotal}
+            onSelect={selectBook}
+            sortBy={filters.values.bookSortBy}
+            sortDir={filters.values.bookSortDir}
+            onSortBy={setBookSortBy}
+            onSortDirToggle={toggleBookSortDir}
+            onImport={onImport}
+            importing={imports.busy}
+            onOpenLibrary={openLibrary}
+            onOpenStats={openStats}
+            onOpenReminders={openReminders}
+            reminderCount={reminders.pending.length}
+            libraryActionsDisabled={!view.hasLibrary}
+          />
+        </aside>
       {/if}
-      <aside
-        id="book-sidebar"
-        class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-hidden border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarOpen
-          ? ''
-          : 'hidden'}"
-      >
-        <BookSidebar
-          books={view.sortedBooks}
-          groups={view.authorGroups}
-          view={sidebarView}
-          onViewChange={setSidebarView}
-          selectedId={filters.values.bookId}
-          totalCount={view.libraryTotal}
-          onSelect={selectBook}
-          sortBy={filters.values.bookSortBy}
-          sortDir={filters.values.bookSortDir}
-          onSortBy={setBookSortBy}
-          onSortDirToggle={toggleBookSortDir}
-          onImport={onImport}
-          importing={imports.busy}
-          onOpenLibrary={openLibrary}
-          onOpenStats={openStats}
-          onOpenReminders={openReminders}
-          reminderCount={reminders.pending.length}
-          libraryActionsDisabled={!view.hasLibrary}
-        />
-      </aside>
 
       <main class="flex min-w-0 flex-1 flex-col">
         <div
@@ -979,8 +998,8 @@
         <div
           bind:this={listRegion}
           tabindex="-1"
-          class="flex flex-1 flex-col gap-[var(--list-gap)] overflow-y-auto px-6 py-4 {list.loading
-            ? 'opacity-50'
+          class="flex flex-1 flex-col gap-[var(--list-gap)] overflow-y-auto px-6 py-4 {loadingCue.visible
+            ? 'loading-fade'
             : ''}"
         >
           {#if list.result && list.result.items.length > 0}
@@ -1007,6 +1026,8 @@
                 onFilterEdited={toggleEditedOnly}
               />
             {/each}
+          {:else if list.result === null && list.loading && !list.error}
+            <ListSkeleton />
           {:else if !list.loading}
             <div class="py-16 text-center">
               <p class="text-base font-medium">{t("results.empty")}</p>

@@ -238,6 +238,29 @@ describe("overflow actions", () => {
     expect(mocks.onEdit).toHaveBeenCalledWith(7, "Edited by test");
   });
 
+  it("shows the content copy confirmation on the card with the menu closed", () => {
+    renderCard({ copied: true });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(
+      translate("en", "card.copied"),
+    );
+  });
+
+  it("shows the quote copy confirmation on the card with the menu closed", () => {
+    renderCard({ quoted: true });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(
+      translate("en", "card.quoteCopied"),
+    );
+  });
+
+  it("shows no copy confirmation when neither flash is active", () => {
+    renderCard();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(translate("en", "card.copied"))).toBeNull();
+    expect(screen.queryByText(translate("en", "card.quoteCopied"))).toBeNull();
+  });
+
   it("shows copy flash states on the overflow items", async () => {
     renderCard({ copied: true, quoted: true });
     await openOverflow();

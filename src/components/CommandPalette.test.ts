@@ -116,6 +116,47 @@ describe("CommandPalette query retention", () => {
     expect(second.onOpen).not.toHaveBeenCalled();
   });
 
+  it("keeps highlights on the applied query while a newer search is pending", async () => {
+    const overlays = new Overlays();
+    overlays.paletteQuery = "highlight";
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const quoted = { ...row(3), content: "A quote number 3." };
+    searchMock.mockImplementation(async (_port, query) => {
+      if (query === "highlight") return QUERY_ROWS;
+      if (query === "quote") {
+        await gate;
+        return [quoted];
+      }
+      return [];
+    });
+    countMock.mockImplementation(async (_port, query) => {
+      if (query === "highlight") return QUERY_ROWS.length;
+      if (query === "quote") {
+        await gate;
+        return 1;
+      }
+      return 0;
+    });
+    const rendered = renderPalette(overlays);
+    await waitForRows(QUERY_ROWS);
+    const marks = () =>
+      Array.from(rendered.view.container.querySelectorAll("mark")).map((mark) => mark.textContent);
+    expect(marks()).toEqual(["highlight", "highlight"]);
+
+    await fireEvent.input(screen.getByRole("combobox"), { target: { value: "quote" } });
+    await waitFor(() => {
+      expect(searchMock).toHaveBeenCalledWith(expect.anything(), "quote", 51);
+    });
+    expect(marks()).toEqual(["highlight", "highlight"]);
+
+    release();
+    await waitForRows([quoted]);
+    expect(marks()).toEqual(["quote"]);
+  });
+
   it("resets the selection to the first result on reopen", async () => {
     const overlays = new Overlays();
     overlays.paletteQuery = "aurora";

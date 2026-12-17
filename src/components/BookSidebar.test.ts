@@ -113,6 +113,17 @@ describe("sidebar search", () => {
     expect(screen.getByText("Dracula")).toBeTruthy();
   });
 
+  it("unmounts a collapsed author group's books until it expands", async () => {
+    renderSidebar({ view: "authors" });
+    const group = screen.getByRole("button", { name: /Charles Dickens/ });
+    await fireEvent.click(group);
+    expect(screen.queryByText("A Tale of Two Cities")).toBeNull();
+    expect(group.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.click(group);
+    expect(screen.getByText("A Tale of Two Cities")).toBeTruthy();
+    expect(group.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("reveals matches inside a collapsed author group", async () => {
     renderSidebar({ view: "authors" });
     await fireEvent.click(screen.getByRole("button", { name: /Charles Dickens/ }));

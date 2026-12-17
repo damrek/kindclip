@@ -17,6 +17,32 @@ export function installDomStubs(): void {
   if (typeof proto.scrollTo !== "function") {
     proto.scrollTo = () => {};
   }
+  if (typeof Element.prototype.animate !== "function") {
+    Element.prototype.animate = function (_keyframes, options) {
+      const raw = typeof options === "number" ? options : (options?.duration ?? 0);
+      const duration = typeof raw === "number" ? raw : 0;
+      const animation = {
+        onfinish: null as null | (() => void),
+        playState: "running",
+        currentTime: 0,
+        effect: null as unknown,
+        cancel() {
+          animation.playState = "idle";
+        },
+        finish() {
+          animation.currentTime = duration;
+          animation.playState = "finished";
+          const done = animation.onfinish;
+          animation.onfinish = null;
+          done?.();
+        },
+      };
+      queueMicrotask(() => {
+        if (animation.playState === "running") animation.finish();
+      });
+      return animation as unknown as Animation;
+    };
+  }
 }
 
 /** The i18n context App provides; `en` keeps queries stable in tests. */

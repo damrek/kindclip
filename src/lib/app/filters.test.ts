@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FilterState } from "./filters.svelte";
+import { FilterState, QUERY_DEBOUNCE_MS } from "./filters.svelte";
 import { CLIPPING_SORT_KEYS, SORT_DIRS } from "../sorting";
 
 function make(resets = 0, saved: string[] = []) {
@@ -127,13 +127,32 @@ describe("FilterState", () => {
       expect(state.values.debouncedQuery).toBe("");
       expect(resets()).toBe(0);
 
-      vi.advanceTimersByTime(249);
+      vi.advanceTimersByTime(QUERY_DEBOUNCE_MS - 1);
       expect(state.values.debouncedQuery).toBe("");
       expect(resets()).toBe(0);
 
       vi.advanceTimersByTime(1);
       expect(state.values.debouncedQuery).toBe("aurora borealis");
       expect(state.filter.query).toBe("aurora borealis");
+      expect(resets()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("applies an emptied query immediately and cancels the pending timer", () => {
+    vi.useFakeTimers();
+    try {
+      const { state, resets } = make();
+
+      state.scheduleQuery("aurora");
+      state.scheduleQuery("");
+
+      expect(state.values.debouncedQuery).toBe("");
+      expect(resets()).toBe(1);
+
+      vi.advanceTimersByTime(1000);
+      expect(state.values.debouncedQuery).toBe("");
       expect(resets()).toBe(1);
     } finally {
       vi.useRealTimers();

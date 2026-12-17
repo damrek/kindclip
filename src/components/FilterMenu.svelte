@@ -1,6 +1,9 @@
 <script lang="ts">
   import { getContext, tick } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade, scale } from "svelte/transition";
   import Icon from "./Icon.svelte";
+  import { motionDuration } from "../lib/motion";
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
   import Switch from "./Switch.svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "../lib/i18n";
@@ -58,6 +61,7 @@
   let trigger = $state<HTMLButtonElement | null>(null);
   let panel = $state<HTMLElement | null>(null);
   let wasOpen = false;
+  let leaving = $state(false);
 
   /** Authors and tags grow with the library, so each facet gets its own search
    * and a bounded list. */
@@ -93,13 +97,13 @@
     });
   });
 
-  /** Accent- and case-insensitive containment, folded like the sidebar. */
-  function matches(label: string, query: string): boolean {
-    const needle = foldText(query.trim());
-    return needle === "" || foldText(label).includes(needle);
-  }
-
   const unknownAuthor = $derived(i18n.t("filters.unknownAuthor"));
+  const foldedAuthorNames = $derived(
+    new Map(authorGroups.map((group) => [group.key, foldText(group.name ?? unknownAuthor)])),
+  );
+  const foldedTagNames = $derived(new Map(tags.map((tag) => [tag.id, foldText(tag.name)])));
+  const authorNeedle = $derived(foldText(authorQuery.trim()));
+  const tagNeedle = $derived(foldText(tagQuery.replace(/^#/, "").trim()));
   const activePinnedAuthors = $derived(pinnedAuthors.filter((key) => authors.includes(key)));
   const activePinnedTags = $derived(pinnedTags.filter((id) => tagIds.includes(id)));
 
@@ -109,7 +113,10 @@
     );
     const seen = new Set(activePinnedAuthors);
     const rest = authorGroups.filter(
-      (group) => !seen.has(group.key) && matches(group.name ?? unknownAuthor, authorQuery),
+      (group) =>
+        !seen.has(group.key) &&
+        (authorNeedle === "" ||
+          (foldedAuthorNames.get(group.key) ?? "").includes(authorNeedle)),
     );
     return [...pinned, ...rest];
   });
@@ -117,7 +124,9 @@
     const pinned = activePinnedTags.flatMap((id) => tags.filter((tag) => tag.id === id));
     const seen = new Set(activePinnedTags);
     const rest = tags.filter(
-      (tag) => !seen.has(tag.id) && matches(tag.name, tagQuery.replace(/^#/, "")),
+      (tag) =>
+        !seen.has(tag.id) &&
+        (tagNeedle === "" || (foldedTagNames.get(tag.id) ?? "").includes(tagNeedle)),
     );
     return [...pinned, ...rest];
   });
@@ -253,17 +262,23 @@
   {#if open}
     <button
       type="button"
-      class="fixed inset-0 z-10 cursor-default"
+      class="fixed inset-0 z-10 cursor-default {leaving ? 'pointer-events-none' : ''}"
       tabindex="-1"
       aria-label={i18n.t("filters.close")}
       onclick={close}
+      transition:fade={{ duration: motionDuration(120), easing: cubicOut }}
+      onintrostart={() => (leaving = false)}
+      onoutrostart={() => (leaving = true)}
     ></button>
     <div
       role="dialog"
       aria-label={i18n.t("filters.title")}
       tabindex="-1"
       bind:this={panel}
-      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none"
+      transition:scale={{ start: 0.97, opacity: 0, duration: motionDuration(120), easing: cubicOut }}
+      class="absolute right-0 z-20 mt-1 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface-raised px-2 pb-2 shadow-lg outline-none {leaving
+        ? 'pointer-events-none'
+        : ''}"
     >
       <div
         class="sticky top-0 z-10 -mx-2 mb-2 flex items-center gap-2 border-b border-line bg-surface-raised px-3 py-2"

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { getContext, onMount } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade as fadeTransition, scale } from "svelte/transition";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../lib/i18n";
+  import { motionDuration } from "../lib/motion";
   import { referenceText } from "../lib/format";
   import { debounce } from "../lib/library";
   import { searchClippings, countClippings, getDb } from "../lib/db";
@@ -40,6 +43,7 @@
   let pendingOpen = false;
   let destroyed = false;
   let request = 0;
+  let leaving = $state(false);
 
   const searching = $derived(query.trim() !== "");
 
@@ -142,7 +146,14 @@
   }
 </script>
 
-<div class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh]">
+<div
+  class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh] {leaving
+    ? 'pointer-events-none'
+    : ''}"
+  transition:fadeTransition={{ duration: motionDuration(140), easing: cubicOut }}
+  onintrostart={() => (leaving = false)}
+  onoutrostart={() => (leaving = true)}
+>
   <button
     type="button"
     aria-label={i18n.t("palette.close")}
@@ -154,6 +165,7 @@
     aria-modal="true"
     aria-label={i18n.t("palette.placeholder")}
     use:trapFocus
+    transition:scale={{ start: 0.98, opacity: 0, duration: motionDuration(140), easing: cubicOut }}
     class="relative flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-2xl"
   >
     <div class="flex items-center gap-2 border-b border-line px-4 transition-colors focus-within:border-accent">
@@ -230,7 +242,7 @@
                 {#if item.content !== null || item.content_edited !== null}
                   <HighlightedText
                     text={item.content_edited ?? item.content ?? ""}
-                    {query}
+                    query={resultsQuery}
                   />
                 {:else}
                   <span class="italic text-fg-subtle">
@@ -246,11 +258,11 @@
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
               <span class="min-w-0 truncate">
-                <HighlightedText text={item.title} {query} />
+                <HighlightedText text={item.title} query={resultsQuery} />
               </span>
               {#if item.author}
                 <span class="min-w-0 truncate">
-                  · <HighlightedText text={item.author} {query} />
+                  · <HighlightedText text={item.author} query={resultsQuery} />
                 </span>
               {/if}
               {#if reference !== ""}

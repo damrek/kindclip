@@ -8,6 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.9.0] - 2026-12-17
+
+### Added
+
+- **Reading view**: moving to another clipping crossfades the text, and the
+  header shows a "Loading…" cue while the next clipping is fetched.
+- **Clipping cards**: copying a clipping or its quote shows a confirmation chip
+  beside the tags, not just a check on the button.
+
+### Changed
+
+- **Dialogs**: the reading view, modals and the command palette fade and scale
+  in and out, and every transition stops when the system asks for reduced
+  motion.
+- **Loading**: a reload dims the list only when it takes longer than a moment,
+  and the first load shows skeleton cards instead of an empty area.
+- **Search**: results follow typing sooner, clearing the field resets the list
+  at once, and the palette highlights the query it searched with.
+- **Library sidebar**: collapsed author groups no longer stay mounted, and the
+  facet lists only recompute the books that match.
+
+### Fixed
+
+- **Switches**: a change the app rejects leaves the switch on its real state,
+  and a disabled row now dims as a whole.
+- **Scroll fades**: the top and bottom fades follow scrolling per frame, so
+  they no longer lag behind the list.
+
 ## [2.8.0] - 2026-12-10
 
 ### Changed

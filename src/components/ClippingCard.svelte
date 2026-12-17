@@ -483,6 +483,15 @@
         </button>
       </span>
     {/each}
+    {#if copied || quoted}
+      <span
+        role={overflowOpen ? undefined : "status"}
+        class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-success"
+      >
+        <Icon name="check" class="h-3 w-3" />
+        {copied ? i18n.t("card.copied") : i18n.t("card.quoteCopied")}
+      </span>
+    {/if}
     {#if chips.hidden > 0}
       <button
         type="button"

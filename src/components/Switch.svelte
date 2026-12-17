@@ -18,9 +18,18 @@
     class: className = "",
     children,
   }: Props = $props();
+
+  function handleChange(event: Event & { currentTarget: HTMLInputElement }): void {
+    const input = event.currentTarget;
+    try {
+      onchange(input.checked);
+    } finally {
+      input.checked = checked;
+    }
+  }
 </script>
 
-<label class={className}>
+<label class="{className} has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50">
   <input
     type="checkbox"
     role="switch"
@@ -29,14 +38,14 @@
     aria-label={label}
     {checked}
     {disabled}
-    onchange={(event) => onchange(event.currentTarget.checked)}
+    onchange={handleChange}
   />
   {@render children?.()}
   <span
     aria-hidden="true"
     class="relative h-5 w-9 shrink-0 rounded-full border transition peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 ring-offset-surface {checked
       ? 'border-accent bg-accent'
-      : 'border-line-strong bg-surface-active'} {disabled ? 'opacity-50' : ''}"
+      : 'border-line-strong bg-surface-active'}"
   >
     <span
       class="absolute top-0.5 left-0.5 size-3.5 rounded-full transition {checked
