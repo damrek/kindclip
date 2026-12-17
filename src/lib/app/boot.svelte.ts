@@ -72,10 +72,14 @@ export class ShellBoot {
 
   /** Once on startup: DB is the source of truth, caches seed it on first run. */
   async hydrate(): Promise<void> {
+    // Pending reminders load; the Rust scheduler delivers the overdue ones.
+    void Promise.resolve()
+      .then(() => this.deps.reminders.hydrate())
+      .catch((error) => {
+        logger.error("reminders-hydrate", error);
+      });
     try {
       await this.deps.prefs.hydrate();
-      // Pending reminders load; the Rust scheduler delivers the overdue ones.
-      await this.deps.reminders.hydrate();
       const port = await this.deps.getPort();
       const [stored, tags] = await Promise.all([loadFilterState(port), listTags(port)]);
       this.deps.setTags(tags);

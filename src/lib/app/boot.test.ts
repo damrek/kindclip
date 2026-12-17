@@ -138,4 +138,44 @@ describe("ShellBoot", () => {
 
     expect(boot.filters.values.tagIds).toEqual([7]);
   });
+
+  it("becomes ready without waiting for a pending reminders read", async () => {
+    const reminders = {
+      hydrate: () => new Promise<void>(() => {}),
+      refresh: async () => {},
+    };
+    const { boot } = make({ reminders });
+
+    await boot.hydrate();
+
+    expect(boot.ready).toBe(true);
+  });
+
+  it("recovers with defaults when preferences fail to hydrate", async () => {
+    const failing = {
+      ...prefs(),
+      hydrate: async () => {
+        throw new Error("preferences unavailable");
+      },
+    } as unknown as Preferences;
+    const { boot } = make({ prefs: failing });
+
+    await boot.hydrate();
+
+    expect(boot.ready).toBe(true);
+    expect(boot.filters.values).toEqual(emptyFilters());
+  });
+
+  it("handles a failing reminders read without rejecting", async () => {
+    const reminders = {
+      hydrate: async () => {
+        throw new Error("reminders unavailable");
+      },
+      refresh: async () => {},
+    };
+    const { boot } = make({ reminders });
+
+    await expect(boot.hydrate()).resolves.toBeUndefined();
+    expect(boot.ready).toBe(true);
+  });
 });
