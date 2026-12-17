@@ -31,7 +31,7 @@
     "src/components/ClippingCard.svelte": 4,
     "src/components/CommandPalette.svelte": 4,
     "src/components/ExportDialog.svelte": 1,
-    "src/components/FilterMenu.svelte": 7,
+    "src/components/FilterMenu.svelte": 6,
     "src/components/HighlightedText.svelte": 1,
     "src/components/Icon.svelte": 3,
     "src/components/LibraryDialog.svelte": 4,
