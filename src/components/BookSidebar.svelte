@@ -4,7 +4,12 @@
   import ScrollFadeOverlay from "./ScrollFadeOverlay.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { I18N_CONTEXT_KEY, type I18nContext, countText } from "../lib/i18n";
-  import { filterBooks, groupBooksByAuthor, type AuthorGroup } from "../lib/library";
+  import {
+    foldBooks,
+    groupFoldedBooksByAuthor,
+    matchFoldedBooks,
+    type AuthorGroup,
+  } from "../lib/library";
   import type { BookSortDir, BookSortKey } from "../lib/sorting";
   import type { SidebarView } from "../lib/sidebar";
   import type { Book } from "../lib/types";
@@ -62,21 +67,26 @@
   let sortOpen = $state(false);
   let sortTrigger = $state<HTMLButtonElement | null>(null);
 
-  const shownBooks = $derived(filterBooks(books, bookQuery));
+  const foldedBooks = $derived(foldBooks(books));
+  const trimmedQuery = $derived(bookQuery.trim());
+  const matchedBooks = $derived(matchFoldedBooks(foldedBooks, bookQuery));
+  const shownBooks = $derived(
+    trimmedQuery === "" ? books : matchedBooks.map((entry) => entry.book),
+  );
   const shownGroups = $derived(
-    bookQuery.trim() === "" ? groups : groupBooksByAuthor(shownBooks),
+    trimmedQuery === "" ? groups : groupFoldedBooksByAuthor(matchedBooks),
   );
   const noMatches = $derived(
-    bookQuery.trim() !== "" &&
+    trimmedQuery !== "" &&
       (view === "books" ? shownBooks.length === 0 : shownGroups.length === 0),
   );
 
   function groupOpen(key: string): boolean {
-    return bookQuery.trim() !== "" || !collapsed.has(key);
+    return trimmedQuery !== "" || !collapsed.has(key);
   }
 
   function toggleGroup(key: string): void {
-    if (bookQuery.trim() !== "") return;
+    if (trimmedQuery !== "") return;
     if (collapsed.has(key)) {
       collapsed.delete(key);
     } else {
@@ -299,7 +309,7 @@
       </span>
     </button>
 
-    {#if view === "authors" && !noMatches && bookQuery.trim() === ""}
+    {#if view === "authors" && !noMatches && trimmedQuery === ""}
       <div class="mt-2 flex items-center justify-end gap-1">
         <button
           type="button"
@@ -365,12 +375,13 @@
             </button>
             <div
               id={`author-group-${index}`}
-              hidden={!groupOpen(group.key)}
               class="ml-3 space-y-1 border-l border-line-subtle pl-2"
             >
-              {#each group.books as book (book.id)}
-                {@render bookRow(book, false)}
-              {/each}
+              {#if groupOpen(group.key)}
+                {#each group.books as book (book.id)}
+                  {@render bookRow(book, false)}
+                {/each}
+              {/if}
             </div>
           </div>
         {/each}

@@ -5,10 +5,12 @@ import {
   copyClippingContent,
   debounce,
   filterBooks,
+  foldBooks,
   foldChar,
   foldText,
   formatQuoteCitation,
   groupBooksByAuthor,
+  matchFoldedBooks,
   pruneAuthors,
   tagOverflow,
   withTag,
@@ -202,6 +204,21 @@ describe("filterBooks", () => {
 
   it("keeps the incoming order", () => {
     expect(filterBooks([books[1], books[0]], "a")).toEqual([books[1], books[0]]);
+  });
+});
+
+describe("folded book search", () => {
+  const books: Book[] = [
+    { id: 1, title: "Cien años de soledad", author: "Gabriel García Márquez", clipping_count: 5 },
+    { id: 2, title: "Rayuela", author: "Julio Cortázar", clipping_count: 2 },
+  ];
+
+  it("matches folded titles and authors from prefolded entries", () => {
+    const entries = foldBooks(books);
+    expect(matchFoldedBooks(entries, "ANOS").map((entry) => entry.book.id)).toEqual([1]);
+    expect(matchFoldedBooks(entries, "garcia").map((entry) => entry.book.id)).toEqual([1]);
+    expect(matchFoldedBooks(entries, "CORTÁZAR").map((entry) => entry.book.id)).toEqual([2]);
+    expect(matchFoldedBooks(entries, "").map((entry) => entry.book.id)).toEqual([1, 2]);
   });
 });
 

@@ -58,17 +58,37 @@ export function foldChar(char: string): string {
   return foldPieces(char);
 }
 
-/** Books whose title or author contains the query, in incoming order. */
-export function filterBooks(books: Book[], query: string): Book[] {
+export interface FoldedBook {
+  book: Book;
+  title: string;
+  author: string;
+}
+
+export function foldBooks(books: Book[]): FoldedBook[] {
+  return books.map((book) => ({
+    book,
+    title: foldText(book.title),
+    author: foldText(book.author ?? ""),
+  }));
+}
+
+export function matchFoldedBooks(entries: FoldedBook[], query: string): FoldedBook[] {
   const needle = foldText(query.trim());
   if (needle === "") {
-    return books;
+    return entries;
   }
-  return books.filter(
-    (book) =>
-      foldText(book.title).includes(needle) ||
-      foldText(book.author ?? "").includes(needle),
+  return entries.filter(
+    (entry) => entry.title.includes(needle) || entry.author.includes(needle),
   );
+}
+
+export function filterFoldedBooks(entries: FoldedBook[], query: string): Book[] {
+  return matchFoldedBooks(entries, query).map((entry) => entry.book);
+}
+
+/** Books whose title or author contains the query, in incoming order. */
+export function filterBooks(books: Book[], query: string): Book[] {
+  return filterFoldedBooks(foldBooks(books), query);
 }
 
 /** One author group shared by the Filters menu and the grouped sidebar. */
@@ -82,24 +102,21 @@ export interface AuthorGroup {
   bookCount: number;
 }
 
-/**
- * Group the already-sorted books by folded author, preserving book order
- * inside each group. Groups sort by folded key ascending, unknown last.
- */
-export function groupBooksByAuthor(books: Book[]): AuthorGroup[] {
-  const byKey = new Map<string, Book[]>();
-  for (const book of books) {
-    const key = foldText(book.author ?? "");
+export function groupFoldedBooksByAuthor(entries: FoldedBook[]): AuthorGroup[] {
+  const byKey = new Map<string, FoldedBook[]>();
+  for (const entry of entries) {
+    const key = entry.author;
     const group = byKey.get(key);
     if (group) {
-      group.push(book);
+      group.push(entry);
     } else {
-      byKey.set(key, [book]);
+      byKey.set(key, [entry]);
     }
   }
 
   const groups: AuthorGroup[] = [];
-  for (const [key, groupBooks] of byKey) {
+  for (const [key, groupEntries] of byKey) {
+    const groupBooks = groupEntries.map((entry) => entry.book);
     let name: string | null = null;
     if (key !== "") {
       const spellings = new Map<string, number>();
@@ -130,6 +147,14 @@ export function groupBooksByAuthor(books: Book[]): AuthorGroup[] {
     if (b.key === "") return -1;
     return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
   });
+}
+
+/**
+ * Group the already-sorted books by folded author, preserving book order
+ * inside each group. Groups sort by folded key ascending, unknown last.
+ */
+export function groupBooksByAuthor(books: Book[]): AuthorGroup[] {
+  return groupFoldedBooksByAuthor(foldBooks(books));
 }
 
 /**

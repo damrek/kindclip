@@ -97,13 +97,13 @@
     });
   });
 
-  /** Accent- and case-insensitive containment, folded like the sidebar. */
-  function matches(label: string, query: string): boolean {
-    const needle = foldText(query.trim());
-    return needle === "" || foldText(label).includes(needle);
-  }
-
   const unknownAuthor = $derived(i18n.t("filters.unknownAuthor"));
+  const foldedAuthorNames = $derived(
+    new Map(authorGroups.map((group) => [group.key, foldText(group.name ?? unknownAuthor)])),
+  );
+  const foldedTagNames = $derived(new Map(tags.map((tag) => [tag.id, foldText(tag.name)])));
+  const authorNeedle = $derived(foldText(authorQuery.trim()));
+  const tagNeedle = $derived(foldText(tagQuery.replace(/^#/, "").trim()));
   const activePinnedAuthors = $derived(pinnedAuthors.filter((key) => authors.includes(key)));
   const activePinnedTags = $derived(pinnedTags.filter((id) => tagIds.includes(id)));
 
@@ -113,7 +113,10 @@
     );
     const seen = new Set(activePinnedAuthors);
     const rest = authorGroups.filter(
-      (group) => !seen.has(group.key) && matches(group.name ?? unknownAuthor, authorQuery),
+      (group) =>
+        !seen.has(group.key) &&
+        (authorNeedle === "" ||
+          (foldedAuthorNames.get(group.key) ?? "").includes(authorNeedle)),
     );
     return [...pinned, ...rest];
   });
@@ -121,7 +124,9 @@
     const pinned = activePinnedTags.flatMap((id) => tags.filter((tag) => tag.id === id));
     const seen = new Set(activePinnedTags);
     const rest = tags.filter(
-      (tag) => !seen.has(tag.id) && matches(tag.name, tagQuery.replace(/^#/, "")),
+      (tag) =>
+        !seen.has(tag.id) &&
+        (tagNeedle === "" || (foldedTagNames.get(tag.id) ?? "").includes(tagNeedle)),
     );
     return [...pinned, ...rest];
   });
