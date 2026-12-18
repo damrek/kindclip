@@ -27,12 +27,16 @@ pub(crate) fn validate_file_name(name: &str) -> Result<(), String> {
 /// Write the exported document to disk: the frontend picks the target
 /// path through the native save dialog and this command persists the contents.
 #[tauri::command]
-pub fn write_export_file(
+pub async fn write_export_file(
     grants: State<'_, PathGrants>,
     path: String,
     contents: String,
 ) -> Result<(), CommandError> {
-    write_export_file_at(&grants, &path, contents)
+    let grants = grants.inner().clone();
+    super::run_blocking("export", move || {
+        write_export_file_at(&grants, &path, contents)
+    })
+    .await
 }
 
 pub(crate) fn write_export_file_at(
@@ -102,12 +106,16 @@ pub struct ExportFile {
 
 /// Report which per-book targets already exist, before replacing anything.
 #[tauri::command]
-pub fn check_export_targets(
+pub async fn check_export_targets(
     grants: State<'_, PathGrants>,
     dir: String,
     names: Vec<String>,
 ) -> Result<Vec<String>, CommandError> {
-    check_export_targets_in(&grants, &dir, names)
+    let grants = grants.inner().clone();
+    super::run_blocking("export", move || {
+        check_export_targets_in(&grants, &dir, names)
+    })
+    .await
 }
 
 pub(crate) fn check_export_targets_in(
@@ -155,12 +163,16 @@ pub(crate) fn per_book_failure_message(index: usize, total: usize) -> String {
 /// Writes are per-file atomic, not all-or-nothing; a mid-run failure
 /// reports how many files were written.
 #[tauri::command]
-pub fn write_export_files(
+pub async fn write_export_files(
     grants: State<'_, PathGrants>,
     dir: String,
     files: Vec<ExportFile>,
 ) -> Result<usize, CommandError> {
-    write_export_files_in(&grants, &dir, files)
+    let grants = grants.inner().clone();
+    super::run_blocking("export", move || {
+        write_export_files_in(&grants, &dir, files)
+    })
+    .await
 }
 
 pub(crate) fn write_export_files_in(

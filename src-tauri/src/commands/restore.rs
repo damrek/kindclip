@@ -109,15 +109,20 @@ pub(crate) fn replace_database_with(
 /// process, so a swapped file can only be migrated on a fresh launch. The
 /// frontend closes its pool before invoking this command.
 #[tauri::command]
-pub fn restore_database_file(
+pub async fn restore_database_file(
     app: tauri::AppHandle,
     grants: State<'_, PathGrants>,
     backup_path: String,
 ) -> Result<(), CommandError> {
-    grants.check(PathUse::BackupSource, Path::new(&backup_path), "restore")?;
-    let db_path = db_path(&app)?;
-    restore_database_at(Path::new(&backup_path), Path::new(&db_path))
-        .map_err(|err| CommandError::new("restore", err))?;
+    let grants = grants.inner().clone();
+    let worker_app = app.clone();
+    super::run_blocking("restore", move || {
+        grants.check(PathUse::BackupSource, Path::new(&backup_path), "restore")?;
+        let db_path = db_path(&worker_app)?;
+        restore_database_at(Path::new(&backup_path), Path::new(&db_path))
+            .map_err(|err| CommandError::new("restore", err))
+    })
+    .await?;
     log::info!("restore: restarting the app to reopen the restored database");
     app.restart()
 }

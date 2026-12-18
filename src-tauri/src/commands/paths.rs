@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Deserialize;
 
@@ -32,8 +32,8 @@ impl PathUse {
     }
 }
 
-#[derive(Debug, Default)]
-pub(crate) struct PathGrants(Mutex<Grants>);
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PathGrants(Arc<Mutex<Grants>>);
 
 #[derive(Debug, Default)]
 struct Grants {

@@ -18,11 +18,12 @@ pub struct ParsedFile {
 
 /// Read `My Clippings.txt` from disk, hash it (dedupe key) and parse it.
 #[tauri::command]
-pub fn parse_clippings_file(
+pub async fn parse_clippings_file(
     grants: State<'_, PathGrants>,
     path: String,
 ) -> Result<ParsedFile, CommandError> {
-    parse_clippings_file_at(&grants, &path)
+    let grants = grants.inner().clone();
+    super::run_blocking("parse", move || parse_clippings_file_at(&grants, &path)).await
 }
 
 pub(crate) fn parse_clippings_file_at(

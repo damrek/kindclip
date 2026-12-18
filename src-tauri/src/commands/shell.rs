@@ -38,7 +38,7 @@ pub fn autostart_enabled(app: AppHandle) -> Result<bool, CommandError> {
         .map_err(|error| CommandError::new("autostart", error.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), CommandError> {
     let manager = app.autolaunch();
     let result = if enabled {

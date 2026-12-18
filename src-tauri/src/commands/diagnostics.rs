@@ -42,7 +42,7 @@ pub(crate) fn open_directory(
 }
 
 /// Open the diagnostic log directory in the system file manager.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_logs_dir(app: tauri::AppHandle) -> Result<(), CommandError> {
     use tauri::Manager;
 
@@ -58,7 +58,7 @@ pub fn open_logs_dir(app: tauri::AppHandle) -> Result<(), CommandError> {
 /// Used when the file itself cannot be revealed, for example before the first
 /// launch created it. The parent directory is resolved in Rust so the webview
 /// never needs to compute or request a filesystem path.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_db_dir(app: tauri::AppHandle) -> Result<(), CommandError> {
     let db_path = db_path(&app)?;
     let dir = Path::new(&db_path)
