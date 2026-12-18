@@ -260,7 +260,7 @@ pub fn backup_file_name(date: String) -> Result<String, CommandError> {
 }
 
 #[tauri::command]
-pub fn prepare_auto_backup(
+pub async fn prepare_auto_backup(
     app: tauri::AppHandle,
     grants: tauri::State<'_, PathGrants>,
     date: String,
@@ -272,8 +272,11 @@ pub fn prepare_auto_backup(
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    let paths = prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
-        .map_err(|err| CommandError::new("auto-backup", err))?;
+    let paths = super::run_blocking("auto-backup", move || {
+        prepare_auto_backup_at(&auto_backup_dir_at(&dir), &date)
+            .map_err(|err| CommandError::new("auto-backup", err))
+    })
+    .await?;
     grants.grant_offered(
         PathUse::BackupTarget,
         std::slice::from_ref(&PathBuf::from(&paths.temp_path)),
@@ -282,7 +285,7 @@ pub fn prepare_auto_backup(
 }
 
 #[tauri::command]
-pub fn list_auto_backups(
+pub async fn list_auto_backups(
     app: tauri::AppHandle,
     grants: tauri::State<'_, PathGrants>,
 ) -> Result<Vec<AutoBackup>, CommandError> {
@@ -293,8 +296,11 @@ pub fn list_auto_backups(
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    let snapshots = list_auto_backups_in(&auto_backup_dir_at(&dir))
-        .map_err(|err| CommandError::new("auto-backup", err))?;
+    let snapshots = super::run_blocking("auto-backup", move || {
+        list_auto_backups_in(&auto_backup_dir_at(&dir))
+            .map_err(|err| CommandError::new("auto-backup", err))
+    })
+    .await?;
     let paths: Vec<PathBuf> = snapshots
         .iter()
         .map(|snapshot| PathBuf::from(&snapshot.path))
@@ -305,14 +311,17 @@ pub fn list_auto_backups(
 
 /// Validate and rename the in-flight snapshot; never overwrites a snapshot.
 #[tauri::command]
-pub fn commit_auto_backup(temp_path: String, final_path: String) -> Result<(), CommandError> {
-    commit_auto_backup_at(Path::new(&temp_path), Path::new(&final_path))
-        .map_err(|err| CommandError::new("auto-backup", err))
+pub async fn commit_auto_backup(temp_path: String, final_path: String) -> Result<(), CommandError> {
+    super::run_blocking("auto-backup", move || {
+        commit_auto_backup_at(Path::new(&temp_path), Path::new(&final_path))
+            .map_err(|err| CommandError::new("auto-backup", err))
+    })
+    .await
 }
 
 /// Remove the snapshots selected by the retention policy plus stale temps.
 #[tauri::command]
-pub fn prune_auto_backups(
+pub async fn prune_auto_backups(
     app: tauri::AppHandle,
     keep: u32,
     candidates: Vec<String>,
@@ -324,9 +333,17 @@ pub fn prune_auto_backups(
             format!("cannot resolve app config dir: {err}"),
         )
     })?;
-    let dir = auto_backup_dir_at(&config_dir);
-    let paths: Vec<PathBuf> = candidates.iter().map(PathBuf::from).collect();
-    let report = prune_auto_backups_in(&dir, keep as usize, &paths, SystemTime::now());
+    let report = super::run_blocking("auto-backup", move || {
+        let dir = auto_backup_dir_at(&config_dir);
+        let paths: Vec<PathBuf> = candidates.iter().map(PathBuf::from).collect();
+        Ok(prune_auto_backups_in(
+            &dir,
+            keep as usize,
+            &paths,
+            SystemTime::now(),
+        ))
+    })
+    .await?;
     log::info!(
         "auto-backup: pruned {} snapshots ({} failed), removed {} stale temp files",
         report.deleted,

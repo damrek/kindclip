@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.9.1] - 2026-12-18
+
+### Fixed
+
+- **Responsiveness**: backups, restores, exports and parsing no longer freeze
+  the window while they run.
+- **Reminders**: a due notification arrives within a second instead of up to
+  ten.
+
 ## [2.9.0] - 2026-12-17
 
 ### Added

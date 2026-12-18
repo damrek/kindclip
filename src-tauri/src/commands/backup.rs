@@ -31,11 +31,15 @@ pub(crate) fn read_sqlite_magic(path: &Path) -> Result<u64, String> {
 }
 
 #[tauri::command]
-pub fn validate_backup_file(
+pub async fn validate_backup_file(
     grants: State<'_, PathGrants>,
     path: String,
 ) -> Result<u64, CommandError> {
-    validate_backup_file_at(&grants, &path)
+    let grants = grants.inner().clone();
+    super::run_blocking("invalid-backup", move || {
+        validate_backup_file_at(&grants, &path)
+    })
+    .await
 }
 
 pub(crate) fn validate_backup_file_at(
@@ -56,11 +60,15 @@ pub(crate) fn validate_backup_file_at(
 /// The native save dialog already asked the user to confirm an overwrite;
 /// this only clears a regular file or accepts a path that does not exist yet.
 #[tauri::command]
-pub fn clear_backup_target(
+pub async fn clear_backup_target(
     grants: State<'_, PathGrants>,
     path: String,
 ) -> Result<(), CommandError> {
-    clear_backup_target_at(&grants, &path)
+    let grants = grants.inner().clone();
+    super::run_blocking("backup-target", move || {
+        clear_backup_target_at(&grants, &path)
+    })
+    .await
 }
 
 pub(crate) fn clear_backup_target_at(grants: &PathGrants, path: &str) -> Result<(), CommandError> {
@@ -99,13 +107,17 @@ pub(crate) fn clear_backup_target_at(grants: &PathGrants, path: &str) -> Result<
 }
 
 #[tauri::command]
-pub fn write_backup_file(
+pub async fn write_backup_file(
     app: tauri::AppHandle,
     grants: State<'_, PathGrants>,
     path: String,
 ) -> Result<(), CommandError> {
-    let source = db_path(&app).map_err(|err| CommandError::new("diagnostics", err))?;
-    write_backup_file_at(&grants, &source, &path)
+    let grants = grants.inner().clone();
+    super::run_blocking("backup", move || {
+        let source = db_path(&app).map_err(|err| CommandError::new("diagnostics", err))?;
+        write_backup_file_at(&grants, &source, &path)
+    })
+    .await
 }
 
 pub(crate) fn write_backup_file_at(

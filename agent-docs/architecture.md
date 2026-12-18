@@ -27,7 +27,7 @@
 
 - **Reminder delivery** lives in `src-tauri/src/reminders.rs`, not the frontend.
   It is the one exception to the frontend owning application SQL: it polls every
-  10 s against the plugin-sql pool, marks `notified_at` before showing the
+  second against the plugin-sql pool, marks `notified_at` before showing the
   notification, and emits `reminders-delivered` so the UI refreshes. The pool
   only exists after the frontend calls `Database.load`, so delivery starts one
   tick after boot. The frontend only schedules and lists.

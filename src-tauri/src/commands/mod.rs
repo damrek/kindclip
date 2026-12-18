@@ -34,6 +34,16 @@ impl From<String> for CommandError {
     }
 }
 
+pub(crate) async fn run_blocking<T, F>(code: &'static str, task: F) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, CommandError> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|err| CommandError::new(code, err.to_string()))?
+}
+
 mod auto_backup;
 mod backup;
 mod diagnostics;

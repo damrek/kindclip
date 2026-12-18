@@ -43,6 +43,9 @@ the code contradicts it.
   the resolved target only as a second check. Matching on the canonical target
   alone lets a grant on a symlink authorise its target; requiring the path to
   still exist refuses a save target deleted after the pick.
+- Path-granted commands run on blocking threads by cloning `PathGrants`; its
+  `Arc<Mutex<Grants>>` keeps dialog, drop and snapshot grants in one shared
+  store. A plain mutex would make each cloned command copy a separate grant set.
 - `npm run dev` alone shows a placeholder instead of the app; use `npx tauri dev`.
 - The font-size preference scales the root font, so rem-sized UI (`w-56`, `text-sm`)
   grows with it; px constants used to size or place such UI drift at every
