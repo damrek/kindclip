@@ -5,7 +5,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_sql::{DbInstances, DbPool};
 
-const POLL: Duration = Duration::from_secs(10);
+const POLL: Duration = Duration::from_secs(1);
 const EXCERPT_LENGTH: usize = 120;
 const BATCH: i64 = 8;
 pub const EVENT: &str = "reminders-delivered";
@@ -239,6 +239,11 @@ mod tests {
         .await;
         assert!(result.is_err());
         assert_eq!(sent, 0);
+    }
+
+    #[test]
+    fn polls_every_second() {
+        assert_eq!(POLL, Duration::from_secs(1));
     }
 
     #[test]
