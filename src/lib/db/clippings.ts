@@ -202,7 +202,11 @@ export async function exportClippings(
   return withTags(port, rows.map(mapClippingRow));
 }
 
-export async function toggleFavorite(port: DbPort, clippingId: number): Promise<boolean> {  const rows = await port.select<{ clipping_id: number }>(
+export async function toggleFavorite(
+  port: DbPort,
+  clippingId: number,
+): Promise<boolean> {
+  const rows = await port.select<{ clipping_id: number }>(
     "SELECT clipping_id FROM favorites WHERE clipping_id = $1",
     [clippingId],
   );
