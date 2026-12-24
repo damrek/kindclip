@@ -8,9 +8,9 @@
   `noUnusedParameters`), Vite 8, Tailwind CSS 4 via the Vite plugin.
 - Tests and lint: Vitest 5 with Testing Library + jsdom; ESLint flat config and
   `svelte-check`; rustfmt and clippy.
-- Tauri plugins: dialog, clipboard-manager, opener, log, notification, updater,
-  process, window-state, autostart (Rust-side only); the tray uses the
-  `tray-icon` feature.
+- Tauri plugins: single-instance, dialog, clipboard-manager, opener, log,
+  notification, updater, process, sql, window-state, autostart (Rust-side only);
+  the tray uses the `tray-icon` feature.
 - Linux system packages are listed in the README.
 
 ## Dev and build

@@ -7,7 +7,6 @@ import {
   isFontScale,
   loadFontFamily,
   loadFontScale,
-  nextFontScale,
   resolveFontPercent,
   type FontScale,
 } from "./font";
@@ -26,15 +25,7 @@ describe("resolveFontPercent", () => {
   });
 });
 
-describe("nextFontScale", () => {
-  it("cycles through the five steps and wraps around", () => {
-    expect(nextFontScale("xs")).toBe("small");
-    expect(nextFontScale("small")).toBe("medium");
-    expect(nextFontScale("medium")).toBe("large");
-    expect(nextFontScale("large")).toBe("xl");
-    expect(nextFontScale("xl")).toBe("xs");
-  });
-
+describe("FONT_SCALES", () => {
   it("exposes the five supported scales in order", () => {
     expect(FONT_SCALES).toEqual(["xs", "small", "medium", "large", "xl"]);
   });

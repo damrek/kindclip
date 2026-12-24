@@ -25,7 +25,8 @@
   applied migration. When a query depends on a new migration, add it to the
   SQLite test's migration list.
 - Application SQL belongs only in `src/lib/db/`, except the Rust reminder
-  scheduler (`src-tauri/src/reminders.rs`), which must survive a hidden window.
+  scheduler (`src-tauri/src/reminders.rs`), which must survive a hidden window,
+  and the Rust backup command's `VACUUM INTO` (`src-tauri/src/commands/backup.rs`).
 
 ## Tauri surface
 
@@ -39,8 +40,9 @@
   through `pick_path`, which records the chosen path as a grant in `PathGrants`
   (`src-tauri/src/commands/paths.rs`). A command names its purpose (`PathUse`)
   and calls `PathGrants::check`; `parse_clippings_file`, `write_export_file`,
-  `check_export_targets`, `write_export_files`, `clear_backup_target`,
-  `validate_backup_file` and `restore_database_file` reject a target outside it.
+  `check_export_targets`, `write_export_files`, `write_backup_file`,
+  `clear_backup_target`, `validate_backup_file` and `restore_database_file`
+  reject a target outside it.
 - The grant store owns the source map: a path dropped on the window is an import
   source, and a snapshot listed by `list_auto_backups` is a backup source. A
   dialog pick replaces the previous grant for its purpose; source grants
