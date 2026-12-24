@@ -66,6 +66,12 @@ pub fn run() {
             sql: include_str!("../migrations/006_reminders.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "search_indexes",
+            sql: include_str!("../migrations/007_search_indexes.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

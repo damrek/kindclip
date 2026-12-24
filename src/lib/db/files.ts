@@ -155,9 +155,10 @@ export async function importParsedClippings(
  * Live count: `files.clipping_count` is import-time metadata only. */
 export async function listImportedFiles(port: DbPort): Promise<ImportedFile[]> {
   return port.select<ImportedFile>(
-    "SELECT f.id, f.path, f.imported_at, " +
-      "(SELECT COUNT(*) FROM clippings c WHERE c.file_id = f.id) AS clipping_count " +
-      "FROM files f ORDER BY f.imported_at DESC, f.id DESC",
+    "SELECT f.id, f.path, f.imported_at, COUNT(c.id) AS clipping_count " +
+      "FROM files f LEFT JOIN clippings c ON c.file_id = f.id " +
+      "GROUP BY f.id, f.path, f.imported_at " +
+      "ORDER BY f.imported_at DESC, f.id DESC",
   );
 }
 

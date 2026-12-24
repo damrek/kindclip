@@ -10,6 +10,7 @@ const MIGRATIONS = [
   "004_tags.sql",
   "005_search_folding.sql",
   "006_reminders.sql",
+  "007_search_indexes.sql",
 ];
 
 function schema(): string {
