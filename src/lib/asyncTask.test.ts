@@ -36,61 +36,30 @@ describe("AsyncTask", () => {
     expect(task.busy).toBe(false);
   });
 
-  it("logs the raw cause and reloads real state after a failure", async () => {
+  it("logs the raw cause under the given scope", async () => {
     const logged: string[] = [];
-    let reloads = 0;
     const task = new AsyncTask((scope) => logged.push(scope));
 
     await task.run(
       async () => {
         throw new Error("disk full");
       },
-      {
-        scope: "backup",
-        afterFailure: () => {
-          reloads += 1;
-        },
-      },
+      { scope: "backup" },
     );
 
     expect(logged).toEqual(["backup"]);
-    expect(reloads).toBe(1);
+    expect(task.error).toBe("disk full");
   });
 
-  it("keeps the failure message when the recovery reload also fails", async () => {
-    const task = new AsyncTask();
-    const outcome = await task.run(
-      async () => {
-        throw new Error("original");
-      },
-      {
-        afterFailure: () => {
-          throw new Error("reload failed");
-        },
-      },
-    );
-
-    expect(outcome.status).toBe("failed");
-    expect(task.error).toBe("original");
-    expect(task.busy).toBe(false);
-  });
-
-  it("sets the pending line, clears the previous error and runs the success hook", async () => {
+  it("sets the pending line and clears the previous error", async () => {
     const task = new AsyncTask();
     task.error = "old error";
     task.status = "old status";
-    let done = 0;
 
-    const outcome = await task.run(async () => "ok", {
-      pending: "saving…",
-      afterSuccess: () => {
-        done += 1;
-      },
-    });
+    const outcome = await task.run(async () => "ok", { pending: "saving…" });
 
     expect(outcome).toEqual({ status: "done", value: "ok" });
     expect(task.status).toBe("saving…");
     expect(task.error).toBeNull();
-    expect(done).toBe(1);
   });
 });

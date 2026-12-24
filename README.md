@@ -90,7 +90,7 @@ screenshots, palettes and downloads.
 
 ## Development
 
-**Requirements**: Node.js 22.22+, 24.15+ or 26+, and a stable Rust toolchain.
+**Requirements**: Node.js `^22.22.2 || ^24.15.0 || >=26`, and a stable Rust toolchain.
 
 ```bash
 # Linux build deps (Ubuntu)
@@ -113,9 +113,10 @@ Comments are banned outside the shrinking `.comments-baseline.json`; delete one 
 Component tests opt into jsdom via `// @vitest-environment jsdom` and `src/test/component.ts`;
 dialogs also run axe-core checks through `src/test/a11y.ts`.
 
-CI runs on every PR and `main`; all three matrix jobs are required and Ubuntu also runs
-`npm run coverage` with the floors in `vite.config.ts`. Releases run from
-`workflow_dispatch` or a `v*` tag, refuse commits outside `main` or mismatched versions,
+CI runs on every PR and on `main` (docs-only pushes to `main` skip it); all three matrix
+jobs are required and Ubuntu also runs `npm run coverage` with the floors in
+`vite.config.ts`. Releases run from `workflow_dispatch` or a `v*` tag, refuse commits
+outside `main` or mismatched versions,
 build every platform and publish the CHANGELOG section. Windows ships NSIS `.exe` only;
 macOS and Windows artifacts are unsigned (Gatekeeper/SmartScreen warnings).
 

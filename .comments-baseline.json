@@ -65,7 +65,7 @@
     "src/lib/app/updates.svelte.ts": 12,
     "src/lib/app/updates.test.ts": 5,
     "src/lib/app/viewModel.ts": 7,
-    "src/lib/asyncTask.svelte.ts": 8,
+    "src/lib/asyncTask.svelte.ts": 4,
     "src/lib/backup.test.ts": 1,
     "src/lib/backup.ts": 14,
     "src/lib/ci-workflows.test.ts": 48,

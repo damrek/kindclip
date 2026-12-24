@@ -22,11 +22,6 @@ export function resolveFontPercent(scale: FontScale): number {
   return PERCENTS[scale] ?? 100;
 }
 
-export function nextFontScale(scale: FontScale): FontScale {
-  const index = FONT_SCALES.indexOf(scale);
-  return FONT_SCALES[(index + 1) % FONT_SCALES.length] ?? "medium";
-}
-
 /** Set the root font size so every rem-based style scales with it. */
 export function applyFontScale(element: HTMLElement, scale: FontScale): void {
   element.style.fontSize = `${resolveFontPercent(scale)}%`;

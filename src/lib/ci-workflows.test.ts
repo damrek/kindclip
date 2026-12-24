@@ -86,6 +86,15 @@ describe("release and CI workflow invariants", () => {
     );
   });
 
+  it("does not duplicate test or formatting work on the ubuntu leg", () => {
+    expect(ciWorkflow).toMatch(
+      /if: matrix\.platform != 'ubuntu-22\.04'\n\s+run: npm run test/,
+    );
+    expect(ciWorkflow).toMatch(
+      /if: matrix\.platform == 'ubuntu-22\.04'\n\s+run: cargo fmt --check/,
+    );
+  });
+
   it("keeps the release gate steps, tests after the frontend build", () => {
     expect(releaseWorkflow).toContain("Sync version from resolved release");
     expect(releaseWorkflow).toContain("libwebkit2gtk-4.1-dev");

@@ -11,17 +11,13 @@ export type TaskOutcome<T> =
   | { status: "failed"; error: unknown }
   | { status: "skipped" };
 
-export interface TaskOptions<T> {
+export interface TaskOptions {
   /** Status shown while the action runs; omit to keep the previous line. */
   pending?: string | null;
   /** Message for `error`; defaults to `describeError`. */
   describe?: (cause: unknown) => string;
-  /** Runs after a failure, before `busy` clears (e.g. reload real state). */
-  afterFailure?: () => Promise<void> | void;
   /** Diagnostic scope; the injected logger records the raw cause. */
   scope?: string;
-  /** Runs before `busy` clears, once the action succeeded. */
-  afterSuccess?: (value: T) => void;
 }
 
 export class AsyncTask {
@@ -36,7 +32,7 @@ export class AsyncTask {
     this.status = null;
   }
 
-  async run<T>(action: () => Promise<T>, options: TaskOptions<T> = {}): Promise<TaskOutcome<T>> {
+  async run<T>(action: () => Promise<T>, options: TaskOptions = {}): Promise<TaskOutcome<T>> {
     if (this.busy) return { status: "skipped" };
     this.busy = true;
     this.error = null;
@@ -44,19 +40,11 @@ export class AsyncTask {
       this.status = options.pending;
     }
     try {
-      const value = await action();
-      options.afterSuccess?.(value);
-      return { status: "done", value };
+      return { status: "done", value: await action() };
     } catch (error) {
       this.error = (options.describe ?? describeError)(error);
       if (options.scope !== undefined) {
         this.log?.(options.scope, error);
-      }
-      try {
-        await options.afterFailure?.();
-      } catch {
-        // The original failure stays on screen; a failed recovery reload is
-        // logged by the callback itself.
       }
       return { status: "failed", error };
     } finally {

@@ -345,10 +345,8 @@ export type CountNoun =
   | "clipping"
   | "book"
   | "tag"
-  | "file"
   | "duplicate"
   | "skipped"
-  | "snapshot"
   | "author";
 
 interface NounForms {
@@ -361,50 +359,40 @@ const NOUN_FORMS: Record<Locale, Record<CountNoun, NounForms>> = {
     clipping: { one: "clipping", other: "clippings" },
     book: { one: "libro", other: "libros" },
     tag: { one: "etiqueta", other: "etiquetas" },
-    file: { one: "archivo", other: "archivos" },
     duplicate: { one: "duplicado", other: "duplicados" },
     skipped: { one: "omitido", other: "omitidos" },
-    snapshot: { one: "copia", other: "copias" },
     author: { one: "autor", other: "autores" },
   },
   en: {
     clipping: { one: "clipping", other: "clippings" },
     book: { one: "book", other: "books" },
     tag: { one: "tag", other: "tags" },
-    file: { one: "file", other: "files" },
     duplicate: { one: "duplicate", other: "duplicates" },
     skipped: { one: "skipped", other: "skipped" },
-    snapshot: { one: "snapshot", other: "snapshots" },
     author: { one: "author", other: "authors" },
   },
   fr: {
     clipping: { one: "clipping", other: "clippings" },
     book: { one: "livre", other: "livres" },
     tag: { one: "étiquette", other: "étiquettes" },
-    file: { one: "fichier", other: "fichiers" },
     duplicate: { one: "doublon", other: "doublons" },
     skipped: { one: "ignoré", other: "ignorés" },
-    snapshot: { one: "copie", other: "copies" },
     author: { one: "auteur", other: "auteurs" },
   },
   de: {
     clipping: { one: "Clipping", other: "Clippings" },
     book: { one: "Buch", other: "Bücher" },
     tag: { one: "Tag", other: "Tags" },
-    file: { one: "Datei", other: "Dateien" },
     duplicate: { one: "Duplikat", other: "Duplikate" },
     skipped: { one: "übersprungen", other: "übersprungen" },
-    snapshot: { one: "Sicherung", other: "Sicherungen" },
     author: { one: "Autor", other: "Autoren" },
   },
   it: {
     clipping: { one: "clipping", other: "clippings" },
     book: { one: "libro", other: "libri" },
     tag: { one: "etichetta", other: "etichette" },
-    file: { one: "file", other: "file" },
     duplicate: { one: "duplicato", other: "duplicati" },
     skipped: { one: "saltato", other: "saltati" },
-    snapshot: { one: "copia", other: "copie" },
     author: { one: "autore", other: "autori" },
   },
 };

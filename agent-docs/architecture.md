@@ -8,7 +8,8 @@
   `src/lib/*.ts`.
 - **`src/lib/db/`** is the only frontend place with SQL. It calls
   `tauri-plugin-sql` through the `DbPort` seam, and everything imports from the
-  `src/lib/db` barrel, never a submodule.
+  `src/lib/db` barrel, never a submodule. On the Rust side, only the reminder
+  scheduler and the backup command's `VACUUM INTO` execute SQL.
 - **Rust** (`src-tauri/`): the Tauri 2 shell owns file I/O plus import/export and
   backup commands, not the rest of the application data. Commands reject with
   `{ code, message }` (`CommandError`), which the frontend formats with
