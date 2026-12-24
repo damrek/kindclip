@@ -130,7 +130,7 @@ src/                        # Svelte 5 + Tailwind v4 frontend
   components/               # BookSidebar, ClippingCard, dialogs, …
 src-tauri/
   src/                      # plugin/command registration, file I/O
-  migrations/               # 001 init … 006 reminders
+  migrations/               # 001 init … 007 search indexes
   capabilities/             # least privilege: sql, dialog, clipboard, opener, log, notification, updater, process
 crates/clippings-parser/    # pure My Clippings.txt parser (no Tauri deps)
 ```
