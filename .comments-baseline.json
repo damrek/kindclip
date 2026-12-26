@@ -25,7 +25,7 @@
     "src-tauri/src/commands/restore.rs": 17,
     "src-tauri/src/commands/test_support.rs": 5,
     "src-tauri/src/lib.rs": 10,
-    "src/App.svelte": 34,
+    "src/App.svelte": 33,
     "src/app.css": 10,
     "src/components/BookSidebar.svelte": 3,
     "src/components/ClippingCard.svelte": 3,
