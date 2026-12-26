@@ -125,9 +125,10 @@ macOS and Windows artifacts are unsigned (Gatekeeper/SmartScreen warnings).
 ```
 src/                        # Svelte 5 + Tailwind v4 frontend
   App.svelte                # shell: layout, dialogs and list orchestration
-  lib/                      # domain modules (filters, sorting, library, reading, …)
+  features/                 # one folder per feature: components, helpers and state
+  shared/                   # code used by two or more features
     db/                     # data layer split by entity
-  components/               # BookSidebar, ClippingCard, dialogs, …
+    components/             # HighlightedText, Icon, Modal, ScrollFadeOverlay, Switch
 src-tauri/
   src/                      # plugin/command registration, file I/O
   migrations/               # 001 init … 007 search indexes
