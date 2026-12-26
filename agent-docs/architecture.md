@@ -3,12 +3,14 @@
 ## Layers
 
 - **Frontend** (`src/`): Svelte 5 + TypeScript owns the UI and all application
-  SQL. `src/App.svelte` orchestrates at the top, rune-based state and
-  orchestration live in `src/lib/app/*.svelte.ts`, and pure logic in
-  `src/lib/*.ts`.
-- **`src/lib/db/`** is the only frontend place with SQL. It calls
+  SQL. `src/App.svelte` orchestrates at the top. Feature code lives in
+  `src/features/<feature>/`: Svelte components beside their pure helpers, with
+  rune-based state and orchestration in `state/*.svelte.ts`. Code shared by two
+  or more features lives in `src/shared/` (`components/`, `db/`, `state/`, and
+  root utilities).
+- **`src/shared/db/`** is the only frontend place with SQL. It calls
   `tauri-plugin-sql` through the `DbPort` seam, and everything imports from the
-  `src/lib/db` barrel, never a submodule. On the Rust side, only the reminder
+  `src/shared/db` barrel, never a submodule. On the Rust side, only the reminder
   scheduler and the backup command's `VACUUM INTO` execute SQL.
 - **Rust** (`src-tauri/`): the Tauri 2 shell owns file I/O plus import/export and
   backup commands, not the rest of the application data. Commands reject with

@@ -1,25 +1,25 @@
 <script lang="ts">
-  import AppActiveChips from "./components/AppActiveChips.svelte";
-  import AppDropOverlay from "./components/AppDropOverlay.svelte";
-  import AppEmptyState from "./components/AppEmptyState.svelte";
-  import AppHeader from "./components/AppHeader.svelte";
-  import AppResetDialog from "./components/AppResetDialog.svelte";
-  import AppSidebar from "./components/AppSidebar.svelte";
-  import ClippingCard from "./components/ClippingCard.svelte";
-  import CommandPalette from "./components/CommandPalette.svelte";
-  import ExportDialog from "./components/ExportDialog.svelte";
-  import FilterMenu from "./components/FilterMenu.svelte";
-  import Icon from "./components/Icon.svelte";
-  import LibraryDialog from "./components/LibraryDialog.svelte";
-  import ListSkeleton from "./components/ListSkeleton.svelte";
-  import Pagination from "./components/Pagination.svelte";
-  import PreferencesDialog from "./components/PreferencesDialog.svelte";
-  import ReminderDialog from "./components/ReminderDialog.svelte";
-  import RemindersDialog from "./components/RemindersDialog.svelte";
-  import ReadingView from "./components/ReadingView.svelte";
-  import RestoreDialog from "./components/RestoreDialog.svelte";
-  import StatsDialog from "./components/StatsDialog.svelte";
-  import UpdateDialog from "./components/UpdateDialog.svelte";
+  import AppActiveChips from "./features/clippings/AppActiveChips.svelte";
+  import AppDropOverlay from "./features/transfer/AppDropOverlay.svelte";
+  import AppEmptyState from "./features/clippings/AppEmptyState.svelte";
+  import AppHeader from "./features/shell/AppHeader.svelte";
+  import AppResetDialog from "./features/clippings/AppResetDialog.svelte";
+  import AppSidebar from "./features/shell/AppSidebar.svelte";
+  import ClippingCard from "./features/clippings/ClippingCard.svelte";
+  import CommandPalette from "./features/shell/CommandPalette.svelte";
+  import ExportDialog from "./features/transfer/ExportDialog.svelte";
+  import FilterMenu from "./features/clippings/FilterMenu.svelte";
+  import Icon from "./shared/components/Icon.svelte";
+  import LibraryDialog from "./features/library/LibraryDialog.svelte";
+  import ListSkeleton from "./features/clippings/ListSkeleton.svelte";
+  import Pagination from "./features/clippings/Pagination.svelte";
+  import PreferencesDialog from "./features/preferences/PreferencesDialog.svelte";
+  import ReminderDialog from "./features/reminders/ReminderDialog.svelte";
+  import RemindersDialog from "./features/reminders/RemindersDialog.svelte";
+  import ReadingView from "./features/reading/ReadingView.svelte";
+  import RestoreDialog from "./features/backup/RestoreDialog.svelte";
+  import StatsDialog from "./features/stats/StatsDialog.svelte";
+  import UpdateDialog from "./features/updates/UpdateDialog.svelte";
   import { getVersion } from "@tauri-apps/api/app";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { invoke } from "@tauri-apps/api/core";
@@ -27,14 +27,14 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onDestroy, onMount, setContext, tick } from "svelte";
-  import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
+  import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./shared/i18n";
   import {
     readSidebarOpen,
     readSidebarView,
     saveSidebarOpen,
     saveSidebarView,
     type SidebarView,
-  } from "./lib/sidebar";
+  } from "./features/shell/sidebar";
   import {
     exportClippings,
     getDb,
@@ -42,13 +42,13 @@
     type DbPort,
     type ImportedFile,
     type TagCount,
-  } from "./lib/db";
-  import { runImportFlow } from "./lib/importer";
-  import { describeError, logger } from "./lib/log";
-  import { revealDbLocation, tauriDbLocationDeps } from "./lib/db-location";
-  import type { ExportFormat } from "./lib/exporter";
-  import { withoutTagId } from "./lib/library";
-  import type { ReadingDirection } from "./lib/reading";
+  } from "./shared/db";
+  import { runImportFlow } from "./features/transfer/importer";
+  import { describeError, logger } from "./shared/log";
+  import { revealDbLocation, tauriDbLocationDeps } from "./features/shell/db-location";
+  import type { ExportFormat } from "./features/transfer/exporter";
+  import { withoutTagId } from "./shared/library";
+  import type { ReadingDirection } from "./features/reading/reading";
   import {
     isInteractiveTarget,
     isPaletteCombo,
@@ -56,31 +56,31 @@
     resolveShortcut,
     stepSelection,
     type SelectionDirection,
-  } from "./lib/shortcuts";
-  import type { BookSortKey } from "./lib/sorting";
-  import type { Book, ClippingKind, ClippingRow } from "./lib/types";
-  import type { ReminderItem } from "./lib/reminders";
-  import { createBookShelf, createClippingList } from "./lib/app/catalog.svelte";
-  import { createPreferences } from "./lib/app/preferences.svelte";
-  import { createReminders } from "./lib/app/reminders.svelte";
-  import { createReadingState } from "./lib/app/reading.svelte";
-  import { createLibraryPanel } from "./lib/app/library.svelte";
-  import { createSnapshotState } from "./lib/app/snapshot.svelte";
-  import { createUpdatePanel } from "./lib/app/updates.svelte";
-  import { createImportState, type ImportRunner } from "./lib/app/import.svelte";
-  import { createExportState } from "./lib/app/export.svelte";
-  import { createStatsState } from "./lib/app/stats.svelte";
-  import { createClippingActions } from "./lib/app/actions.svelte";
-  import { LoadingCue } from "./lib/app/loadingCue.svelte";
-  import { createViewModel } from "./lib/app/viewModel";
-  import { ShellBoot } from "./lib/app/boot.svelte";
-  import { escapeLayer, Overlays } from "./lib/app/overlays.svelte";
+  } from "./shared/shortcuts";
+  import type { BookSortKey } from "./shared/sorting";
+  import type { Book, ClippingKind, ClippingRow } from "./shared/types";
+  import type { ReminderItem } from "./shared/reminders";
+  import { createBookShelf, createClippingList } from "./features/clippings/state/catalog.svelte";
+  import { createPreferences } from "./features/preferences/state/preferences.svelte";
+  import { createReminders } from "./features/reminders/state/reminders.svelte";
+  import { createReadingState } from "./features/reading/state/reading.svelte";
+  import { createLibraryPanel } from "./features/library/state/library.svelte";
+  import { createSnapshotState } from "./features/backup/state/snapshot.svelte";
+  import { createUpdatePanel } from "./features/updates/state/updates.svelte";
+  import { createImportState, type ImportRunner } from "./features/transfer/state/import.svelte";
+  import { createExportState } from "./features/transfer/state/export.svelte";
+  import { createStatsState } from "./features/stats/state/stats.svelte";
+  import { createClippingActions } from "./features/clippings/state/actions.svelte";
+  import { LoadingCue } from "./features/shell/state/loadingCue.svelte";
+  import { createViewModel } from "./features/clippings/state/viewModel";
+  import { ShellBoot } from "./features/shell/state/boot.svelte";
+  import { escapeLayer, Overlays } from "./shared/state/overlays.svelte";
   import {
     dispatchEscape,
     dispatchShortcut,
     type EscapeHandlers,
     type ShortcutHandlers,
-  } from "./lib/app/keyboard";
+  } from "./features/shell/state/keyboard";
 
   async function withPort<T>(run: (port: DbPort) => Promise<T>): Promise<T> {
     return run(await getDb());

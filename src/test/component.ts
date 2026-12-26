@@ -1,6 +1,6 @@
 /** Test seams a component needs: the browser stubs jsdom lacks and the i18n
  * context the app provides. */
-import { translate, type I18nContext, type Locale } from "../lib/i18n";
+import { translate, type I18nContext, type Locale } from "../shared/i18n";
 
 /** jsdom lacks ResizeObserver and Element.scrollTo, and the shell needs both.
  * Idempotent. */

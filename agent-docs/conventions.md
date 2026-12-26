@@ -12,7 +12,7 @@
 
 ## i18n
 
-- Every UI string goes through `src/lib/i18n.ts` in five locales — `es`
+- Every UI string goes through `src/shared/i18n.ts` in five locales — `es`
   (default), `en`, `fr`, `de`, `it`. Every locale needs identical keys and no
   empty values.
 - Native dialogs are no exception: `tauriImportDeps(t)` receives the active
@@ -24,7 +24,7 @@
   registered in the migration vector in `src-tauri/src/lib.rs`. Never edit an
   applied migration. When a query depends on a new migration, add it to the
   SQLite test's migration list.
-- Application SQL belongs only in `src/lib/db/`, except the Rust reminder
+- Application SQL belongs only in `src/shared/db/`, except the Rust reminder
   scheduler (`src-tauri/src/reminders.rs`), which must survive a hidden window,
   and the Rust backup command's `VACUUM INTO` (`src-tauri/src/commands/backup.rs`).
 

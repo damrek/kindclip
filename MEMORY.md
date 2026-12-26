@@ -10,8 +10,9 @@ the code contradicts it.
 - The Svelte 5 frontend owns the UI and all application SQL; Rust owns file I/O
   plus import/export/backup. The Rust reminder scheduler is the deliberate
   exception, because delivery must survive a hidden window.
-- No router or state library: `src/App.svelte` orchestrates,
-  `src/lib/app/*.svelte.ts` holds rune state, `src/lib/*.ts` holds pure logic.
+- No router or state library: `src/App.svelte` orchestrates, feature code lives
+  in `src/features/<feature>/` (state in `state/*.svelte.ts`), and code used by
+  two or more features lives in `src/shared/`.
 - No Prettier and no `tailwind.config`; Tailwind CSS 4 runs through the Vite
   plugin.
 - `docs/` is the hand-written GitHub Pages site, published as-is with no build.

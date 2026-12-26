@@ -13,7 +13,7 @@
   checked version files. It recomputes the bump from commits since the last tag,
   so the release commit must be the branch's last change: a `feat`/`fix` after a
   `chore(release)` needs a new version with the changelog section rewritten, not
-  a second section. `src/lib/release-version.test.ts` pins both lockfiles and the
+  a second section. `src/shared/release-version.test.ts` pins both lockfiles and the
   docs badge to `package.json`, so the next drift fails a test.
 
 ## Signing and updates
@@ -28,7 +28,7 @@
 ## Tested text
 
 - `.github/workflows/*.yml` and `tauri.conf.json` are asserted textually by
-  `src/lib/ci-workflows.test.ts`; update that test with workflow changes.
-  `src/lib/comment-ratchet.test.ts` guards the comment tooling.
+  `src/shared/ci-workflows.test.ts`; update that test with workflow changes.
+  `src/shared/comment-ratchet.test.ts` guards the comment tooling.
 - The PR template asks for a one-line user-facing release note; it becomes the
   CHANGELOG entry at release time.

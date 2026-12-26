@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { UpdatePanel } from "../lib/app/updates.svelte";
+  import type { UpdatePanel } from "../features/updates/state/updates.svelte";
 
   const { panel }: { panel: UpdatePanel } = $props();
 </script>

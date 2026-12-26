@@ -17,7 +17,7 @@ TypeScript UI in `src/`, a Rust shell in `src-tauri/`, and a pure parser crate i
 
 - **No new comments.** The ratchet in `.comments-baseline.json` may only shrink.
   After deleting a comment, run `npm run comments:update`.
-- **Every UI string goes through `src/lib/i18n.ts`** in all five locales — `es`
+- **Every UI string goes through `src/shared/i18n.ts`** in all five locales — `es`
   (default), `en`, `fr`, `de`, `it`; identical key sets, no empty values.
 
 ## Where to look next
