@@ -34,7 +34,6 @@
     "src/components/FilterMenu.svelte": 2,
     "src/components/HighlightedText.svelte": 1,
     "src/components/Icon.svelte": 3,
-    "src/components/LibraryDialog.svelte": 4,
     "src/components/LibraryDialog.test.ts": 2,
     "src/components/Modal.svelte": 4,
     "src/components/ReadingView.svelte": 5,
