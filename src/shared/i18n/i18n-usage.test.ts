@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { DICTIONARIES } from "./i18n";
+import { DICTIONARIES } from "./index";
 
 const DYNAMIC_PREFIXES = ["kind.", "theme.", "font.", "fontFamily.", "density."];
 const PLURAL_SUFFIXES = [".one", ".other"];
 
-const sources = import.meta.glob("../**/*.{svelte,ts,js,mjs}", {
+const sources = import.meta.glob("../../**/*.{svelte,ts,js,mjs}", {
   query: "?raw",
   import: "default",
   eager: true,
 }) as Record<string, string>;
 
 const corpus = Object.entries(sources)
-  .filter(([path]) => !/(^|\/)i18n\.ts$/.test(path))
+  .filter(([path]) => !/(^|\/)i18n\/index\.ts$/.test(path))
   .map(([, text]) => text)
   .join("\n");
 

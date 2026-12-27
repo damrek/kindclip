@@ -8,7 +8,7 @@ import {
   translate,
   type I18nKey,
   type Locale,
-} from "./i18n";
+} from "./index";
 
 describe("LOCALES", () => {
   it("supports es, en, fr, de and it", () => {

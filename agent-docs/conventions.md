@@ -12,7 +12,7 @@
 
 ## i18n
 
-- Every UI string goes through `src/shared/i18n.ts` in five locales — `es`
+- Every UI string goes through `src/shared/i18n/` (logic in `index.ts`, one `<locale>.json` per locale) in five locales — `es`
   (default), `en`, `fr`, `de`, `it`. Every locale needs identical keys and no
   empty values.
 - Native dialogs are no exception: `tauriImportDeps(t)` receives the active
