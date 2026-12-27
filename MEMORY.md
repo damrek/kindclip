@@ -22,6 +22,10 @@ the code contradicts it.
   and spacing/dimension utilities returning to components.
 - Signing keys (`TAURI_SIGNING_PRIVATE_KEY*`) are never committed; only the
   public key is embedded in `tauri.conf.json`.
+- The workspace dev profile keeps `line-tables-only` debug info for workspace
+  crates and drops it for dependencies (`Cargo.toml`). Dependency debug info was
+  the cold-build bottleneck: `cargo build --timings` dropped from 86s to 76s and
+  the `kindclip` lib from 10.7s to 6.0s. Release builds use a separate profile.
 - `odd/`, `.atl/`, `.svelte-check/` and logs are local or generated — never treat
   them as source.
 
