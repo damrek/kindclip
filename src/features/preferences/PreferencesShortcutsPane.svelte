@@ -20,12 +20,12 @@
       : ""}
   >
     {#if state.searching}
-      <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
+      <h3 class="text-ui font-semibold text-fg">{i18n.t("prefs.shortcuts")}</h3>
     {/if}
 
     <PreferenceSection id="prefs-shortcuts" label="shortcuts.title" spacing="mt-3">
       <ShortcutList filter={state.shortcutFilter} />
-      <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">{i18n.t("shortcuts.hint")}</p>
+      <p class="px-3 py-2 text-caption text-fg-subtle">{i18n.t("shortcuts.hint")}</p>
     </PreferenceSection>
   </div>
 {/if}

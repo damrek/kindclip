@@ -116,7 +116,7 @@
       <span class="min-w-0 truncate">{label}</span>
       {#if authorTotal !== undefined && authorTotal > 0}
         <span
-          class="text-[0.65rem] font-normal tabular-nums text-fg-subtle"
+          class="text-caption font-normal tabular-nums text-fg-subtle"
           aria-label={countText(i18n.locale, "author", authorTotal)}
           title={countText(i18n.locale, "author", authorTotal)}
         >
@@ -126,7 +126,7 @@
     </span>
     {#if selected > 0}
       <span
-        class="shrink-0 rounded-full bg-surface-inset px-1.5 text-[0.65rem] leading-4 tabular-nums"
+        class="shrink-0 rounded-full bg-surface-inset px-1.5 text-caption leading-4 tabular-nums"
         aria-label={i18n.t("filters.selectedCount", { count: selected })}
         title={i18n.t("filters.selectedCount", { count: selected })}
       >
@@ -210,7 +210,7 @@
               checked={kinds.includes(option)}
               label={i18n.t(`kind.${option}`)}
               onchange={() => onToggleKind(option)}
-              class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+              class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-ui hover:bg-surface-hover"
             >
               <Icon name={KIND_ICONS[option]} class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
               <span class="min-w-0 flex-1 truncate">{i18n.t(`kind.${option}`)}</span>
@@ -228,7 +228,7 @@
             checked={favoritesOnly}
             label={i18n.t("fav.toggle")}
             onchange={onToggleFavorites}
-            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-ui hover:bg-surface-hover"
           >
             <Icon name="star" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
             <span class="min-w-0 flex-1 truncate">{i18n.t("fav.toggle")}</span>
@@ -237,7 +237,7 @@
             checked={editedOnly}
             label={i18n.t("edit.toggle")}
             onchange={onToggleEdited}
-            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] hover:bg-surface-hover"
+            class="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-ui hover:bg-surface-hover"
           >
             <Icon name="edit" class="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
             <span class="min-w-0 flex-1 truncate">{i18n.t("edit.toggle")}</span>

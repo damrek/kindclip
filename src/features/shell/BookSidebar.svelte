@@ -355,11 +355,11 @@
             >
               <span class="min-w-0">
                 <span
-                  class="block truncate text-[0.7rem] leading-4 font-semibold tracking-[0.08em] uppercase text-fg-muted"
+                  class="block truncate text-caption leading-4 font-semibold tracking-caps uppercase text-fg-muted"
                 >
                   {group.name ?? i18n.t("filters.unknownAuthor")}
                 </span>
-                <span class="block truncate text-[0.65rem] leading-4 text-fg-subtle">
+                <span class="block truncate text-caption leading-4 text-fg-subtle">
                   {i18n.t("sidebar.groupCounts", {
                     books: countText(i18n.locale, "book", group.bookCount),
                     clippings: countText(i18n.locale, "clipping", group.clippingCount),
@@ -435,7 +435,7 @@
       <Icon name="bell" />
       {#if reminderCount > 0}
         <span
-          class="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 text-[10px] tabular-nums text-inverse-fg"
+          class="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 text-micro tabular-nums text-inverse-fg"
           aria-hidden="true"
         >
           {reminderCount}

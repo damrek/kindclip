@@ -16,7 +16,7 @@
 </script>
 
 <section class={spacing} aria-labelledby={id}>
-  <h3 id={id} class="text-[0.6875rem] font-medium text-fg-muted">{i18n.t(label)}</h3>
+  <h3 id={id} class="text-caption font-medium text-fg-muted">{i18n.t(label)}</h3>
   <div class={CARD}>
     {@render children()}
   </div>

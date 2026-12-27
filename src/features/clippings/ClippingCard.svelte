@@ -86,11 +86,11 @@
       <textarea
         bind:value={card.draft}
         rows="4"
-        class="min-w-0 flex-1 resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-[15px] leading-relaxed text-fg outline-none focus:border-accent"
+        class="min-w-0 flex-1 resize-y rounded-xl border border-accent bg-accent-soft/50 p-3 text-editor leading-relaxed text-fg outline-none focus:border-accent"
       ></textarea>
     {:else if card.displayContent}
       <blockquote
-        class="min-w-0 flex-1 border-l-2 border-accent pl-4 text-[17px] leading-[1.6] font-medium text-fg"
+        class="min-w-0 flex-1 border-l-2 border-accent pl-4 text-quote font-medium text-fg"
       >
         <HighlightedText text={card.displayContent} {query} />
       </blockquote>

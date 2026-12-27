@@ -15,7 +15,7 @@
     {#if segment.kind === "strong"}
       <strong class="font-medium text-fg">{segment.text}</strong>
     {:else if segment.kind === "code"}
-      <code class="rounded bg-surface-hover px-1 py-0.5 font-mono text-[0.86em] text-fg">
+      <code class="rounded bg-surface-hover px-1 py-0.5 font-mono text-code text-fg">
         {segment.text}
       </code>
     {:else if segment.kind === "link"}

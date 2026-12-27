@@ -99,7 +99,7 @@
     class="flex shrink-0 items-center justify-between gap-4 border-b border-line-subtle py-2.5 pr-2.5 pl-4"
   >
     <div class="flex min-w-0 flex-1 items-center gap-3">
-      <h2 class="shrink-0 text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.title")}</h2>
+      <h2 class="shrink-0 text-ui font-semibold text-fg">{i18n.t("prefs.title")}</h2>
       <div class="relative w-full max-w-64">
         <Icon
           name="search"
@@ -117,7 +117,7 @@
               state.query = "";
             }
           }}
-          class="h-8 w-full appearance-none rounded-lg border border-line bg-surface-inset pr-8 pl-8 text-[0.75rem] text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
+          class="h-8 w-full appearance-none rounded-lg border border-line bg-surface-inset pr-8 pl-8 text-small text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
         />
         {#if state.searching}
           <button
@@ -160,7 +160,7 @@
           tabindex={state.panel === item.id ? 0 : -1}
           onclick={() => state.selectPanel(item.id)}
           onkeydown={(event) => state.onTabKeydown(event, index)}
-          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {state.panel ===
+          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-ui transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent {state.panel ===
           item.id
             ? 'bg-surface-active font-medium text-fg'
             : 'text-fg-muted hover:bg-surface-hover hover:text-fg'}"
@@ -186,7 +186,7 @@
           class="outline-none"
         >
           {#if state.searching && state.matchedPanels.size === 0}
-            <p class="py-10 text-center text-[0.8125rem] text-fg-subtle">
+            <p class="py-10 text-center text-ui text-fg-subtle">
               {i18n.t("prefs.searchEmpty", { query: state.query.trim() })}
             </p>
           {/if}

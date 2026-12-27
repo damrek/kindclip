@@ -22,6 +22,6 @@
     class="flex cursor-pointer items-center gap-3 px-3 py-2.5"
   >
     <Icon name={icon} class="size-4 shrink-0 text-fg-subtle" />
-    <span class="min-w-0 flex-1 text-[0.8125rem] text-fg">{title}</span>
+    <span class="min-w-0 flex-1 text-ui text-fg">{title}</span>
   </Switch>
 {/if}

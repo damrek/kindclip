@@ -28,7 +28,7 @@
       : ""}
   >
     {#if state.searching}
-      <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.data")}</h3>
+      <h3 class="text-ui font-semibold text-fg">{i18n.t("prefs.data")}</h3>
     {/if}
 
     {#if state.sectionMatches("data", "prefs.section.backups", [
@@ -59,7 +59,7 @@
           visible={state.rowMatches("data", "prefs.section.backups", "prefs.restore")}
         />
         {#if backupStatus}
-          <p class="px-3 py-2 text-[0.6875rem] text-fg-muted" role="status">
+          <p class="px-3 py-2 text-caption text-fg-muted" role="status">
             {backupStatus}
           </p>
         {/if}
@@ -76,7 +76,7 @@
           visible={state.rowMatches("data", "prefs.section.storage", "db.open")}
         />
         {#if state.dbError}
-          <p class="px-3 py-2 text-[0.6875rem] text-danger" role="alert">{state.dbError}</p>
+          <p class="px-3 py-2 text-caption text-danger" role="alert">{state.dbError}</p>
         {/if}
       </PreferenceSection>
     {/if}
@@ -90,9 +90,9 @@
           disabled={false}
           visible={state.rowMatches("data", "prefs.diagnostics", "logs.open")}
         />
-        <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">{i18n.t("logs.privacy")}</p>
+        <p class="px-3 py-2 text-caption text-fg-subtle">{i18n.t("logs.privacy")}</p>
         {#if state.logsError}
-          <p class="px-3 py-2 text-[0.6875rem] text-danger" role="alert">{state.logsError}</p>
+          <p class="px-3 py-2 text-caption text-danger" role="alert">{state.logsError}</p>
         {/if}
       </PreferenceSection>
     {/if}

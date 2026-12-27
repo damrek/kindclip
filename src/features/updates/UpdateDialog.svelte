@@ -100,7 +100,7 @@
     </div>
     {#if chipVersion}
       <span
-        class="shrink-0 rounded-full border border-line bg-surface-inset px-2 py-0.5 text-[11px] font-medium text-fg-muted tabular-nums"
+        class="shrink-0 rounded-full border border-line bg-surface-inset px-2 py-0.5 text-caption font-medium text-fg-muted tabular-nums"
       >
         {i18n.t("prefs.versionShort", { version: chipVersion })}
       </span>

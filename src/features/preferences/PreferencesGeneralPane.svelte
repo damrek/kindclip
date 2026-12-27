@@ -38,7 +38,7 @@
       : ""}
   >
     {#if state.searching}
-      <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.general")}</h3>
+      <h3 class="text-ui font-semibold text-fg">{i18n.t("prefs.general")}</h3>
     {/if}
 
     {#if state.sectionMatches("general", "prefs.section.app", ["lang.label"])}
@@ -73,7 +73,7 @@
           onchange={onAutostart}
           visible={state.rowMatches("general", "prefs.behavior", "prefs.autostart")}
         />
-        <p class="px-3 py-2 text-[0.6875rem] text-fg-subtle">
+        <p class="px-3 py-2 text-caption text-fg-subtle">
           {i18n.t("prefs.remindersHint")}
         </p>
       </PreferenceSection>

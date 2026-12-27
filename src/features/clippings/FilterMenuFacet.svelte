@@ -71,7 +71,7 @@
         <span class="min-w-0 flex-1 truncate">{option.label}</span>
         {#if option.checked}
           <span
-            class="shrink-0 rounded-full bg-accent-soft px-1.5 text-[0.65rem] text-accent-text"
+            class="shrink-0 rounded-full bg-accent-soft px-1.5 text-caption text-accent-text"
           >
             {i18n.t("filters.selected")}
           </span>
@@ -97,7 +97,7 @@
     <span class="min-w-0 truncate">{label}</span>
     {#if total !== undefined && total > 0}
       <span
-        class="text-[0.65rem] font-normal tabular-nums text-fg-subtle"
+        class="text-caption font-normal tabular-nums text-fg-subtle"
         aria-label={countText(i18n.locale, "author", total)}
         title={countText(i18n.locale, "author", total)}
       >
@@ -107,7 +107,7 @@
   </span>
   {#if selected > 0}
     <span
-      class="shrink-0 rounded-full bg-surface-inset px-1.5 text-[0.65rem] leading-4 tabular-nums"
+      class="shrink-0 rounded-full bg-surface-inset px-1.5 text-caption leading-4 tabular-nums"
       aria-label={i18n.t("filters.selectedCount", { count: selected })}
       title={i18n.t("filters.selectedCount", { count: selected })}
     >
@@ -146,7 +146,7 @@
     </div>
   {/if}
   {#if showSelectedCount && query !== "" && selected > 0}
-    <p class="px-2 pb-1 text-[0.65rem] text-fg-subtle">
+    <p class="px-2 pb-1 text-caption text-fg-subtle">
       {i18n.t("filters.selectedCount", { count: selected })}
     </p>
   {/if}

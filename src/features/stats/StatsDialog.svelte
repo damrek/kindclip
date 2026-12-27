@@ -160,7 +160,7 @@
                 </svg>
                 <div class="pointer-events-none absolute inset-0 grid place-content-center text-center">
                   <span class="text-lg font-semibold tabular-nums text-fg">{total}</span>
-                  <span class="text-[0.66rem] text-fg-subtle">
+                  <span class="text-caption text-fg-subtle">
                     {i18n.t("stats.chartTotal")}
                   </span>
                 </div>

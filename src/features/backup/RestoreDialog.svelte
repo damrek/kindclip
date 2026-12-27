@@ -120,9 +120,9 @@
               >
                 <span class="min-w-0 flex-1">
                   <span class="block text-sm text-fg">{autoBackupDate(snapshot.name)}</span>
-                  <span class="block truncate text-[10px] text-fg-subtle">{snapshot.name}</span>
+                  <span class="block truncate text-micro text-fg-subtle">{snapshot.name}</span>
                 </span>
-                <span class="shrink-0 text-[10px] text-fg-muted">
+                <span class="shrink-0 text-micro text-fg-muted">
                   {formatBackupSize(snapshot.size)}
                 </span>
               </button>

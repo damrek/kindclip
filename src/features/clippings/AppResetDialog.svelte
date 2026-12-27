@@ -28,7 +28,7 @@
   </p>
   {#if content}
     <blockquote
-      class="mt-3 max-h-48 overflow-y-auto border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-fg"
+      class="mt-3 max-h-48 overflow-y-auto border-l-2 border-accent pl-4 text-editor leading-relaxed text-fg"
     >
       {content}
     </blockquote>

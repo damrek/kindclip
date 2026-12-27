@@ -65,7 +65,7 @@
       : ""}
   >
     {#if state.searching}
-      <h3 class="text-[0.8125rem] font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
+      <h3 class="text-ui font-semibold text-fg">{i18n.t("prefs.appearance")}</h3>
     {/if}
 
     {#if state.sectionMatches("appearance", "prefs.section.color", [
@@ -84,8 +84,8 @@
         {#if state.rowMatches("appearance", "prefs.section.color", "prefs.darkPalette")}
           <div class="px-3 py-3">
             <div class="flex items-baseline justify-between gap-2">
-              <p class="text-[0.8125rem] text-fg">{i18n.t("prefs.darkPalette")}</p>
-              <span class="text-[0.6875rem] text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
+              <p class="text-ui text-fg">{i18n.t("prefs.darkPalette")}</p>
+              <span class="text-caption text-fg-muted">{i18n.t("prefs.paletteHint")}</span>
             </div>
             <div
               class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
@@ -109,8 +109,8 @@
                   >
                     <div class="flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
                       <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
-                      <span class="text-[0.625rem] font-medium leading-none text-fg">Aa</span>
-                      <span class="text-[0.625rem] leading-none text-fg-muted">Aa</span>
+                      <span class="text-micro font-medium leading-none text-fg">Aa</span>
+                      <span class="text-micro leading-none text-fg-muted">Aa</span>
                       <span class="ml-auto flex items-center gap-1">
                         <span class="h-1 w-1 rounded-full bg-danger"></span>
                         <span class="h-1 w-1 rounded-full bg-success"></span>
@@ -118,7 +118,7 @@
                     </div>
                   </div>
                   <span
-                    class="mt-0.5 block truncate text-[0.6875rem] {palette === option
+                    class="mt-0.5 block truncate text-caption {palette === option
                       ? 'font-medium text-fg'
                       : 'text-fg-muted'}"
                   >

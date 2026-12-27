@@ -8,6 +8,17 @@
 @theme {
   --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text",
     "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --text-micro: 0.625rem;
+  --text-caption: 0.6875rem;
+  --text-small: 0.75rem;
+  --text-ui: 0.8125rem;
+  --text-editor: 0.9375rem;
+  --text-quote: 1.0625rem;
+  --text-quote--line-height: 1.6;
+  --text-code: 0.86em;
+
+  --tracking-caps: 0.08em;
 }
 
 /* ---------------------------------------------------------------------------

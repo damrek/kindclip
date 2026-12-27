@@ -251,7 +251,7 @@
                 {/if}
               </p>
               <span
-                class="shrink-0 rounded-full bg-surface-inset px-2 py-0.5 text-[11px] font-medium text-fg-muted"
+                class="shrink-0 rounded-full bg-surface-inset px-2 py-0.5 text-caption font-medium text-fg-muted"
               >
                 {i18n.t(`kind.${item.kind}`)}
               </span>
