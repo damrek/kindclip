@@ -184,7 +184,7 @@
                         : ''}"
                     >
                       <span
-                        class="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                        class="h-2.5 w-2.5 shrink-0 rounded-sm"
                         style={`background: var(--chart-${KIND_COLOR[row.kind]})`}
                         aria-hidden="true"
                       ></span>

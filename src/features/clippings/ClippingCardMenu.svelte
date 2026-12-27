@@ -48,7 +48,7 @@
     aria-expanded={card.overflowOpen}
     aria-haspopup="menu"
     title={i18n.t("card.more")}
-    class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+    class="grid size-[var(--control-size)] place-items-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
   >
     <span class="text-lg leading-none" aria-hidden="true">···</span>
   </button>

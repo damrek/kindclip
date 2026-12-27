@@ -107,7 +107,7 @@
         aria-label={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
         aria-pressed={clipping.favorite}
         title={clipping.favorite ? i18n.t("card.unfav") : i18n.t("card.fav")}
-        class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
+        class="grid size-[var(--control-size)] shrink-0 place-items-center rounded-control transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface {clipping.favorite
           ? 'text-accent hover:text-accent-hover'
           : 'text-fg-muted hover:text-fg'}"
       >
@@ -118,9 +118,9 @@
         onclick={() => onOpen(clipping.id)}
         aria-label={i18n.t("reading.open")}
         title={i18n.t("reading.open")}
-        class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
+        class="grid size-[var(--control-size)] place-items-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-surface"
       >
-        <Icon name="bookOpen" class="h-[18px] w-[18px]" />
+        <Icon name="bookOpen" class="size-5" />
       </button>
       <ClippingCardMenu
         {card}

@@ -47,7 +47,7 @@
       </button>
     {/if}
     <h1 class="flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight">
-      <img src={appIcon} alt="" width="24" height="24" class="h-6 w-6 rounded-[6px]" />
+      <img src={appIcon} alt="" width="24" height="24" class="h-6 w-6 rounded-md" />
       kindclip
     </h1>
   </div>

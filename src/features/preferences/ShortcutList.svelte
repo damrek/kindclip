@@ -96,7 +96,7 @@
                 <span class="flex items-center gap-1">
                   {#each combo as key (key)}
                     <kbd
-                      class="rounded-[5px] border border-line bg-surface-inset px-1.5 py-0.5 font-sans text-caption font-medium text-fg-muted"
+                      class="rounded-chip border border-line bg-surface-inset px-1.5 py-0.5 font-sans text-caption font-medium text-fg-muted"
                     >
                       {key}
                     </kbd>

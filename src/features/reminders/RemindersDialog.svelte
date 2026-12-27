@@ -77,7 +77,7 @@
                 disabled={busyId !== null || working}
                 aria-label={i18n.t("reminders.edit")}
                 title={i18n.t("reminders.edit")}
-                class="grid h-8 w-8 place-items-center rounded-[9px] text-fg-muted transition hover:bg-surface-hover hover:text-fg disabled:opacity-40"
+                class="grid size-[var(--control-size)] place-items-center rounded-control text-fg-muted transition hover:bg-surface-hover hover:text-fg disabled:opacity-40"
               >
                 <Icon name="edit" class="h-4 w-4" />
               </button>
@@ -87,7 +87,7 @@
                 disabled={busyId !== null || working}
                 aria-label={i18n.t("reminders.remove")}
                 title={i18n.t("reminders.remove")}
-                class="grid h-8 w-8 place-items-center rounded-[9px] text-fg-muted transition hover:bg-surface-hover hover:text-danger disabled:opacity-40"
+                class="grid size-[var(--control-size)] place-items-center rounded-control text-fg-muted transition hover:bg-surface-hover hover:text-danger disabled:opacity-40"
               >
                 <Icon name="close" class="h-4 w-4" />
               </button>

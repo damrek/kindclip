@@ -19,6 +19,13 @@
   --text-code: 0.86em;
 
   --tracking-caps: 0.08em;
+
+  --radius-chip: 0.3125rem;
+  --radius-control: 0.625rem;
+}
+
+:root {
+  --control-size: 2.125rem;
 }
 
 /* ---------------------------------------------------------------------------

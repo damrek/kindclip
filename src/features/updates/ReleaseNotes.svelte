@@ -48,7 +48,7 @@
     <ul class="mt-2.5 space-y-2.5 first:mt-0">
       {#each block.items as item, itemIndex (itemIndex)}
         <li class="flex gap-2.5 text-sm leading-relaxed text-fg-muted">
-          <span class="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true"
+          <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true"
           ></span>
           <span class="min-w-0 break-words">{@render inline(item)}</span>
         </li>
