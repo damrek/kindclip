@@ -63,10 +63,22 @@
 - Logging and localStorage are best-effort: failures are swallowed so they never
   break the operation. Logs never include clipping text, notes or queries.
 
+## Design tokens
+
+- Styling tokens live in `src/app.css`: semantic palette colors, typography
+  (`--text-micro`, `--text-caption`, `--text-small`, `--text-ui`, `--text-editor`,
+  `--text-quote`, `--text-code`, `--tracking-caps`), radii (`--radius-chip`,
+  `--radius-control`) and `--control-size` for icon buttons.
+- Components use those tokens instead of arbitrary `text-[…]`, `rounded-[…]` or
+  numeric spacing/dimension utilities; intentional layout caps (dialog `max-h`,
+  container widths, offsets) stay arbitrary. `src/shared/design-tokens.test.ts`
+  enforces the guard.
+- Typography tokens are rem/em so the root font-size preference scales them.
+- `data-mode` controls light vs dark, `data-palette` selects the palette and
+  `data-density` selects the list spacing scale.
+
 ## UI patterns
 
-- Theming uses semantic CSS tokens in `src/app.css`; `data-mode` controls light
-  vs dark and `data-palette` selects the palette.
 - Preferences is one wide modal with a vertical `tablist` (General, Appearance,
   Data, Shortcuts), grouped setting rows (icon, title, trailing control) and a
   search box that filters options across panes. The shortcut list has its own

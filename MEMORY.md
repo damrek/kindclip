@@ -16,6 +16,10 @@ the code contradicts it.
 - No Prettier and no `tailwind.config`; Tailwind CSS 4 runs through the Vite
   plugin.
 - `docs/` is the hand-written GitHub Pages site, published as-is with no build.
+- Design tokens live in `src/app.css`: semantic palette colors plus typography
+  (`--text-*`), radii (`--radius-*`) and `--control-size`.
+  `src/shared/design-tokens.test.ts` guards against arbitrary font-size, radius
+  and spacing/dimension utilities returning to components.
 - Signing keys (`TAURI_SIGNING_PRIVATE_KEY*`) are never committed; only the
   public key is embedded in `tauri.conf.json`.
 - `odd/`, `.atl/`, `.svelte-check/` and logs are local or generated — never treat
@@ -51,7 +55,8 @@ the code contradicts it.
 - The font-size preference scales the root font, so rem-sized UI (`w-56`, `text-sm`)
   grows with it; px constants used to size or place such UI drift at every
   non-default scale. Anchor popovers to trigger edges or derive pixels from the
-  root font size — never hardcode the rendered width.
+  root font size — never hardcode the rendered width. Typography, radius and
+  control-size tokens are rem-based so they follow the preference.
 - Stubbing `window.getComputedStyle` with a bare `{ fontSize }` breaks Testing
   Library's role queries: the a11y name computation calls
   `style.getPropertyValue`. Return a stub that also exposes `getPropertyValue`.

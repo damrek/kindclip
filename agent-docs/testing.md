@@ -9,6 +9,9 @@
 - Dialogs also run `axe-core` structural checks through `src/test/a11y.ts`
   (color contrast is off because jsdom has no canvas), and `app.css` disables
   motion under `prefers-reduced-motion`.
+- `src/shared/design-tokens.test.ts` parses `src/app.css` to pin the typography,
+  radius and control-size token values and scans `.svelte` sources for arbitrary
+  typography, radius and spacing/dimension utilities.
 - `src/shared/db/db.test.ts` covers pure helpers and racing rename paths with a
   fake `DbPort`; `src/shared/db/db.sqlite.test.ts` runs real SQL through
   `src/test/sqlite.ts`, which replays `src-tauri/migrations` into `node:sqlite`.
