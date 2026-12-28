@@ -14,6 +14,8 @@ import {
 import { SvelteDate } from "svelte/reactivity";
 import { logger } from "../../../shared/log";
 import type { ReminderItem } from "../../../shared/reminders";
+import type { Translate } from "../../../shared/format";
+import type { UndoPort } from "../../../shared/state/undo.svelte";
 
 export type ScheduleResult = "ok" | "denied" | "invalid" | "past" | "error";
 
@@ -26,6 +28,8 @@ export interface ReminderDeps {
   /** Ask for the OS notification permission (already granted on Linux). */
   permission: () => Promise<boolean>;
   now: () => Date;
+  t: Translate;
+  undo: UndoPort;
   log: (scope: string, error: unknown) => void;
 }
 
@@ -79,6 +83,7 @@ export class Reminders {
       if (!(await this.deps.permission())) {
         return "denied";
       }
+      await this.deps.undo.commitKey(`reminder:${clippingId}`);
       const iso = at.toISOString();
       await this.deps.upsert(clippingId, iso, now.toISOString());
       this.scheduled = { ...this.scheduled, [clippingId]: iso };
@@ -94,17 +99,36 @@ export class Reminders {
 
   /** Drop the clipping's reminder; the card goes back to no bell state. */
   async cancel(clippingId: number): Promise<boolean> {
-    this.busyId = clippingId;
-    try {
-      await this.deps.remove(clippingId);
-      this.#forget(clippingId);
-      await this.refresh();
-      return true;
-    } catch (error) {
-      this.deps.log("reminders-cancel", error);
-      return false;
-    } finally {
-      this.busyId = null;
+    const previousAt = this.scheduled[clippingId];
+    const previousItem = this.pending.find((item) => item.clippingId === clippingId) ?? null;
+    this.#forget(clippingId);
+    this.pending = this.pending.filter((item) => item.clippingId !== clippingId);
+    this.deps.undo.schedule({
+      key: `reminder:${clippingId}`,
+      message: this.deps.t("undo.reminderRemoved"),
+      commit: async () => {
+        try {
+          await this.deps.remove(clippingId);
+          await this.refresh();
+        } catch (error) {
+          this.deps.log("reminders-cancel", error);
+          this.#restore(clippingId, previousAt, previousItem);
+          await this.refresh();
+        }
+      },
+      undo: () => {
+        this.#restore(clippingId, previousAt, previousItem);
+      },
+    });
+    return true;
+  }
+
+  #restore(clippingId: number, at: string | undefined, item: ReminderItem | null): void {
+    if (at !== undefined) {
+      this.scheduled = { ...this.scheduled, [clippingId]: at };
+    }
+    if (item !== null && !this.pending.some((current) => current.clippingId === clippingId)) {
+      this.pending = [...this.pending, item].sort((a, b) => a.at.localeCompare(b.at));
     }
   }
 
@@ -118,7 +142,7 @@ export class Reminders {
   }
 }
 
-export function createReminders(): Reminders {
+export function createReminders(overrides: Pick<ReminderDeps, "undo" | "t">): Reminders {
   return new Reminders({
     listPending: async () => listPendingReminders(await getDb()),
     upsert: async (clippingId, remindAt, createdAt) =>
@@ -132,5 +156,6 @@ export function createReminders(): Reminders {
     },
     now: () => new SvelteDate(),
     log: logger.error,
+    ...overrides,
   });
 }

@@ -325,5 +325,6 @@
   "undo.resetNote": "Nota ripristinata all'originale.",
   "undo.bookDeleted": "Libro «{title}» eliminato.",
   "undo.fileRemoved": "Importazione di {path} rimossa.",
-  "undo.tagDeleted": "Etichetta «{name}» eliminata."
+  "undo.tagDeleted": "Etichetta «{name}» eliminata.",
+  "undo.reminderRemoved": "Promemoria rimosso."
 }

@@ -95,7 +95,7 @@
   const prefs = createPreferences();
   const t = prefs.t;
   const undo = new UndoController();
-  const reminders = createReminders();
+  const reminders = createReminders({ undo, t });
   /** Running version, shown beside the settings button; hidden outside Tauri. */
   let appVersion = $state<string | null>(null);
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Reminders, type ReminderDeps } from "./reminders.svelte";
+import type { I18nKey } from "../../../shared/i18n";
+import { stubUndo } from "../../../test/undo";
+
+const t = (key: I18nKey): string => key;
 
 interface StoredRow {
   at: string;
@@ -11,6 +15,7 @@ interface StoredRow {
 function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
   const rows = new Map<number, StoredRow>();
   const removed: number[] = [];
+  const undo = stubUndo();
   const calls = { pending: 0, permission: 0, writes: 0 };
   const now = new Date("2026-11-17T10:00:00.000Z");
 
@@ -49,6 +54,8 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
       return true;
     },
     now: () => new Date(now.getTime()),
+    t,
+    undo: undo.port,
     log: () => {},
     ...overrides,
   };
@@ -58,6 +65,7 @@ function fakeDeps(overrides: Partial<ReminderDeps> = {}) {
     rows,
     removed,
     calls,
+    undo,
     now,
     add(id: number, at: string, title = "Book", content: string | null = "text") {
       rows.set(id, { at, title, content, notified: null });
@@ -157,7 +165,7 @@ describe("Reminders.schedule", () => {
 });
 
 describe("Reminders.cancel", () => {
-  it("drops the row, the card state and the panel entry", async () => {
+  it("drops the row now and deletes it when the undo window closes", async () => {
     const db = fakeDeps();
     db.add(7, "2026-12-01T09:00:00.000Z");
     const reminders = new Reminders(db.deps);
@@ -165,13 +173,56 @@ describe("Reminders.cancel", () => {
 
     await expect(reminders.cancel(7)).resolves.toBe(true);
 
+    expect(reminders.at(7)).toBeNull();
+    expect(reminders.pending).toEqual([]);
+    expect(db.undo.message()).toBe("undo.reminderRemoved");
+    expect(db.removed).toEqual([]);
+
+    await db.undo.commit();
     expect(db.removed).toEqual([7]);
     expect(reminders.at(7)).toBeNull();
     expect(reminders.pending).toEqual([]);
   });
 
-  it("reports a failed delete and keeps the state", async () => {
+  it("restores the reminder without deleting it when the removal is undone", async () => {
     const db = fakeDeps();
+    db.add(7, "2026-12-01T09:00:00.000Z");
+    const reminders = new Reminders(db.deps);
+    await reminders.hydrate();
+
+    await reminders.cancel(7);
+    db.undo.undo();
+
+    expect(db.removed).toEqual([]);
+    expect(reminders.at(7)).toBe("2026-12-01T09:00:00.000Z");
+    expect(reminders.pending).toEqual([
+      { clippingId: 7, at: "2026-12-01T09:00:00.000Z", bookTitle: "Book" },
+    ]);
+  });
+
+  it("commits a pending removal before scheduling again for the same clipping", async () => {
+    const db = fakeDeps();
+    db.add(7, "2026-12-01T09:00:00.000Z");
+    const reminders = new Reminders(db.deps);
+    await reminders.hydrate();
+
+    await reminders.cancel(7);
+    await expect(reminders.schedule(7, new Date("2026-11-18T09:00:00.000Z"))).resolves.toBe(
+      "ok",
+    );
+
+    expect(db.removed).toEqual([7]);
+    expect(reminders.at(7)).toBe("2026-11-18T09:00:00.000Z");
+    expect(db.undo.current()).toBeNull();
+  });
+
+  it("restores the reminder when the deferred delete fails", async () => {
+    const logged: string[] = [];
+    const db = fakeDeps({
+      log: (scope) => {
+        logged.push(scope);
+      },
+    });
     db.add(7, "2026-12-01T09:00:00.000Z");
     const reminders = new Reminders(db.deps);
     await reminders.hydrate();
@@ -179,7 +230,13 @@ describe("Reminders.cancel", () => {
       throw new Error("db down");
     };
 
-    await expect(reminders.cancel(7)).resolves.toBe(false);
+    await expect(reminders.cancel(7)).resolves.toBe(true);
+    await db.undo.commit();
+
+    expect(logged).toContain("reminders-cancel");
     expect(reminders.at(7)).toBe("2026-12-01T09:00:00.000Z");
+    expect(reminders.pending).toEqual([
+      { clippingId: 7, at: "2026-12-01T09:00:00.000Z", bookTitle: "Book" },
+    ]);
   });
 });

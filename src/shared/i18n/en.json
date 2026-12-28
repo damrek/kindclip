@@ -325,5 +325,6 @@
   "undo.resetNote": "Note reset to original.",
   "undo.bookDeleted": "Deleted book “{title}”.",
   "undo.fileRemoved": "Removed import of {path}.",
-  "undo.tagDeleted": "Deleted tag “{name}”."
+  "undo.tagDeleted": "Deleted tag “{name}”.",
+  "undo.reminderRemoved": "Reminder removed."
 }

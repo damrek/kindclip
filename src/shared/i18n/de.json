@@ -325,5 +325,6 @@
   "undo.resetNote": "Notiz auf das Original zurückgesetzt.",
   "undo.bookDeleted": "Buch „{title}“ gelöscht.",
   "undo.fileRemoved": "Import von {path} entfernt.",
-  "undo.tagDeleted": "Tag „{name}“ gelöscht."
+  "undo.tagDeleted": "Tag „{name}“ gelöscht.",
+  "undo.reminderRemoved": "Erinnerung entfernt."
 }
