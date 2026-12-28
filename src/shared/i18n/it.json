@@ -321,5 +321,6 @@
   "reminders.confirm": "Rimuovere il promemoria per «{title}»? Puoi programmarlo di nuovo.",
   "undo.action": "Annulla",
   "undo.progress": "Tempo rimasto per annullare",
-  "undo.seconds": "{seconds} s"
+  "undo.seconds": "{seconds} s",
+  "undo.resetNote": "Nota ripristinata all'originale."
 }

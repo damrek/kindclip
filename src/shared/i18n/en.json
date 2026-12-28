@@ -321,5 +321,6 @@
   "reminders.confirm": "Remove the reminder for “{title}”? You can schedule it again.",
   "undo.action": "Undo",
   "undo.progress": "Time remaining to undo",
-  "undo.seconds": "{seconds}s"
+  "undo.seconds": "{seconds}s",
+  "undo.resetNote": "Note reset to original."
 }

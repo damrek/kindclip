@@ -3,6 +3,10 @@ import { ClippingActions, type ClippingActionsDeps } from "./actions.svelte";
 import { ClippingList } from "./catalog.svelte";
 import type { DbPort, TagCount } from "../../../shared/db";
 import type { ClippingRow } from "../../../shared/types";
+import type { I18nKey } from "../../../shared/i18n";
+import { stubUndo } from "../../../test/undo";
+
+const t = (key: I18nKey): string => key;
 
 function row(id: number, overrides: Partial<ClippingRow> = {}): ClippingRow {
   return {
@@ -47,6 +51,7 @@ function makeActions(
 ) {
   const written: string[] = [];
   const setTags = vi.fn();
+  const undo = stubUndo();
   let reloads = 0;
   const deps: ClippingActionsDeps = {
     getPort: async () => port,
@@ -59,12 +64,21 @@ function makeActions(
     selectedTagIds: () => [],
     readingRow: () => null,
     setTags,
+    t,
+    undo: undo.port,
     copyText: async (text) => {
       written.push(text);
     },
     ...overrides,
   };
-  return { actions: new ClippingActions(deps), written, setTags, reloads: () => reloads };
+  return {
+    actions: new ClippingActions(deps),
+    written,
+    setTags,
+    undo,
+    reloads: () => reloads,
+    port,
+  };
 }
 
 describe("ClippingActions", () => {
@@ -194,9 +208,10 @@ describe("ClippingActions", () => {
     expect(reloads()).toBe(1);
   });
 
-  it("closes the reset dialog without reloading an unfiltered view", async () => {
+  it("closes the reset dialog and patches the note without reloading an unfiltered view", async () => {
+    const execute = vi.fn(async () => ({ rowsAffected: 1 }));
     const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
-    const { actions, reloads } = makeActions(list);
+    const { actions, undo, reloads } = makeActions(list, {}, makePort({ execute }));
 
     actions.requestReset(1);
     expect(actions.resetTarget?.id).toBe(1);
@@ -204,27 +219,96 @@ describe("ClippingActions", () => {
 
     expect(actions.resetTarget).toBeNull();
     expect(list.result?.items[0].content_edited).toBeNull();
+    expect(undo.message()).toBe("undo.resetNote");
+    expect(execute).not.toHaveBeenCalled();
+
+    await undo.commit();
+    expect(execute).toHaveBeenCalledTimes(1);
     expect(reloads()).toBe(0);
+  });
+
+  it("restores the edited note when the reset is undone", async () => {
+    const execute = vi.fn(async () => ({ rowsAffected: 1 }));
+    const list = makeList([
+      row(1, {
+        kind: "note",
+        content_edited: "edited",
+        edited_at: "2026-01-02T03:04:05.000Z",
+      }),
+    ]);
+    const { actions, undo, reloads } = makeActions(list, {}, makePort({ execute }));
+
+    actions.requestReset(1);
+    await actions.confirmReset();
+    undo.undo();
+
+    expect(list.result?.items[0].content_edited).toBe("edited");
+    expect(list.result?.items[0].edited_at).toBe("2026-01-02T03:04:05.000Z");
+    expect(execute).not.toHaveBeenCalled();
+    expect(reloads()).toBe(0);
+  });
+
+  it("restores the note and reports the failure when the deferred reset fails", async () => {
+    const port = makePort({
+      execute: async () => {
+        throw new Error("database is locked");
+      },
+    });
+    const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
+    const { actions, undo } = makeActions(list, {}, port);
+
+    actions.requestReset(1);
+    await actions.confirmReset();
+    await undo.commit();
+
+    expect(list.result?.items[0].content_edited).toBe("edited");
+    expect(list.error).toBe("database is locked");
+  });
+
+  it("commits a pending reset before saving a new edit to the same note", async () => {
+    const statements: string[] = [];
+    const port = makePort({
+      execute: async (sql: string) => {
+        statements.push(sql);
+        return { rowsAffected: 1 };
+      },
+    });
+    const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
+    const { actions, undo } = makeActions(list, {}, port);
+
+    actions.requestReset(1);
+    await actions.confirmReset();
+    expect(await actions.editNote(1, "new text")).toBe(true);
+
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain("content_edited = NULL");
+    expect(statements[1]).toContain("SET content_edited = $1");
+    expect(list.result?.items[0].content_edited).toBe("new text");
+    expect(undo.current()).toBeNull();
   });
 
   it("reloads a reset note when a query scopes the visible results", async () => {
     const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
     list.resultFilter = { ...list.resultFilter, query: "edited" };
-    const { actions, reloads } = makeActions(list);
+    const { actions, undo, reloads } = makeActions(list);
 
     actions.requestReset(1);
     await actions.confirmReset();
+    expect(reloads()).toBe(0);
 
+    await undo.commit();
     expect(reloads()).toBe(1);
   });
 
   it("keeps reloading a reset note in the edited-only view", async () => {
     const list = makeList([row(1, { kind: "note", content_edited: "edited" })]);
-    const { actions, reloads } = makeActions(list, { editedOnly: () => true });
+    const { actions, undo, reloads } = makeActions(list, { editedOnly: () => true });
 
     actions.requestReset(1);
     await actions.confirmReset();
+    expect(reloads()).toBe(0);
 
+    await undo.commit();
     expect(reloads()).toBe(1);
   });
 });

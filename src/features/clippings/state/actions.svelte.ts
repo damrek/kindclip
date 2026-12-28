@@ -26,6 +26,8 @@ import {
   withoutTag,
 } from "../../../shared/library";
 import { nowIso } from "../../../shared/time";
+import type { Translate } from "../../../shared/format";
+import type { UndoPort } from "../../../shared/state/undo.svelte";
 import type { ClippingRow, Tag } from "../../../shared/types";
 import type { ClippingList } from "./catalog.svelte";
 
@@ -47,6 +49,8 @@ export interface ClippingActionsDeps {
   readingRow: () => ClippingRow | null;
   /** Fresh tag counts after a tag write. */
   setTags: (tags: TagCount[]) => void;
+  t: Translate;
+  undo: UndoPort;
   /** Clipboard write; the default talks to the Tauri plugin. */
   copyText?: (text: string) => Promise<void>;
 }
@@ -188,6 +192,7 @@ export class ClippingActions {
   async editNote(id: number, content: string): Promise<boolean> {
     const list = this.deps.list;
     if (!list.result) return false;
+    await this.deps.undo.commitKey(`clipping:${id}`);
     try {
       const port = await this.deps.getPort();
       const confirmed = await updateNote(port, id, content);
@@ -200,29 +205,6 @@ export class ClippingActions {
           }),
         };
         if (list.resultFilter.query !== "") {
-          await this.deps.reload();
-        }
-      }
-      return confirmed;
-    } catch (error) {
-      list.error = describeError(error);
-      return false;
-    }
-  }
-
-  async resetNoteToOriginal(id: number): Promise<boolean> {
-    const list = this.deps.list;
-    if (!list.result) return false;
-    try {
-      const port = await this.deps.getPort();
-      const confirmed = await resetNote(port, id);
-      if (confirmed && list.result) {
-        list.result = {
-          ...list.result,
-          items: applyNoteEdit(list.result.items, id, { content_edited: null, edited_at: null }),
-        };
-        if (this.deps.editedOnly() || list.resultFilter.query !== "") {
-          // The reset note no longer belongs to this view.
           await this.deps.reload();
         }
       }
@@ -248,9 +230,49 @@ export class ClippingActions {
   async confirmReset(): Promise<void> {
     const target = this.resetTarget;
     if (target === null) return;
-    if (await this.resetNoteToOriginal(target.id)) {
-      this.resetTarget = null;
-    }
+    this.resetTarget = null;
+    const list = this.deps.list;
+    const current = list.result?.items.find((item) => item.id === target.id) ?? target;
+    const previous = {
+      content_edited: current.content_edited,
+      edited_at: current.edited_at,
+    };
+    this.#setEdited(target.id, { content_edited: null, edited_at: null });
+    this.deps.undo.schedule({
+      key: `clipping:${target.id}`,
+      message: this.deps.t("undo.resetNote"),
+      commit: async () => {
+        try {
+          const port = await this.deps.getPort();
+          const confirmed = await resetNote(port, target.id);
+          if (!confirmed) {
+            this.#setEdited(target.id, previous);
+            return;
+          }
+          if (this.deps.editedOnly() || list.resultFilter.query !== "") {
+            await this.deps.reload();
+          }
+        } catch (error) {
+          this.#setEdited(target.id, previous);
+          list.error = describeError(error);
+        }
+      },
+      undo: () => {
+        this.#setEdited(target.id, previous);
+      },
+    });
+  }
+
+  #setEdited(
+    id: number,
+    patch: { content_edited: string | null; edited_at: string | null },
+  ): void {
+    const list = this.deps.list;
+    if (!list.result) return;
+    list.result = {
+      ...list.result,
+      items: applyNoteEdit(list.result.items, id, patch),
+    };
   }
 
   #copy(): (text: string) => Promise<void> {

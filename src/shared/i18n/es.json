@@ -321,5 +321,6 @@
   "reminders.confirm": "¿Quitar el recordatorio de “{title}”? Puedes programarlo de nuevo.",
   "undo.action": "Deshacer",
   "undo.progress": "Tiempo restante para deshacer",
-  "undo.seconds": "{seconds} s"
+  "undo.seconds": "{seconds} s",
+  "undo.resetNote": "Nota restablecida al original."
 }

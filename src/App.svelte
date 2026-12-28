@@ -255,6 +255,8 @@
     setTags: (tags) => {
       allTags = tags;
     },
+    t,
+    undo,
   });
 
 

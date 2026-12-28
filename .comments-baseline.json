@@ -41,7 +41,7 @@
     "src/features/reminders/RemindersDialog.svelte": 2,
     "src/shared/components/ScrollFadeOverlay.svelte": 4,
     "src/features/stats/StatsDialog.svelte": 5,
-    "src/features/clippings/state/actions.svelte.ts": 14,
+    "src/features/clippings/state/actions.svelte.ts": 13,
     "src/features/shell/state/boot.svelte.ts": 22,
     "src/features/clippings/state/catalog.svelte.ts": 8,
     "src/features/transfer/state/export.svelte.ts": 14,

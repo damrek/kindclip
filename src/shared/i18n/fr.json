@@ -321,5 +321,6 @@
   "reminders.confirm": "Supprimer le rappel de « {title} » ? Vous pouvez le reprogrammer.",
   "undo.action": "Annuler",
   "undo.progress": "Temps restant pour annuler",
-  "undo.seconds": "{seconds} s"
+  "undo.seconds": "{seconds} s",
+  "undo.resetNote": "Note rétablie à l'original."
 }
