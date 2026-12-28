@@ -28,9 +28,10 @@
 ## Where the data lives
 
 - SQLite via `tauri-plugin-sql`; the database is `kindclip.db` in the per-OS
-  config dir for identifier `app.kindclip`. The app opens one shared connection,
-  runs migrations at startup, backfills search folding, and a restore closes and
-  reopens it.
+  config dir for identifier `app.kindclip`. Debug builds use `kindclip-dev.db`
+  (and `backups-dev/`) so development migrations never touch an installed
+  library. The app opens one shared connection, runs migrations on first load,
+  backfills search folding, and a restore closes and reopens it.
 
 ## Rust-owned subsystems
 

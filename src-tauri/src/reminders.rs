@@ -44,7 +44,7 @@ async fn run_once(app: &AppHandle) {
 async fn pool(app: &AppHandle) -> Option<SqlitePool> {
     let instances = app.state::<DbInstances>();
     let guard = instances.0.read().await;
-    match guard.get(crate::DB_URL) {
+    match guard.get(crate::active_db_url()) {
         Some(DbPool::Sqlite(pool)) => Some(pool.clone()),
         _ => None,
     }

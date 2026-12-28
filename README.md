@@ -154,6 +154,9 @@ Resolved to the per-OS config dir (identifier `app.kindclip`):
 Delete the file to wipe the library and note edits, then re-import. Restores keep
 `kindclip.db.before-restore`; daily snapshots live in `backups/`; logs open from **Preferences → Diagnostics**.
 
+Debug builds (`npx tauri dev`) use `kindclip-dev.db` and `backups-dev/` beside the
+installed files, so development migrations never affect the installed library.
+
 ## Updates
 
 kindclip checks for a release on launch and when you click the version in the header;

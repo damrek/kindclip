@@ -1,19 +1,18 @@
+import { invoke } from "@tauri-apps/api/core";
 import { backfillSearchFolding } from "./backfill";
 import type { DbPort } from "./port";
 import type Database from "@tauri-apps/plugin-sql";
 
-const DB_URL = "sqlite:kindclip.db";
-
 let dbPromise: Promise<DbPort> | null = null;
 let dbHandle: Database | null = null;
 
-/** Shared plugin-sql connection (preloaded + migrated at startup). */
+/** Shared plugin-sql connection (migrated on first load). */
 export function getDb(): Promise<DbPort> {
   if (!dbPromise) {
     dbPromise = (async () => {
       try {
         const { default: Database } = await import("@tauri-apps/plugin-sql");
-        const db = await Database.load(DB_URL);
+        const db = await Database.load(await invoke<string>("db_url"));
         dbHandle = db;
         const port: DbPort = {
           select: <T>(sql: string, params?: unknown[]) => db.select<T>(sql, params),

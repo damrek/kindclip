@@ -51,6 +51,10 @@ the code contradicts it.
   the release commit must be the branch's last change; a later `feat`/`fix`
   needs a new version with the changelog section rewritten, not a second
   section.
+- Dev builds must keep their own database (`kindclip-dev.db`) and auto-backup
+  folder (`backups-dev/`). `sqlx` rejects a database whose `_sqlx_migrations`
+  version is unknown to the running binary (`VersionMissing`), so a dev-only
+  migration on the shared file stops an older installed release from opening.
 - Reminder delivery starts one tick after boot: the plugin-sql pool only exists
   after the frontend calls `Database.load`.
 - A path grant binds a directory entry (canonical parent plus file name), with

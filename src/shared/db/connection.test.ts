@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const load = vi.hoisted(() => vi.fn());
+const invoke = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/plugin-sql", () => ({ default: { load } }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 import { closeDb, getDb } from "./connection";
 
@@ -19,6 +21,8 @@ function database(marker = true) {
 describe("shared connection", () => {
   beforeEach(() => {
     load.mockReset();
+    invoke.mockReset();
+    invoke.mockResolvedValue("sqlite:kindclip-dev.db");
   });
 
   afterEach(async () => {
@@ -33,6 +37,7 @@ describe("shared connection", () => {
     const [a, b] = await Promise.all([getDb(), getDb()]);
     expect(a).toBe(b);
     expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith("sqlite:kindclip-dev.db");
 
     await closeDb();
     expect(first.close).toHaveBeenCalledTimes(1);

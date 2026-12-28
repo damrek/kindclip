@@ -13,12 +13,20 @@ pub(crate) fn db_path(app: &tauri::AppHandle) -> Result<String, String> {
         .app_config_dir()
         .map_err(|err| format!("cannot resolve app config dir: {err}"))?;
     std::fs::create_dir_all(&dir).map_err(|err| format!("cannot create app config dir: {err}"))?;
-    Ok(dir.join("kindclip.db").to_string_lossy().to_string())
+    Ok(dir
+        .join(crate::active_db_file_name())
+        .to_string_lossy()
+        .to_string())
 }
 
 #[tauri::command]
 pub fn db_file_path(app: tauri::AppHandle) -> Result<String, CommandError> {
     db_path(&app).map_err(|err| CommandError::new("diagnostics", err))
+}
+
+#[tauri::command]
+pub fn db_url() -> String {
+    crate::active_db_url().to_string()
 }
 
 /// Open a directory in the system file manager through the opener's Rust API.
