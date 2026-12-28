@@ -36,14 +36,28 @@ export function selectOnInteraction(
   };
 }
 
+const traps: HTMLElement[] = [];
+
 export function trapFocus(node: HTMLElement): { destroy: () => void } {
+  traps.push(node);
+  const included = (): HTMLElement[] =>
+    Array.from(document.querySelectorAll<HTMLElement>("[data-focus-trap-include]"));
+
+  function inScope(active: Element | null): boolean {
+    if (active === null) return false;
+    return node.contains(active) || included().some((element) => element.contains(active));
+  }
+
   function onKeydown(event: KeyboardEvent): void {
-    if (event.key !== "Tab") {
+    if (event.key !== "Tab" || traps[traps.length - 1] !== node) {
       return;
     }
-    const focusable = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-      (element) => element.getClientRects().length > 0,
-    );
+    if (!inScope(document.activeElement)) {
+      return;
+    }
+    const focusable = [node, ...included()]
+      .flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)))
+      .filter((element) => element.getClientRects().length > 0);
     if (focusable.length === 0) {
       event.preventDefault();
       node.focus();
@@ -61,6 +75,14 @@ export function trapFocus(node: HTMLElement): { destroy: () => void } {
     }
   }
 
-  node.addEventListener("keydown", onKeydown);
-  return { destroy: () => node.removeEventListener("keydown", onKeydown) };
+  document.addEventListener("keydown", onKeydown);
+  return {
+    destroy: () => {
+      document.removeEventListener("keydown", onKeydown);
+      const index = traps.indexOf(node);
+      if (index >= 0) {
+        traps.splice(index, 1);
+      }
+    },
+  };
 }

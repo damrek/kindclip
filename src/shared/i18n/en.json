@@ -318,5 +318,8 @@
   "reminders.hint": "Delivered while the app is open; on launch if it was closed.",
   "reminders.edit": "Change",
   "reminders.remove": "Remove",
-  "reminders.confirm": "Remove the reminder for “{title}”? You can schedule it again."
+  "reminders.confirm": "Remove the reminder for “{title}”? You can schedule it again.",
+  "undo.action": "Undo",
+  "undo.progress": "Time remaining to undo",
+  "undo.seconds": "{seconds}s"
 }

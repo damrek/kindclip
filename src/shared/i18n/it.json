@@ -318,5 +318,8 @@
   "reminders.hint": "Arrivano con l'app aperta; all'avvio se era chiusa.",
   "reminders.edit": "Modifica",
   "reminders.remove": "Rimuovi",
-  "reminders.confirm": "Rimuovere il promemoria per «{title}»? Puoi programmarlo di nuovo."
+  "reminders.confirm": "Rimuovere il promemoria per «{title}»? Puoi programmarlo di nuovo.",
+  "undo.action": "Annulla",
+  "undo.progress": "Tempo rimasto per annullare",
+  "undo.seconds": "{seconds} s"
 }

@@ -318,5 +318,8 @@
   "reminders.hint": "Zustellung bei geöffneter App; beim Start, wenn sie geschlossen war.",
   "reminders.edit": "Ändern",
   "reminders.remove": "Entfernen",
-  "reminders.confirm": "Erinnerung für „{title}“ entfernen? Du kannst sie erneut planen."
+  "reminders.confirm": "Erinnerung für „{title}“ entfernen? Du kannst sie erneut planen.",
+  "undo.action": "Rückgängig",
+  "undo.progress": "Verbleibende Zeit zum Rückgängigmachen",
+  "undo.seconds": "{seconds} s"
 }

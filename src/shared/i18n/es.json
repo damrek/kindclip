@@ -318,5 +318,8 @@
   "reminders.hint": "Se avisan con la app abierta; si estaba cerrada, al abrirla.",
   "reminders.edit": "Cambiar",
   "reminders.remove": "Quitar",
-  "reminders.confirm": "¿Quitar el recordatorio de “{title}”? Puedes programarlo de nuevo."
+  "reminders.confirm": "¿Quitar el recordatorio de “{title}”? Puedes programarlo de nuevo.",
+  "undo.action": "Deshacer",
+  "undo.progress": "Tiempo restante para deshacer",
+  "undo.seconds": "{seconds} s"
 }

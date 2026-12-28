@@ -19,6 +19,7 @@
   import ReadingView from "./features/reading/ReadingView.svelte";
   import RestoreDialog from "./features/backup/RestoreDialog.svelte";
   import StatsDialog from "./features/stats/StatsDialog.svelte";
+  import UndoToast from "./shared/components/UndoToast.svelte";
   import UpdateDialog from "./features/updates/UpdateDialog.svelte";
   import { getVersion } from "@tauri-apps/api/app";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -75,6 +76,7 @@
   import { createViewModel } from "./features/clippings/state/viewModel";
   import { ShellBoot } from "./features/shell/state/boot.svelte";
   import { escapeLayer, Overlays } from "./shared/state/overlays.svelte";
+  import { UndoController } from "./shared/state/undo.svelte";
   import {
     dispatchEscape,
     dispatchShortcut,
@@ -92,6 +94,7 @@
 
   const prefs = createPreferences();
   const t = prefs.t;
+  const undo = new UndoController();
   const reminders = createReminders();
   /** Running version, shown beside the settings button; hidden outside Tauri. */
   let appVersion = $state<string | null>(null);
@@ -1122,3 +1125,5 @@
     onClose={() => closePreferences()}
   />
 {/if}
+
+<UndoToast pending={undo.pending} onUndo={() => undo.undo()} />

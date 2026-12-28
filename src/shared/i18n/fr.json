@@ -318,5 +318,8 @@
   "reminders.hint": "Ils arrivent avec l'application ouverte ; au lancement si elle était fermée.",
   "reminders.edit": "Modifier",
   "reminders.remove": "Supprimer",
-  "reminders.confirm": "Supprimer le rappel de « {title} » ? Vous pouvez le reprogrammer."
+  "reminders.confirm": "Supprimer le rappel de « {title} » ? Vous pouvez le reprogrammer.",
+  "undo.action": "Annuler",
+  "undo.progress": "Temps restant pour annuler",
+  "undo.seconds": "{seconds} s"
 }
