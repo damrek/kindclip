@@ -3,6 +3,7 @@ import { LibraryPanel, type LibraryDeps } from "./library.svelte";
 import type { DbPort, ImportedFile, TagCount } from "../../../shared/db";
 import type { Book } from "../../../shared/types";
 import type { I18nKey, TranslateParams } from "../../../shared/i18n";
+import { stubUndo } from "../../../test/undo";
 
 /** Render the key with its params so a test can assert what the status line
  * says, not just which key was chosen. */
@@ -14,6 +15,7 @@ const t = (key: I18nKey, params?: TranslateParams): string => {
 function deps(port: DbPort, refresh = async () => {}) {
   const removed: number[] = [];
   const logged: string[] = [];
+  const undo = stubUndo();
   let refreshes = 0;
   const value: LibraryDeps = {
     getPort: async () => port,
@@ -24,9 +26,10 @@ function deps(port: DbPort, refresh = async () => {}) {
       await refresh();
     },
     onTagRemoved: (id) => removed.push(id),
+    undo: undo.port,
     log: (scope) => logged.push(scope),
   };
-  return { value, removed, logged, refreshes: () => refreshes };
+  return { value, removed, logged, undo, refreshes: () => refreshes };
 }
 
 const workingPort: DbPort = {
@@ -155,23 +158,36 @@ describe("LibraryPanel", () => {
     expect(panel.busy).toBe(false);
   });
 
-  it("reports every mutation failure as a refusal, never as a success", async () => {
-    // The port throws on any statement, so #run turns each call into a null
-    // result. Every mutation must refuse, and none may touch the tag filter.
+  it("reports immediate mutation failures as refusals without touching the filter", async () => {
     const { value, removed } = deps(failingPort);
     const panel = new LibraryPanel(value);
 
-    const outcomes = [
-      await panel.merge(1, 2),
-      await panel.removeBook(book),
-      await panel.removeFile(file),
-      await panel.mergeTags(5, 6),
-      await panel.removeTag(tag),
-    ];
-
-    expect(outcomes).toEqual([false, false, false, false, false]);
+    expect(await panel.merge(1, 2)).toBe(false);
+    expect(await panel.mergeTags(5, 6)).toBe(false);
     expect(removed).toEqual([]);
     expect(panel.error).toContain("library.error");
+  });
+
+  it("restores the row and reports the failure when a deferred delete fails", async () => {
+    const { value, removed, undo } = deps(failingPort);
+    const panel = new LibraryPanel(value);
+
+    expect(await panel.removeBook(book)).toBe(true);
+    await undo.commit();
+    expect(panel.hiddenBookIds).toEqual([]);
+    expect(panel.status).toBeNull();
+    expect(panel.error).toContain("library.error");
+
+    expect(await panel.removeFile(file)).toBe(true);
+    await undo.commit();
+    expect(panel.hiddenFileIds).toEqual([]);
+    expect(panel.status).toBeNull();
+
+    expect(await panel.removeTag(tag)).toBe(true);
+    await undo.commit();
+    expect(panel.hiddenTagIds).toEqual([]);
+    expect(panel.status).toBeNull();
+    expect(removed).toEqual([]);
   });
 });
 
@@ -225,32 +241,76 @@ describe("LibraryPanel book mutations", () => {
     expect(refreshes()).toBe(0);
   });
 
-  it("deletes a book and reports the clippings that went with it", async () => {
+  it("hides a book now and deletes it when the undo window closes", async () => {
     const port = new ScriptedPort().answers(
       "SELECT COUNT(*) AS n FROM clippings WHERE book_id",
       [{ n: 3 }],
     );
-    const { value, refreshes } = deps(port);
+    const { value, undo, refreshes } = deps(port);
     const panel = new LibraryPanel(value);
 
     expect(await panel.removeBook(book)).toBe(true);
+    expect(panel.hiddenBookIds).toEqual([book.id]);
+    expect(undo.message()).toContain("undo.bookDeleted");
+    expect(undo.message()).toContain("title=Alpha");
+    expect(panel.status).toBeNull();
+    expect(refreshes()).toBe(0);
+
+    await undo.commit();
+    expect(panel.hiddenBookIds).toEqual([]);
     expect(panel.status).toContain("library.statusDeleted");
     expect(panel.status).toContain("count=3");
     expect(refreshes()).toBe(1);
   });
 
-  it("removes an imported file and reports both counts", async () => {
+  it("restores a book without writing when the deletion is undone", async () => {
+    const port = new ScriptedPort();
+    const { value, undo, refreshes } = deps(port);
+    const panel = new LibraryPanel(value);
+
+    await panel.removeBook(book);
+    undo.undo();
+
+    expect(panel.hiddenBookIds).toEqual([]);
+    expect(panel.status).toBeNull();
+    expect(port.executed).toEqual([]);
+    expect(refreshes()).toBe(0);
+  });
+
+  it("hides an imported file now and removes it when the undo window closes", async () => {
     const port = new ScriptedPort()
       .answers("SELECT COUNT(*) AS n FROM clippings WHERE file_id", [{ n: 4 }])
       .affects("DELETE FROM books WHERE NOT EXISTS", 2);
-    const { value, refreshes } = deps(port);
+    const { value, undo, refreshes } = deps(port);
     const panel = new LibraryPanel(value);
 
     expect(await panel.removeFile(file)).toBe(true);
+    expect(panel.hiddenFileIds).toEqual([file.id]);
+    expect(undo.message()).toContain("undo.fileRemoved");
+    expect(undo.message()).toContain("path=/kindle/a.txt");
+    expect(panel.status).toBeNull();
+    expect(refreshes()).toBe(0);
+
+    await undo.commit();
+    expect(panel.hiddenFileIds).toEqual([]);
     expect(panel.status).toContain("library.statusRemoved");
     expect(panel.status).toContain("clippings=4 clipping");
     expect(panel.status).toContain("books=2 book");
     expect(refreshes()).toBe(1);
+  });
+
+  it("restores an imported file without writing when the removal is undone", async () => {
+    const port = new ScriptedPort();
+    const { value, undo, refreshes } = deps(port);
+    const panel = new LibraryPanel(value);
+
+    await panel.removeFile(file);
+    undo.undo();
+
+    expect(panel.hiddenFileIds).toEqual([]);
+    expect(panel.status).toBeNull();
+    expect(port.executed).toEqual([]);
+    expect(refreshes()).toBe(0);
   });
 });
 
@@ -317,15 +377,39 @@ describe("LibraryPanel tag mutations", () => {
     expect(refreshes()).toBe(0);
   });
 
-  it("deletes a tag, drops it from the filter and reloads", async () => {
+  it("hides a tag now and deletes it when the undo window closes", async () => {
     const port = new ScriptedPort().affects("DELETE FROM tags", 1);
-    const { value, removed, refreshes } = deps(port);
+    const { value, removed, undo, refreshes } = deps(port);
     const panel = new LibraryPanel(value);
 
     expect(await panel.removeTag(tag)).toBe(true);
+    expect(panel.hiddenTagIds).toEqual([tag.id]);
+    expect(undo.message()).toContain("undo.tagDeleted");
+    expect(undo.message()).toContain("name=focus");
+    expect(panel.status).toBeNull();
+    expect(removed).toEqual([]);
+    expect(refreshes()).toBe(0);
+
+    await undo.commit();
+    expect(panel.hiddenTagIds).toEqual([]);
     expect(panel.status).toContain("library.statusTagDeleted");
     expect(removed).toEqual([5]);
     expect(refreshes()).toBe(1);
+  });
+
+  it("restores a tag without writing when the deletion is undone", async () => {
+    const port = new ScriptedPort();
+    const { value, removed, undo, refreshes } = deps(port);
+    const panel = new LibraryPanel(value);
+
+    await panel.removeTag(tag);
+    undo.undo();
+
+    expect(panel.hiddenTagIds).toEqual([]);
+    expect(panel.status).toBeNull();
+    expect(removed).toEqual([]);
+    expect(port.executed).toEqual([]);
+    expect(refreshes()).toBe(0);
   });
 
   it("treats a delete of an already-gone tag as done", async () => {
@@ -333,10 +417,11 @@ describe("LibraryPanel tag mutations", () => {
     // removeBook and removeFile follow. A stale row still closes the
     // confirmation panel and leaves the filter consistent with the store.
     const port = new ScriptedPort().affects("DELETE FROM tags", 0);
-    const { value, removed, refreshes } = deps(port);
+    const { value, removed, undo, refreshes } = deps(port);
     const panel = new LibraryPanel(value);
 
     expect(await panel.removeTag(tag)).toBe(true);
+    await undo.commit();
     expect(panel.status).toContain("library.statusTagDeleted");
     expect(removed).toEqual([5]);
     expect(refreshes()).toBe(1);

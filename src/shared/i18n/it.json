@@ -235,7 +235,7 @@
   "library.remove": "Rimuovi",
   "library.save": "Salva",
   "library.cancel": "Annulla",
-  "library.confirmDelete": "Eliminare «{title}» e i suoi {clippings}? Non può essere annullato dall'app.",
+  "library.confirmDelete": "Eliminare «{title}» e i suoi {clippings}?",
   "library.confirmRemove": "Rimuovere l'importazione di {path} e i suoi {clippings}? I libri rimasti vuoti verranno eliminati.",
   "library.emptyFiles": "Nessun file importato.",
   "library.importedAt": "Importato il {date}",
@@ -322,5 +322,8 @@
   "undo.action": "Annulla",
   "undo.progress": "Tempo rimasto per annullare",
   "undo.seconds": "{seconds} s",
-  "undo.resetNote": "Nota ripristinata all'originale."
+  "undo.resetNote": "Nota ripristinata all'originale.",
+  "undo.bookDeleted": "Libro «{title}» eliminato.",
+  "undo.fileRemoved": "Importazione di {path} rimossa.",
+  "undo.tagDeleted": "Etichetta «{name}» eliminata."
 }

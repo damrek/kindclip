@@ -24,6 +24,7 @@ import { describeError } from "../../../shared/errors";
 import { logger } from "../../../shared/log";
 import type { Translate } from "../../../shared/format";
 import type { CountText } from "../../../shared/i18n";
+import type { UndoPort } from "../../../shared/state/undo.svelte";
 import type { Book } from "../../../shared/types";
 
 export interface LibraryDeps {
@@ -35,6 +36,7 @@ export interface LibraryDeps {
   refresh: () => Promise<void>;
   /** Drop a tag id from the active filter after a merge or a delete. */
   onTagRemoved: (tagId: number) => void;
+  undo: UndoPort;
   log: (scope: string, error: unknown) => void;
 }
 
@@ -50,6 +52,9 @@ export class LibraryPanel {
   files = $state<ImportedFile[]>([]);
   status = $state<string | null>(null);
   error = $state<string | null>(null);
+  hiddenBookIds = $state<number[]>([]);
+  hiddenFileIds = $state<number[]>([]);
+  hiddenTagIds = $state<number[]>([]);
 
   constructor(private readonly deps: LibraryDeps) {}
 
@@ -98,25 +103,51 @@ export class LibraryPanel {
   }
 
   async removeBook(book: Book): Promise<boolean> {
-    const removed = await this.#run((port) => deleteBook(port, book.id));
-    if (removed === null) {
-      return false;
-    }
-    this.status = this.deps.t("library.statusDeleted", { count: removed });
-    await this.#refresh();
+    this.hiddenBookIds = [...this.hiddenBookIds, book.id];
+    this.deps.undo.schedule({
+      message: this.deps.t("undo.bookDeleted", { title: book.title }),
+      commit: async () => {
+        try {
+          const removed = await this.#run((port) => deleteBook(port, book.id));
+          if (removed === null) {
+            return;
+          }
+          this.status = this.deps.t("library.statusDeleted", { count: removed });
+          await this.#refresh();
+        } finally {
+          this.hiddenBookIds = this.hiddenBookIds.filter((id) => id !== book.id);
+        }
+      },
+      undo: () => {
+        this.hiddenBookIds = this.hiddenBookIds.filter((id) => id !== book.id);
+      },
+    });
     return true;
   }
 
   async removeFile(file: ImportedFile): Promise<boolean> {
-    const result = await this.#run((port) => removeImportedFile(port, file.id));
-    if (result === null) {
-      return false;
-    }
-    this.status = this.deps.t("library.statusRemoved", {
-      clippings: this.deps.count("clipping", result.clippings),
-      books: this.deps.count("book", result.books),
+    this.hiddenFileIds = [...this.hiddenFileIds, file.id];
+    this.deps.undo.schedule({
+      message: this.deps.t("undo.fileRemoved", { path: file.path }),
+      commit: async () => {
+        try {
+          const result = await this.#run((port) => removeImportedFile(port, file.id));
+          if (result === null) {
+            return;
+          }
+          this.status = this.deps.t("library.statusRemoved", {
+            clippings: this.deps.count("clipping", result.clippings),
+            books: this.deps.count("book", result.books),
+          });
+          await this.#refresh();
+        } finally {
+          this.hiddenFileIds = this.hiddenFileIds.filter((id) => id !== file.id);
+        }
+      },
+      undo: () => {
+        this.hiddenFileIds = this.hiddenFileIds.filter((id) => id !== file.id);
+      },
     });
-    await this.#refresh();
     return true;
   }
 
@@ -142,17 +173,30 @@ export class LibraryPanel {
   }
 
   async removeTag(tag: TagCount): Promise<boolean> {
-    const done = await this.#run(async (port) => {
-      await deleteTag(port, tag.id);
-      return true;
+    this.hiddenTagIds = [...this.hiddenTagIds, tag.id];
+    this.deps.undo.schedule({
+      message: this.deps.t("undo.tagDeleted", { name: tag.name }),
+      commit: async () => {
+        try {
+          const done = await this.#run(async (port) => {
+            await deleteTag(port, tag.id);
+            return true;
+          });
+          if (done === null) {
+            return;
+          }
+          this.status = this.deps.t("library.statusTagDeleted");
+          // A deleted tag must leave the active filter too.
+          this.deps.onTagRemoved(tag.id);
+          await this.#refresh();
+        } finally {
+          this.hiddenTagIds = this.hiddenTagIds.filter((id) => id !== tag.id);
+        }
+      },
+      undo: () => {
+        this.hiddenTagIds = this.hiddenTagIds.filter((id) => id !== tag.id);
+      },
     });
-    if (done === null) {
-      return false;
-    }
-    this.status = this.deps.t("library.statusTagDeleted");
-    // A deleted tag must leave the active filter too.
-    this.deps.onTagRemoved(tag.id);
-    await this.#refresh();
     return true;
   }
 

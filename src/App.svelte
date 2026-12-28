@@ -203,6 +203,7 @@
     onTagRemoved: (tagId) => {
       filters.values.tagIds = withoutTagId(filters.values.tagIds, tagId);
     },
+    undo,
   });
   /** Signed auto-update: the launch check and the Preferences control. */
   const updates = createUpdatePanel(t, () => appVersion);
@@ -1029,6 +1030,9 @@
     books={view.sortedBooks}
     files={library.files}
     tags={allTags}
+    hiddenBookIds={library.hiddenBookIds}
+    hiddenFileIds={library.hiddenFileIds}
+    hiddenTagIds={library.hiddenTagIds}
     busy={library.busy}
     status={library.status}
     error={library.error}

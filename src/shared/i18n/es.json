@@ -235,7 +235,7 @@
   "library.remove": "Quitar",
   "library.save": "Guardar",
   "library.cancel": "Cancelar",
-  "library.confirmDelete": "¿Borrar «{title}» y sus {clippings}? No se puede deshacer desde la app.",
+  "library.confirmDelete": "¿Borrar «{title}» y sus {clippings}?",
   "library.confirmRemove": "¿Quitar la importación de {path} y sus {clippings}? Los libros que queden vacíos también se borrarán.",
   "library.emptyFiles": "Todavía no hay ficheros importados.",
   "library.importedAt": "Importado el {date}",
@@ -322,5 +322,8 @@
   "undo.action": "Deshacer",
   "undo.progress": "Tiempo restante para deshacer",
   "undo.seconds": "{seconds} s",
-  "undo.resetNote": "Nota restablecida al original."
+  "undo.resetNote": "Nota restablecida al original.",
+  "undo.bookDeleted": "Libro «{title}» borrado.",
+  "undo.fileRemoved": "Importación de {path} eliminada.",
+  "undo.tagDeleted": "Etiqueta «{name}» borrada."
 }

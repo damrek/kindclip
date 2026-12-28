@@ -235,7 +235,7 @@
   "library.remove": "Remove",
   "library.save": "Save",
   "library.cancel": "Cancel",
-  "library.confirmDelete": "Delete “{title}” and its {clippings}? This cannot be undone from the app.",
+  "library.confirmDelete": "Delete “{title}” and its {clippings}?",
   "library.confirmRemove": "Remove the import of {path} and its {clippings}? Books left empty will be deleted too.",
   "library.emptyFiles": "No imported files yet.",
   "library.importedAt": "Imported on {date}",
@@ -322,5 +322,8 @@
   "undo.action": "Undo",
   "undo.progress": "Time remaining to undo",
   "undo.seconds": "{seconds}s",
-  "undo.resetNote": "Note reset to original."
+  "undo.resetNote": "Note reset to original.",
+  "undo.bookDeleted": "Deleted book “{title}”.",
+  "undo.fileRemoved": "Removed import of {path}.",
+  "undo.tagDeleted": "Deleted tag “{name}”."
 }

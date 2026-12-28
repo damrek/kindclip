@@ -50,7 +50,7 @@
     "src/features/transfer/state/import.svelte.ts": 6,
     "src/features/shell/state/keyboard.ts": 2,
     "src/features/library/state/library.svelte.ts": 7,
-    "src/features/library/state/library.test.ts": 14,
+    "src/features/library/state/library.test.ts": 12,
     "src/shared/state/overlays.svelte.ts": 11,
     "src/shared/state/overlays.test.ts": 2,
     "src/features/preferences/state/preferences.svelte.ts": 11,

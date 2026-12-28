@@ -27,6 +27,9 @@ interface DialogProps {
   books: Book[];
   files: ImportedFile[];
   tags: TagCount[];
+  hiddenBookIds: number[];
+  hiddenFileIds: number[];
+  hiddenTagIds: number[];
   busy: boolean;
   status: string | null;
   error: string | null;
@@ -68,6 +71,9 @@ function renderDialog(overrides: Partial<DialogProps> = {}) {
     books,
     files,
     tags,
+    hiddenBookIds: [],
+    hiddenFileIds: [],
+    hiddenTagIds: [],
     busy: false,
     status: null,
     error: null,
@@ -240,6 +246,22 @@ describe("LibraryDialog book and file wiring", () => {
 
     await waitFor(() => expect(mocks.onRemoveFile).toHaveBeenCalledWith(files[0]));
     await waitFor(() => expect(screen.queryByText(/Remove the import of/)).toBeNull());
+  });
+});
+
+describe("LibraryDialog pending removals", () => {
+  it("hides rows whose deletion is waiting for the undo window", async () => {
+    renderDialog({ hiddenBookIds: [1], hiddenFileIds: [10], hiddenTagIds: [5] });
+
+    expect(screen.queryByTitle("Alpha")).toBeNull();
+    expect(screen.getByTitle("Beta")).not.toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Imported files" }));
+    expect(screen.queryByTitle("/tmp/alpha.txt")).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
+    expect(screen.queryByTitle("focus")).toBeNull();
+    expect(screen.getByTitle("later")).not.toBeNull();
   });
 });
 

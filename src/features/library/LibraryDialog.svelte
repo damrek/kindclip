@@ -16,6 +16,9 @@
     books: Book[];
     files: ImportedFile[];
     tags: TagCount[];
+    hiddenBookIds: number[];
+    hiddenFileIds: number[];
+    hiddenTagIds: number[];
     busy: boolean;
     status: string | null;
     error: string | null;
@@ -33,6 +36,9 @@
     books,
     files,
     tags,
+    hiddenBookIds,
+    hiddenFileIds,
+    hiddenTagIds,
     busy,
     status,
     error,
@@ -48,8 +54,8 @@
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
 
   const state = new LibraryPanelState({
-    books: () => books,
-    tags: () => tags,
+    books: () => books.filter((book) => !hiddenBookIds.includes(book.id)),
+    tags: () => tags.filter((tag) => !hiddenTagIds.includes(tag.id)),
     busy: () => busy,
     locale: () => i18n.locale,
     onRename: (bookId, title, author) => onRename(bookId, title, author),
@@ -62,6 +68,9 @@
   });
 
   const fade = new ScrollFade();
+  const visibleFiles = $derived(
+    files.filter((file) => !hiddenFileIds.includes(file.id)),
+  );
 </script>
 
 <Modal
@@ -123,7 +132,7 @@
       {#if state.tab === "books"}
         <LibraryBooksPane {state} />
       {:else if state.tab === "files"}
-        <LibraryFilesPane {state} {files} />
+        <LibraryFilesPane {state} files={visibleFiles} />
       {:else}
         <LibraryTagsPane {state} />
       {/if}

@@ -235,7 +235,7 @@
   "library.remove": "Entfernen",
   "library.save": "Speichern",
   "library.cancel": "Abbrechen",
-  "library.confirmDelete": "„{title}“ und die zugehörigen {clippings} löschen? Dies kann in der App nicht rückgängig gemacht werden.",
+  "library.confirmDelete": "„{title}“ und die zugehörigen {clippings} löschen?",
   "library.confirmRemove": "Import von {path} und die zugehörigen {clippings} entfernen? Leer gewordene Bücher werden ebenfalls gelöscht.",
   "library.emptyFiles": "Noch keine Dateien importiert.",
   "library.importedAt": "Importiert am {date}",
@@ -322,5 +322,8 @@
   "undo.action": "Rückgängig",
   "undo.progress": "Verbleibende Zeit zum Rückgängigmachen",
   "undo.seconds": "{seconds} s",
-  "undo.resetNote": "Notiz auf das Original zurückgesetzt."
+  "undo.resetNote": "Notiz auf das Original zurückgesetzt.",
+  "undo.bookDeleted": "Buch „{title}“ gelöscht.",
+  "undo.fileRemoved": "Import von {path} entfernt.",
+  "undo.tagDeleted": "Tag „{name}“ gelöscht."
 }
