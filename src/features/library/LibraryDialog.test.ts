@@ -329,7 +329,10 @@ describe("LibraryDialog tag wiring", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Tags" }));
 
     await fireEvent.click(within(rowOf("focus")).getByRole("button", { name: "Delete" }));
-    const panel = screen.getByText(/Delete the tag “focus”/).closest("div") as HTMLElement;
+    const message = screen.getByText(
+      "Delete the tag “focus”? Its 2 clippings keep their other tags.",
+    );
+    const panel = message.closest("div") as HTMLElement;
     await fireEvent.click(within(panel).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(mocks.onDeleteTag).toHaveBeenCalledWith(tags[0]));

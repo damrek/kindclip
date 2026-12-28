@@ -186,7 +186,7 @@
       tone="danger"
       message={i18n.t("library.confirmDeleteTag", {
         name: state.tagDeleteTarget.name,
-        clippings: countText(i18n.locale, "clipping", state.tagDeleteTarget.clipping_count),
+        count: state.tagDeleteTarget.clipping_count,
       })}
       confirmLabel={i18n.t("library.delete")}
       working={state.working}
