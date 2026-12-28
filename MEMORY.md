@@ -13,6 +13,11 @@ the code contradicts it.
 - No router or state library: `src/App.svelte` orchestrates, feature code lives
   in `src/features/<feature>/` (state in `state/*.svelte.ts`), and code used by
   two or more features lives in `src/shared/`.
+- Destructive actions share one `UndoController` (`src/shared/state/undo.svelte.ts`)
+  and root `UndoToast`: writes stay deferred for five seconds, undo restores the
+  optimistic state, and a superseding action or conflicting edit commits the
+  pending one first (`commitKey`). This is why rows hide through hidden-id props
+  instead of being removed from state before the write.
 - No Prettier and no `tailwind.config`; Tailwind CSS 4 runs through the Vite
   plugin.
 - `docs/` is the hand-written GitHub Pages site, published as-is with no build.
@@ -64,3 +69,6 @@ the code contradicts it.
 - Stubbing `window.getComputedStyle` with a bare `{ fontSize }` breaks Testing
   Library's role queries: the a11y name computation calls
   `style.getPropertyValue`. Return a stub that also exposes `getPropertyValue`.
+- `translate` only selects a plural key's `.one` variant when `params.count` is a
+  number. Passing a preformatted count string left `{count}` literal in the tag
+  deletion confirmation; plural templates receive the raw number.

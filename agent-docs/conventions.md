@@ -15,6 +15,9 @@
 - Every UI string goes through `src/shared/i18n/` (logic in `index.ts`, one `<locale>.json` per locale) in five locales — `es`
   (default), `en`, `fr`, `de`, `it`. Every locale needs identical keys and no
   empty values.
+- Plural keys such as `library.confirmDeleteTag` rely on `translate` seeing a
+  numeric `params.count`; pass the number, not a preformatted string, or the
+  plural variant is skipped and the placeholder stays literal.
 - Native dialogs are no exception: `tauriImportDeps(t)` receives the active
   translate function for the picker title and filter name.
 
@@ -83,3 +86,10 @@
   Data, Shortcuts), grouped setting rows (icon, title, trailing control) and a
   search box that filters options across panes. The shortcut list has its own
   pane, and `?` opens Preferences there instead of a separate dialog.
+- Anything that must stay reachable while a modal is open carries
+  `data-focus-trap-include`; the trap stack in `src/shared/focus.ts` includes
+  those nodes. The root `UndoToast` uses it so undo works with a confirmation
+  dialog still open.
+- Destructive actions with undo schedule through the shared `UndoPort`
+  (`src/shared/state/undo.svelte.ts`) and hide affected rows optimistically via
+  hidden-id props instead of writing before the countdown ends.

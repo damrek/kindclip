@@ -60,12 +60,16 @@ screenshots, palettes and downloads.
   **Edited** badge and reset to the original.
 - **Organize**: favorites and tags, plus book rename, merge or delete with its
   clippings; one import can be undone.
+- **Undo**: resetting a note, deleting a book, an imported file or a tag, and
+  removing a reminder wait five seconds behind a countdown toast; undo restores
+  the previous state, and the change commits when the countdown ends.
 - **Stats**: totals, clippings per year, a kind donut and the top books.
 
 ### Workflow
 
 - **Reminders**: a system notification per clipping (tonight, tomorrow, a week or
-  an exact time), delivered from the tray and caught up on launch.
+  an exact time), delivered from the tray and caught up on launch; removing one
+  can be undone during its countdown.
 - **Export**: the current view as Markdown, JSON or CSV, or one Obsidian-ready
   file per book.
 - **Keyboard-first**: `?` lists every shortcut; `/`, `Ctrl/Cmd+K` and `Ctrl/Cmd+F`
@@ -128,7 +132,8 @@ src/                        # Svelte 5 + Tailwind v4 frontend
   features/                 # one folder per feature: components, helpers and state
   shared/                   # code used by two or more features
     db/                     # data layer split by entity
-    components/             # HighlightedText, Icon, Modal, ScrollFadeOverlay, Switch
+    state/                  # UndoController shared by features
+    components/             # HighlightedText, Icon, Modal, ScrollFadeOverlay, Switch, UndoToast
 src-tauri/
   src/                      # plugin/command registration, file I/O
   migrations/               # 001 init … 007 search indexes

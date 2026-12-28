@@ -8,6 +8,12 @@
   rune-based state and orchestration in `state/*.svelte.ts`. Code shared by two
   or more features lives in `src/shared/` (`components/`, `db/`, `state/`, and
   root utilities).
+- **Deferred destructive actions**: `src/shared/state/undo.svelte.ts` owns one
+  pending action at a time. Features schedule the write through `UndoPort`
+  instead of running it immediately; the root-mounted `UndoToast` shows a
+  five-second countdown, undo restores the optimistic state, and the write
+  commits on expiry or when another action supersedes it. Conflicting edits call
+  `commitKey(key)` first so ordering stays deterministic.
 - **`src/shared/db/`** is the only frontend place with SQL. It calls
   `tauri-plugin-sql` through the `DbPort` seam, and everything imports from the
   `src/shared/db` barrel, never a submodule. On the Rust side, only the reminder
