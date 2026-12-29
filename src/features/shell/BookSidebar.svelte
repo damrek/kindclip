@@ -2,25 +2,14 @@
   import { getContext, tick } from "svelte";
   import Icon from "../../shared/components/Icon.svelte";
   import ScrollFadeOverlay from "../../shared/components/ScrollFadeOverlay.svelte";
-  import { SvelteSet } from "svelte/reactivity";
   import { I18N_CONTEXT_KEY, type I18nContext, countText } from "../../shared/i18n";
-  import {
-    foldBooks,
-    groupFoldedBooksByAuthor,
-    matchFoldedBooks,
-    type AuthorGroup,
-  } from "../../shared/library";
+  import { foldBooks, matchFoldedBooks } from "../../shared/library";
   import type { BookSortDir, BookSortKey } from "../../shared/sorting";
-  import type { SidebarView } from "./sidebar";
   import type { Book } from "../../shared/types";
   import { ScrollFade } from "../../shared/scrollFade.svelte";
 
   interface Props {
     books: Book[];
-    /** Author groups derived from the same sorted books. */
-    groups: AuthorGroup[];
-    view: SidebarView;
-    onViewChange: (view: SidebarView) => void;
     selectedId: number | null;
     totalCount: number;
     onSelect: (bookId: number | null) => void;
@@ -40,9 +29,6 @@
 
   const {
     books,
-    groups,
-    view,
-    onViewChange,
     selectedId,
     totalCount,
     onSelect,
@@ -61,49 +47,16 @@
   const i18n = getContext<I18nContext>(I18N_CONTEXT_KEY);
 
   const fade = new ScrollFade();
-  /** Author groups collapsed in this session. */
-  const collapsed = new SvelteSet<string>();
   let bookQuery = $state("");
   let sortOpen = $state(false);
   let sortTrigger = $state<HTMLButtonElement | null>(null);
 
   const foldedBooks = $derived(foldBooks(books));
   const trimmedQuery = $derived(bookQuery.trim());
-  const matchedBooks = $derived(matchFoldedBooks(foldedBooks, bookQuery));
   const shownBooks = $derived(
-    trimmedQuery === "" ? books : matchedBooks.map((entry) => entry.book),
+    trimmedQuery === "" ? books : matchFoldedBooks(foldedBooks, bookQuery).map((entry) => entry.book),
   );
-  const shownGroups = $derived(
-    trimmedQuery === "" ? groups : groupFoldedBooksByAuthor(matchedBooks),
-  );
-  const noMatches = $derived(
-    trimmedQuery !== "" &&
-      (view === "books" ? shownBooks.length === 0 : shownGroups.length === 0),
-  );
-
-  function groupOpen(key: string): boolean {
-    return trimmedQuery !== "" || !collapsed.has(key);
-  }
-
-  function toggleGroup(key: string): void {
-    if (trimmedQuery !== "") return;
-    if (collapsed.has(key)) {
-      collapsed.delete(key);
-    } else {
-      collapsed.add(key);
-    }
-  }
-
-  function expandAllGroups(): void {
-    collapsed.clear();
-  }
-
-  function collapseAllGroups(): void {
-    collapsed.clear();
-    for (const group of shownGroups) {
-      collapsed.add(group.key);
-    }
-  }
+  const noMatches = $derived(trimmedQuery !== "" && shownBooks.length === 0);
 
   function closeSort(): void {
     if (!sortOpen) return;
@@ -131,7 +84,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-{#snippet bookRow(book: Book, showAuthor: boolean)}
+{#snippet bookRow(book: Book)}
   <button
     type="button"
     onclick={() => onSelect(book.id)}
@@ -142,7 +95,7 @@
   >
     <span class="min-w-0">
       <span class="block line-clamp-2" title={book.title}>{book.title}</span>
-      {#if showAuthor && book.author}
+      {#if book.author}
         <span
           class="block truncate text-xs {selectedId === book.id
             ? 'opacity-70'
@@ -166,33 +119,6 @@
 
 <div class="flex h-full min-h-0 flex-col">
   <nav class="relative flex min-h-0 flex-1 flex-col" aria-label={i18n.t("sidebar.nav")}>
-    <div
-      class="mb-2 flex rounded-lg border border-line bg-surface-inset p-0.5"
-      role="group"
-      aria-label={i18n.t("sidebar.view")}
-    >
-      <button
-        type="button"
-        onclick={() => onViewChange("books")}
-        aria-pressed={view === "books"}
-        class="flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition {view === 'books'
-          ? 'bg-inverse text-inverse-fg'
-          : 'text-fg-muted hover:bg-surface-hover'}"
-      >
-        {i18n.t("sidebar.viewBooks")}
-      </button>
-      <button
-        type="button"
-        onclick={() => onViewChange("authors")}
-        aria-pressed={view === "authors"}
-        class="flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition {view === 'authors'
-          ? 'bg-inverse text-inverse-fg'
-          : 'text-fg-muted hover:bg-surface-hover'}"
-      >
-        {i18n.t("sidebar.viewAuthors")}
-      </button>
-    </div>
-
     <div class="relative mb-2">
       <button
         type="button"
@@ -309,29 +235,6 @@
       </span>
     </button>
 
-    {#if view === "authors" && !noMatches && trimmedQuery === ""}
-      <div class="mt-2 flex items-center justify-end gap-1">
-        <button
-          type="button"
-          onclick={expandAllGroups}
-          aria-label={i18n.t("sidebar.expandAll")}
-          title={i18n.t("sidebar.expandAll")}
-          class="flex h-7 w-7 items-center justify-center rounded-full border border-line text-fg-muted transition hover:bg-surface-hover hover:text-fg"
-        >
-          <Icon name="chevronsDown" class="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onclick={collapseAllGroups}
-          aria-label={i18n.t("sidebar.collapseAll")}
-          title={i18n.t("sidebar.collapseAll")}
-          class="flex h-7 w-7 items-center justify-center rounded-full border border-line text-fg-muted transition hover:bg-surface-hover hover:text-fg"
-        >
-          <Icon name="chevronsUp" class="h-3.5 w-3.5" />
-        </button>
-      </div>
-    {/if}
-
     <div
       data-sidebar-list
       class="mt-1 min-h-0 flex-1 space-y-1 overflow-y-auto"
@@ -339,51 +242,9 @@
     >
       {#if noMatches}
         <p class="px-3 py-4 text-sm text-fg-subtle">{i18n.t("filters.noMatch")}</p>
-      {:else if view === "books"}
-        {#each shownBooks as book (book.id)}
-          {@render bookRow(book, true)}
-        {/each}
       {:else}
-        {#each shownGroups as group, index (group.key)}
-          <div>
-            <button
-              type="button"
-              onclick={() => toggleGroup(group.key)}
-              aria-expanded={groupOpen(group.key)}
-              aria-controls={`author-group-${index}`}
-              class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface-hover"
-            >
-              <span class="min-w-0">
-                <span
-                  class="block truncate text-caption leading-4 font-semibold tracking-caps uppercase text-fg-muted"
-                >
-                  {group.name ?? i18n.t("filters.unknownAuthor")}
-                </span>
-                <span class="block truncate text-caption leading-4 text-fg-subtle">
-                  {i18n.t("sidebar.groupCounts", {
-                    books: countText(i18n.locale, "book", group.bookCount),
-                    clippings: countText(i18n.locale, "clipping", group.clippingCount),
-                  })}
-                </span>
-              </span>
-              <Icon
-                name="chevron"
-                class="h-4 w-4 shrink-0 text-fg-subtle transition-transform {groupOpen(group.key)
-                  ? 'rotate-90'
-                  : ''}"
-              />
-            </button>
-            <div
-              id={`author-group-${index}`}
-              class="ml-3 space-y-1 border-l border-line-subtle pl-2"
-            >
-              {#if groupOpen(group.key)}
-                {#each group.books as book (book.id)}
-                  {@render bookRow(book, false)}
-                {/each}
-              {/if}
-            </div>
-          </div>
+        {#each shownBooks as book (book.id)}
+          {@render bookRow(book)}
         {/each}
       {/if}
     </div>

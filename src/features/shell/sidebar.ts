@@ -1,21 +1,6 @@
 import { readStored, writeStored } from "../../shared/storage";
 
 const STORAGE_KEY = "kindclip-sidebar-open";
-const VIEW_KEY = "kindclip-sidebar-view";
-
-export type SidebarView = "books" | "authors";
-
-export function loadSidebarView(stored: string | null): SidebarView {
-  return stored === "authors" ? "authors" : "books";
-}
-
-export function readSidebarView(): SidebarView {
-  return loadSidebarView(readStored(VIEW_KEY));
-}
-
-export function saveSidebarView(view: SidebarView): void {
-  writeStored(VIEW_KEY, view);
-}
 
 export function loadSidebarOpen(stored: string | null): boolean {
   return stored !== "closed";

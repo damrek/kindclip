@@ -17,6 +17,12 @@ listed. History before v1.0.0 is left to the release list.
   restores the previous state during the window; the change commits when the
   countdown ends.
 
+### Changed
+
+- **Library sidebar**: the book list is always flat; the "By author" view and
+  its collapsible author groups were removed. Author filtering remains in the
+  Filters menu.
+
 ### Fixed
 
 - **Tags**: the tag deletion confirmation interpolates the clipping count

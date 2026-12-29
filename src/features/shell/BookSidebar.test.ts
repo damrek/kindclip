@@ -2,8 +2,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { I18N_CONTEXT_KEY, countText, translate } from "../../shared/i18n";
-import { groupBooksByAuthor, type AuthorGroup } from "../../shared/library";
-import type { SidebarView } from "./sidebar";
 import type { Book } from "../../shared/types";
 import { installDomStubs, testI18n } from "../../test/component";
 import BookSidebar from "./BookSidebar.svelte";
@@ -13,15 +11,10 @@ const BOOKS: Book[] = [
   { id: 2, title: "Animal Farm", author: "George Orwell", clipping_count: 2 },
   { id: 3, title: "Dracula", author: "Bram Stoker", clipping_count: 2 },
 ];
-const GROUPS: AuthorGroup[] = groupBooksByAuthor(BOOKS);
-
 interface SidebarProps {
   books: Book[];
-  groups: AuthorGroup[];
-  view: SidebarView;
   selectedId: number | null;
   totalCount: number;
-  onViewChange: (view: SidebarView) => void;
   onSelect: (id: number | null) => void;
   onSortBy: (key: "title" | "author") => void;
   onSortDirToggle: () => void;
@@ -35,7 +28,6 @@ interface SidebarProps {
 
 function renderSidebar(overrides: Partial<SidebarProps> = {}) {
   const mocks = {
-    onViewChange: vi.fn((_: SidebarView): void => {}),
     onSelect: vi.fn((_: number | null): void => {}),
     onSortBy: vi.fn((_: "title" | "author"): void => {}),
     onSortDirToggle: vi.fn((): void => {}),
@@ -46,8 +38,6 @@ function renderSidebar(overrides: Partial<SidebarProps> = {}) {
   };
   const props: SidebarProps = {
     books: BOOKS,
-    groups: GROUPS,
-    view: "books",
     selectedId: null,
     totalCount: 49,
     reminderCount: 2,
@@ -65,14 +55,14 @@ beforeAll(() => installDomStubs());
 afterEach(() => cleanup());
 
 describe("sidebar toolbar", () => {
-  it("keeps the view switch and replaces the three sort pills with one trigger", () => {
-    const mocks = renderSidebar();
+  it("has no author view switch and keeps one sort menu trigger", () => {
+    renderSidebar();
+    expect(screen.queryByRole("group", { name: "Vista" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Por autor" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Título" })).toBeNull();
     expect(screen.getByRole("button", { name: /Ordenar libros/ }).getAttribute("aria-haspopup")).toBe(
       "menu",
     );
-    void fireEvent.click(screen.getByRole("button", { name: "Por autor" }));
-    expect(mocks.onViewChange).toHaveBeenCalledWith("authors");
   });
 
   it("changes sort key and direction from the menu", async () => {
@@ -113,29 +103,12 @@ describe("sidebar search", () => {
     expect(screen.getByText("Dracula")).toBeTruthy();
   });
 
-  it("unmounts a collapsed author group's books until it expands", async () => {
-    renderSidebar({ view: "authors" });
-    const group = screen.getByRole("button", { name: /Charles Dickens/ });
-    await fireEvent.click(group);
-    expect(screen.queryByText("A Tale of Two Cities")).toBeNull();
-    expect(group.getAttribute("aria-expanded")).toBe("false");
-    await fireEvent.click(group);
-    expect(screen.getByText("A Tale of Two Cities")).toBeTruthy();
-    expect(group.getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("reveals matches inside a collapsed author group", async () => {
-    renderSidebar({ view: "authors" });
-    await fireEvent.click(screen.getByRole("button", { name: /Charles Dickens/ }));
-    expect(screen.queryByRole("button", { name: /A Tale of Two Cities/ })).toBeNull();
-
-    const input = screen.getByRole("searchbox", { name: /Buscar libro o autor/ });
-    await fireEvent.input(input, { target: { value: "tale" } });
-
+  it("renders a flat book list with authors and no group controls", () => {
+    renderSidebar();
     expect(screen.getByRole("button", { name: /A Tale of Two Cities/ })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: /Charles Dickens/ }).getAttribute("aria-expanded"),
-    ).toBe("true");
+    expect(screen.getByText("Charles Dickens")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Expandir todo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Contraer todo" })).toBeNull();
   });
 });
 

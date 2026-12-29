@@ -3,18 +3,14 @@
   import { cubicOut } from "svelte/easing";
   import { fade, fly } from "svelte/transition";
   import BookSidebar from "./BookSidebar.svelte";
-  import type { AuthorGroup } from "../../shared/library";
   import { I18N_CONTEXT_KEY, type I18nContext } from "../../shared/i18n";
   import { motionDuration } from "../../shared/motion";
-  import type { SidebarView } from "./sidebar";
   import type { BookSortDir, BookSortKey } from "../../shared/sorting";
   import type { Book } from "../../shared/types";
 
   interface Props {
     open: boolean;
     books: Book[];
-    groups: AuthorGroup[];
-    view: SidebarView;
     selectedId: number | null;
     totalCount: number;
     sortBy: BookSortKey;
@@ -23,7 +19,6 @@
     reminderCount: number;
     libraryActionsDisabled: boolean;
     onToggle: () => void;
-    onViewChange: (view: SidebarView) => void;
     onSelect: (bookId: number | null) => void;
     onSortBy: (key: BookSortKey) => void;
     onSortDirToggle: () => void;
@@ -36,8 +31,6 @@
   let {
     open,
     books,
-    groups,
-    view,
     selectedId,
     totalCount,
     sortBy,
@@ -46,7 +39,6 @@
     reminderCount,
     libraryActionsDisabled,
     onToggle,
-    onViewChange,
     onSelect,
     onSortBy,
     onSortDirToggle,
@@ -84,9 +76,6 @@
   >
     <BookSidebar
       {books}
-      {groups}
-      {view}
-      {onViewChange}
       {selectedId}
       {totalCount}
       {onSelect}

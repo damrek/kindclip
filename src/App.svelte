@@ -29,13 +29,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onDestroy, onMount, setContext, tick } from "svelte";
   import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./shared/i18n";
-  import {
-    readSidebarOpen,
-    readSidebarView,
-    saveSidebarOpen,
-    saveSidebarView,
-    type SidebarView,
-  } from "./features/shell/sidebar";
+  import { readSidebarOpen, saveSidebarOpen } from "./features/shell/sidebar";
   import {
     exportClippings,
     getDb,
@@ -180,7 +174,6 @@
   });
   onDestroy(() => loadingCue.clear());
   let sidebarOpen = $state(readSidebarOpen());
-  let sidebarView = $state(readSidebarView());
   let searchInput = $state<HTMLInputElement | null>(null);
 
   let importStatus = $state<string | null>(null);
@@ -285,12 +278,6 @@
   function toggleSidebar(): void {
     sidebarOpen = !sidebarOpen;
     saveSidebarOpen(sidebarOpen);
-  }
-
-  function setSidebarView(next: SidebarView): void {
-    if (next === sidebarView) return;
-    sidebarView = next;
-    saveSidebarView(next);
   }
 
   function openSearch(): void {
@@ -769,8 +756,6 @@
       <AppSidebar
         open={sidebarOpen}
         books={view.sortedBooks}
-        groups={view.authorGroups}
-        view={sidebarView}
         selectedId={filters.values.bookId}
         totalCount={view.libraryTotal}
         sortBy={filters.values.bookSortBy}
@@ -779,7 +764,6 @@
         reminderCount={reminders.pending.length}
         libraryActionsDisabled={!view.hasLibrary}
         onToggle={toggleSidebar}
-        onViewChange={setSidebarView}
         onSelect={selectBook}
         onSortBy={setBookSortBy}
         onSortDirToggle={toggleBookSortDir}

@@ -27,7 +27,7 @@
     "src-tauri/src/lib.rs": 10,
     "src/App.svelte": 33,
     "src/app.css": 10,
-    "src/features/shell/BookSidebar.svelte": 3,
+    "src/features/shell/BookSidebar.svelte": 1,
     "src/features/clippings/ClippingCard.svelte": 3,
     "src/features/shell/CommandPalette.svelte": 4,
     "src/features/transfer/ExportDialog.svelte": 1,
