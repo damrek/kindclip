@@ -56,7 +56,7 @@ export default defineConfig(async () => ({
             branches: 55,
             functions: 55,
             lines: 60,
-            "src/lib/**": {
+            "src/shared/**": {
               statements: 85,
               branches: 80,
               functions: 75,

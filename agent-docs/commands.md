@@ -33,7 +33,7 @@
 
 ## Single tests
 
-- One frontend file: `npx vitest run src/lib/db.test.ts`
+- One frontend file: `npx vitest run src/shared/db/db.test.ts`
 - One frontend test by name: `npx vitest run -t "test name"`
 - One crate: `cargo test -p clippings-parser`
 - One kindclip module (append a test-name filter): `cargo test -p kindclip commands::`
@@ -42,5 +42,5 @@
 
 - `npm run coverage` is on demand and **not** part of `verify`: instrumentation
   costs more than the gate saves. CI's ubuntu leg runs it.
-- Thresholds live in `vite.config.ts`: global 60/55/55/60 and `src/lib/**`
+- Thresholds live in `vite.config.ts`: global 60/55/55/60 and `src/shared/**`
   85/80/75/85 (statements/branches/functions/lines). The run fails below them.

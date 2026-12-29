@@ -1,7 +1,7 @@
 //! Data layer: schema migrations run automatically when the
-//! `sqlite:kindclip.db` pool is (pre)loaded. All SQL goes through the
-//! frontend data layer (`src/lib/db/`); Rust owns parsing and the import and
-//! export entry points.
+//! active SQLite pool is loaded. All SQL goes through the frontend data
+//! layer (`src/shared/db/`); Rust owns parsing and the import and export
+//! entry points.
 
 use tauri::{LogicalSize, Manager, WebviewEvent, WindowEvent};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
@@ -13,7 +13,30 @@ mod reminders;
 mod tray;
 mod window_geometry;
 
-pub(crate) const DB_URL: &str = "sqlite:kindclip.db";
+pub(crate) const fn db_file_name(debug: bool) -> &'static str {
+    if debug {
+        "kindclip-dev.db"
+    } else {
+        "kindclip.db"
+    }
+}
+
+pub(crate) const fn db_url(debug: bool) -> &'static str {
+    if debug {
+        "sqlite:kindclip-dev.db"
+    } else {
+        "sqlite:kindclip.db"
+    }
+}
+
+pub(crate) fn active_db_file_name() -> &'static str {
+    db_file_name(cfg!(debug_assertions))
+}
+
+pub(crate) fn active_db_url() -> &'static str {
+    db_url(cfg!(debug_assertions))
+}
+
 const LOG_MAX_BYTES: u128 = 1_000_000;
 const LOG_FILES_KEPT: usize = 3;
 
@@ -66,6 +89,12 @@ pub fn run() {
             sql: include_str!("../migrations/006_reminders.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "search_indexes",
+            sql: include_str!("../migrations/007_search_indexes.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
@@ -110,7 +139,7 @@ pub fn run() {
         )
         .plugin(
             tauri_plugin_sql::Builder::default()
-                .add_migrations(DB_URL, migrations)
+                .add_migrations(active_db_url(), migrations)
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -162,7 +191,7 @@ pub fn run() {
                 }
             }
 
-            let db_path = app.path().app_config_dir()?.join("kindclip.db");
+            let db_path = app.path().app_config_dir()?.join(active_db_file_name());
             log::info!(
                 "kindclip {} started on {} {} (db: {})",
                 app.package_info().version,
@@ -177,6 +206,7 @@ pub fn run() {
             commands::pick_path,
             commands::parse_clippings_file,
             commands::db_file_path,
+            commands::db_url,
             commands::open_logs_dir,
             commands::open_db_dir,
             commands::write_export_file,
@@ -199,4 +229,17 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running kindclip");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_and_release_use_separate_database_files_and_urls() {
+        assert_eq!(db_file_name(true), "kindclip-dev.db");
+        assert_eq!(db_file_name(false), "kindclip.db");
+        assert_eq!(db_url(true), "sqlite:kindclip-dev.db");
+        assert_eq!(db_url(false), "sqlite:kindclip.db");
+    }
 }

@@ -27,10 +27,11 @@ screenshots, palettes and downloads.
   <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library, with favorite, reading and overflow controls in each card's top-right corner">
 </p>
 <p align="center">
-  <img src="docs/screens/dark_theme_search.png" width="49%" alt="The global palette (Ctrl/Cmd+P) over the library, matching two clippings and highlighting the searched word">
-  <img src="docs/screens/dark_theme_stats.png" width="49%" alt="Reading stats dialog: clippings per year, a kind donut with counts and shares, and the top books">
+  <img src="docs/screens/dark_theme_inline_search.png" width="49%" alt="Search in the header: typing a word filters the list to two clippings and highlights every match, with active filters shown as removable chips">
+  <img src="docs/screens/dark_theme_search.png" width="49%" alt="The global palette (Ctrl/Cmd+P) over the library, showing a matching clipping with the searched word highlighted">
 </p>
 <p align="center">
+  <img src="docs/screens/dark_theme_stats.png" width="49%" alt="Reading stats dialog: clippings per year, a kind donut with counts and shares, and the top books">
   <img src="docs/screens/preferences.png" width="49%" alt="Preferences on the Data pane: daily backups, backup and restore, the database location and the logs folder">
 </p>
 
@@ -60,12 +61,16 @@ screenshots, palettes and downloads.
   **Edited** badge and reset to the original.
 - **Organize**: favorites and tags, plus book rename, merge or delete with its
   clippings; one import can be undone.
+- **Undo**: resetting a note, deleting a book, an imported file or a tag, and
+  removing a reminder wait five seconds behind a countdown toast; undo restores
+  the previous state, and the change commits when the countdown ends.
 - **Stats**: totals, clippings per year, a kind donut and the top books.
 
 ### Workflow
 
 - **Reminders**: a system notification per clipping (tonight, tomorrow, a week or
-  an exact time), delivered from the tray and caught up on launch.
+  an exact time), delivered from the tray and caught up on launch; removing one
+  can be undone during its countdown.
 - **Export**: the current view as Markdown, JSON or CSV, or one Obsidian-ready
   file per book.
 - **Keyboard-first**: `?` lists every shortcut; `/`, `Ctrl/Cmd+K` and `Ctrl/Cmd+F`
@@ -125,12 +130,14 @@ macOS and Windows artifacts are unsigned (Gatekeeper/SmartScreen warnings).
 ```
 src/                        # Svelte 5 + Tailwind v4 frontend
   App.svelte                # shell: layout, dialogs and list orchestration
-  lib/                      # domain modules (filters, sorting, library, reading, …)
+  features/                 # one folder per feature: components, helpers and state
+  shared/                   # code used by two or more features
     db/                     # data layer split by entity
-  components/               # BookSidebar, ClippingCard, dialogs, …
+    state/                  # UndoController shared by features
+    components/             # HighlightedText, Icon, Modal, ScrollFadeOverlay, Switch, UndoToast
 src-tauri/
   src/                      # plugin/command registration, file I/O
-  migrations/               # 001 init … 006 reminders
+  migrations/               # 001 init … 007 search indexes
   capabilities/             # least privilege: sql, dialog, clipboard, opener, log, notification, updater, process
 crates/clippings-parser/    # pure My Clippings.txt parser (no Tauri deps)
 ```
@@ -147,6 +154,9 @@ Resolved to the per-OS config dir (identifier `app.kindclip`):
 
 Delete the file to wipe the library and note edits, then re-import. Restores keep
 `kindclip.db.before-restore`; daily snapshots live in `backups/`; logs open from **Preferences → Diagnostics**.
+
+Debug builds (`npx tauri dev`) use `kindclip-dev.db` and `backups-dev/` beside the
+installed files, so development migrations never affect the installed library.
 
 ## Updates
 

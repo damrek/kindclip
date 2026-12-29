@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { importParsedClippings, type DbPort } from "../lib/db";
-import type { ClippingDto } from "../lib/types";
+import { importParsedClippings, type DbPort } from "../shared/db";
+import type { ClippingDto } from "../shared/types";
 
 const MIGRATIONS = [
   "001_init.sql",
@@ -10,6 +10,7 @@ const MIGRATIONS = [
   "004_tags.sql",
   "005_search_folding.sql",
   "006_reminders.sql",
+  "007_search_indexes.sql",
 ];
 
 function schema(): string {

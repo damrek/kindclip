@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::backup::read_sqlite_magic;
 use super::{CommandError, PathGrants, PathUse};
 
-/// Automatic snapshots live in a `backups` folder next to the live database.
+/// Automatic snapshots live in a `backups` (or `backups-dev`) folder next to the live database.
 const AUTO_BACKUP_PREFIX: &str = "kindclip-backup-";
 const AUTO_BACKUP_SUFFIX: &str = ".db";
 /// In-flight `VACUUM INTO` targets left behind by an interrupted launch.
@@ -41,8 +41,16 @@ pub struct PruneReport {
     pub temps_deleted: usize,
 }
 
+pub(crate) const fn backups_dir_name(debug: bool) -> &'static str {
+    if debug {
+        "backups-dev"
+    } else {
+        "backups"
+    }
+}
+
 pub(crate) fn auto_backup_dir_at(config_dir: &Path) -> PathBuf {
-    config_dir.join("backups")
+    config_dir.join(backups_dir_name(cfg!(debug_assertions)))
 }
 
 /// Whether a date is the `YYYY-MM-DD` shape the name contract accepts.
@@ -370,6 +378,12 @@ mod tests {
         let path = dir.join(format!("kindclip-backup-2026-01-{day:02}.db"));
         write_sqlite(&path, format!("day {day}").as_bytes());
         path
+    }
+
+    #[test]
+    fn debug_and_release_use_separate_backup_folders() {
+        assert_eq!(backups_dir_name(true), "backups-dev");
+        assert_eq!(backups_dir_name(false), "backups");
     }
 
     #[test]

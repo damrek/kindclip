@@ -1,39 +1,35 @@
 <script lang="ts">
-  import BookSidebar from "./components/BookSidebar.svelte";
-  import ClippingCard from "./components/ClippingCard.svelte";
-  import CommandPalette from "./components/CommandPalette.svelte";
-  import ExportDialog from "./components/ExportDialog.svelte";
-  import FilterMenu from "./components/FilterMenu.svelte";
-  import Icon from "./components/Icon.svelte";
-  import LibraryDialog from "./components/LibraryDialog.svelte";
-  import ListSkeleton from "./components/ListSkeleton.svelte";
-  import Modal from "./components/Modal.svelte";
-  import Pagination from "./components/Pagination.svelte";
-  import PreferencesDialog from "./components/PreferencesDialog.svelte";
-  import ReminderDialog from "./components/ReminderDialog.svelte";
-  import RemindersDialog from "./components/RemindersDialog.svelte";
-  import ReadingView from "./components/ReadingView.svelte";
-  import RestoreDialog from "./components/RestoreDialog.svelte";
-  import StatsDialog from "./components/StatsDialog.svelte";
-  import UpdateDialog from "./components/UpdateDialog.svelte";
-  import { cubicOut } from "svelte/easing";
-  import { fade, fly } from "svelte/transition";
+  import AppActiveChips from "./features/clippings/AppActiveChips.svelte";
+  import AppDropOverlay from "./features/transfer/AppDropOverlay.svelte";
+  import AppEmptyState from "./features/clippings/AppEmptyState.svelte";
+  import AppHeader from "./features/shell/AppHeader.svelte";
+  import AppResetDialog from "./features/clippings/AppResetDialog.svelte";
+  import AppSidebar from "./features/shell/AppSidebar.svelte";
+  import ClippingCard from "./features/clippings/ClippingCard.svelte";
+  import CommandPalette from "./features/shell/CommandPalette.svelte";
+  import ExportDialog from "./features/transfer/ExportDialog.svelte";
+  import FilterMenu from "./features/clippings/FilterMenu.svelte";
+  import Icon from "./shared/components/Icon.svelte";
+  import LibraryDialog from "./features/library/LibraryDialog.svelte";
+  import ListSkeleton from "./features/clippings/ListSkeleton.svelte";
+  import Pagination from "./features/clippings/Pagination.svelte";
+  import PreferencesDialog from "./features/preferences/PreferencesDialog.svelte";
+  import ReminderDialog from "./features/reminders/ReminderDialog.svelte";
+  import RemindersDialog from "./features/reminders/RemindersDialog.svelte";
+  import ReadingView from "./features/reading/ReadingView.svelte";
+  import RestoreDialog from "./features/backup/RestoreDialog.svelte";
+  import StatsDialog from "./features/stats/StatsDialog.svelte";
+  import UndoToast from "./shared/components/UndoToast.svelte";
+  import UpdateDialog from "./features/updates/UpdateDialog.svelte";
   import { getVersion } from "@tauri-apps/api/app";
-  import appIcon from "./assets/icon.png";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onDestroy, onMount, setContext, tick } from "svelte";
-  import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./lib/i18n";
-  import {
-    readSidebarOpen,
-    readSidebarView,
-    saveSidebarOpen,
-    saveSidebarView,
-    type SidebarView,
-  } from "./lib/sidebar";
+  import { I18N_CONTEXT_KEY, countText, type I18nContext } from "./shared/i18n";
+  import { readSidebarOpen, saveSidebarOpen } from "./features/shell/sidebar";
   import {
     exportClippings,
     getDb,
@@ -41,14 +37,13 @@
     type DbPort,
     type ImportedFile,
     type TagCount,
-  } from "./lib/db";
-  import { runImportFlow } from "./lib/importer";
-  import { describeError, logger } from "./lib/log";
-  import { motionDuration } from "./lib/motion";
-  import { revealDbLocation, tauriDbLocationDeps } from "./lib/db-location";
-  import type { ExportFormat } from "./lib/exporter";
-  import { withoutTagId } from "./lib/library";
-  import type { ReadingDirection } from "./lib/reading";
+  } from "./shared/db";
+  import { runImportFlow } from "./features/transfer/importer";
+  import { describeError, logger } from "./shared/log";
+  import { revealDbLocation, tauriDbLocationDeps } from "./features/shell/db-location";
+  import type { ExportFormat } from "./features/transfer/exporter";
+  import { withoutTagId } from "./shared/library";
+  import type { ReadingDirection } from "./features/reading/reading";
   import {
     isInteractiveTarget,
     isPaletteCombo,
@@ -56,31 +51,32 @@
     resolveShortcut,
     stepSelection,
     type SelectionDirection,
-  } from "./lib/shortcuts";
-  import type { BookSortKey } from "./lib/sorting";
-  import type { Book, ClippingKind, ClippingRow } from "./lib/types";
-  import type { ReminderItem } from "./lib/reminders";
-  import { createBookShelf, createClippingList } from "./lib/app/catalog.svelte";
-  import { createPreferences } from "./lib/app/preferences.svelte";
-  import { createReminders } from "./lib/app/reminders.svelte";
-  import { createReadingState } from "./lib/app/reading.svelte";
-  import { createLibraryPanel } from "./lib/app/library.svelte";
-  import { createSnapshotState } from "./lib/app/snapshot.svelte";
-  import { createUpdatePanel } from "./lib/app/updates.svelte";
-  import { createImportState, type ImportRunner } from "./lib/app/import.svelte";
-  import { createExportState } from "./lib/app/export.svelte";
-  import { createStatsState } from "./lib/app/stats.svelte";
-  import { createClippingActions } from "./lib/app/actions.svelte";
-  import { LoadingCue } from "./lib/app/loadingCue.svelte";
-  import { createViewModel } from "./lib/app/viewModel";
-  import { ShellBoot } from "./lib/app/boot.svelte";
-  import { escapeLayer, Overlays } from "./lib/app/overlays.svelte";
+  } from "./shared/shortcuts";
+  import type { BookSortKey } from "./shared/sorting";
+  import type { Book, ClippingKind, ClippingRow } from "./shared/types";
+  import type { ReminderItem } from "./shared/reminders";
+  import { createBookShelf, createClippingList } from "./features/clippings/state/catalog.svelte";
+  import { createPreferences } from "./features/preferences/state/preferences.svelte";
+  import { createReminders } from "./features/reminders/state/reminders.svelte";
+  import { createReadingState } from "./features/reading/state/reading.svelte";
+  import { createLibraryPanel } from "./features/library/state/library.svelte";
+  import { createSnapshotState } from "./features/backup/state/snapshot.svelte";
+  import { createUpdatePanel } from "./features/updates/state/updates.svelte";
+  import { createImportState, type ImportRunner } from "./features/transfer/state/import.svelte";
+  import { createExportState } from "./features/transfer/state/export.svelte";
+  import { createStatsState } from "./features/stats/state/stats.svelte";
+  import { createClippingActions } from "./features/clippings/state/actions.svelte";
+  import { LoadingCue } from "./features/shell/state/loadingCue.svelte";
+  import { createViewModel } from "./features/clippings/state/viewModel";
+  import { ShellBoot } from "./features/shell/state/boot.svelte";
+  import { escapeLayer, Overlays } from "./shared/state/overlays.svelte";
+  import { UndoController } from "./shared/state/undo.svelte";
   import {
     dispatchEscape,
     dispatchShortcut,
     type EscapeHandlers,
     type ShortcutHandlers,
-  } from "./lib/app/keyboard";
+  } from "./features/shell/state/keyboard";
 
   async function withPort<T>(run: (port: DbPort) => Promise<T>): Promise<T> {
     return run(await getDb());
@@ -92,7 +88,8 @@
 
   const prefs = createPreferences();
   const t = prefs.t;
-  const reminders = createReminders();
+  const undo = new UndoController();
+  const reminders = createReminders({ undo, t });
   /** Running version, shown beside the settings button; hidden outside Tauri. */
   let appVersion = $state<string | null>(null);
 
@@ -177,8 +174,6 @@
   });
   onDestroy(() => loadingCue.clear());
   let sidebarOpen = $state(readSidebarOpen());
-  let sidebarLeaving = $state(false);
-  let sidebarView = $state(readSidebarView());
   let searchInput = $state<HTMLInputElement | null>(null);
 
   let importStatus = $state<string | null>(null);
@@ -201,6 +196,7 @@
     onTagRemoved: (tagId) => {
       filters.values.tagIds = withoutTagId(filters.values.tagIds, tagId);
     },
+    undo,
   });
   /** Signed auto-update: the launch check and the Preferences control. */
   const updates = createUpdatePanel(t, () => appVersion);
@@ -253,6 +249,8 @@
     setTags: (tags) => {
       allTags = tags;
     },
+    t,
+    undo,
   });
 
 
@@ -280,12 +278,6 @@
   function toggleSidebar(): void {
     sidebarOpen = !sidebarOpen;
     saveSidebarOpen(sidebarOpen);
-  }
-
-  function setSidebarView(next: SidebarView): void {
-    if (next === sidebarView) return;
-    sidebarView = next;
-    saveSidebarView(next);
   }
 
   function openSearch(): void {
@@ -739,65 +731,17 @@
 </script>
 
 <div class="flex h-full flex-col" inert={modalOpen}>
-  <header
-    class="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5"
-  >
-    <div class="flex min-w-0 items-center gap-2">
-      {#if view.hasLibrary}
-        <button
-          type="button"
-          onclick={toggleSidebar}
-          aria-label={t("sidebar.toggle")}
-          aria-expanded={sidebarOpen}
-          aria-controls="book-sidebar"
-          aria-keyshortcuts="s"
-          title={t("sidebar.toggle")}
-          class="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-hover hover:text-fg"
-        >
-          <Icon name="sidebar" />
-        </button>
-      {/if}
-      <h1 class="flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight">
-        <img src={appIcon} alt="" width="24" height="24" class="h-6 w-6 rounded-[6px]" />
-        kindclip
-      </h1>
-    </div>
-    <div class="flex items-center gap-2">
-      {#if appVersion}
-        <!-- The version doubles as the update control: a click looks for a
-             release and always answers. The dot at the corner is the only sign
-             that one exists, so the quiet number stays the button's content. -->
-        <button
-          type="button"
-          onclick={() => void updates.open()}
-          title={updateTitle}
-          aria-label={updateTitle}
-          aria-haspopup="dialog"
-          disabled={updates.status === "checking" || updates.busy}
-          class="relative flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs tabular-nums text-fg-subtle transition hover:bg-surface-hover hover:text-fg disabled:opacity-40"
-        >
-          <span>{t("prefs.versionShort", { version: appVersion })}</span>
-          {#if updates.available}
-            <span
-              class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent ring-2 ring-surface"
-              aria-hidden="true"
-            ></span>
-          {/if}
-        </button>
-      {/if}
-      <button
-        type="button"
-        onclick={openPreferences}
-        title={t("prefs.open")}
-        aria-label={t("prefs.open")}
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Meta+, Control+,"
-        class="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-hover hover:text-fg"
-      >
-        <Icon name="settings" />
-      </button>
-    </div>
-  </header>
+  <AppHeader
+    hasLibrary={view.hasLibrary}
+    {sidebarOpen}
+    {appVersion}
+    {updateTitle}
+    updateAvailable={updates.available}
+    updateDisabled={updates.status === "checking" || updates.busy}
+    onToggleSidebar={toggleSidebar}
+    onOpenUpdate={() => void updates.open()}
+    onOpenPreferences={openPreferences}
+  />
 
   {#if list.error}
     <p class="border-b border-danger-border bg-danger-soft px-6 py-2 text-sm text-danger" role="alert">
@@ -806,74 +750,28 @@
   {/if}
 
   {#if !view.hasLibrary && !list.loading}
-    <main class="flex flex-1 items-center justify-center px-6">
-      <div class="max-w-sm text-center">
-        <div
-          class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft-strong text-2xl"
-          aria-hidden="true"
-        >
-          &#10077;
-        </div>
-        <h2 class="text-base font-medium">{t("empty.title")}</h2>
-        <p class="mt-1 text-sm text-fg-muted">
-          {t("empty.body")}
-        </p>
-        <button
-          type="button"
-          onclick={onImport}
-          disabled={imports.busy}
-          class="mt-4 rounded-full bg-inverse px-5 py-2 text-sm font-medium text-inverse-fg transition hover:bg-inverse/80 disabled:opacity-40"
-        >
-          {imports.busy ? t("header.importing") : t("empty.cta")}
-        </button>
-      </div>
-    </main>
+    <AppEmptyState importing={imports.busy} onImport={onImport} />
   {:else}
     <div class="relative flex min-h-0 flex-1">
-      {#if sidebarOpen}
-        <button
-          type="button"
-          onclick={toggleSidebar}
-          aria-label={t("sidebar.toggle")}
-          tabindex="-1"
-          transition:fade={{ duration: motionDuration(160), easing: cubicOut }}
-          onintrostart={() => (sidebarLeaving = false)}
-          onoutrostart={() => (sidebarLeaving = true)}
-          class="fixed inset-0 z-20 cursor-default bg-black/20 md:hidden {sidebarLeaving
-            ? 'pointer-events-none'
-            : ''}"
-        ></button>
-        <aside
-          id="book-sidebar"
-          transition:fly={{ x: -16, duration: motionDuration(160), easing: cubicOut }}
-          onintrostart={() => (sidebarLeaving = false)}
-          onoutrostart={() => (sidebarLeaving = true)}
-          class="absolute inset-y-0 left-0 z-30 w-72 shrink-0 overflow-hidden border-r border-line bg-surface p-3 shadow-xl md:static md:z-auto md:bg-transparent md:shadow-none {sidebarLeaving
-            ? 'pointer-events-none'
-            : ''}"
-        >
-          <BookSidebar
-            books={view.sortedBooks}
-            groups={view.authorGroups}
-            view={sidebarView}
-            onViewChange={setSidebarView}
-            selectedId={filters.values.bookId}
-            totalCount={view.libraryTotal}
-            onSelect={selectBook}
-            sortBy={filters.values.bookSortBy}
-            sortDir={filters.values.bookSortDir}
-            onSortBy={setBookSortBy}
-            onSortDirToggle={toggleBookSortDir}
-            onImport={onImport}
-            importing={imports.busy}
-            onOpenLibrary={openLibrary}
-            onOpenStats={openStats}
-            onOpenReminders={openReminders}
-            reminderCount={reminders.pending.length}
-            libraryActionsDisabled={!view.hasLibrary}
-          />
-        </aside>
-      {/if}
+      <AppSidebar
+        open={sidebarOpen}
+        books={view.sortedBooks}
+        selectedId={filters.values.bookId}
+        totalCount={view.libraryTotal}
+        sortBy={filters.values.bookSortBy}
+        sortDir={filters.values.bookSortDir}
+        importing={imports.busy}
+        reminderCount={reminders.pending.length}
+        libraryActionsDisabled={!view.hasLibrary}
+        onToggle={toggleSidebar}
+        onSelect={selectBook}
+        onSortBy={setBookSortBy}
+        onSortDirToggle={toggleBookSortDir}
+        onImport={onImport}
+        onOpenLibrary={openLibrary}
+        onOpenStats={openStats}
+        onOpenReminders={openReminders}
+      />
 
       <main class="flex min-w-0 flex-1 flex-col">
         <div
@@ -973,26 +871,7 @@
         {/if}
 
         {#if view.activeChips.length > 0}
-          <div
-            class="flex flex-wrap items-center gap-1.5 border-b border-line px-6 py-2"
-          >
-            {#each view.activeChips as chip (chip.key)}
-              <span
-                class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-fg-muted"
-              >
-                <span>{chip.label}</span>
-                <button
-                  type="button"
-                  onclick={chip.remove}
-                  aria-label={t("filters.remove", { name: chip.label })}
-                  title={t("filters.remove", { name: chip.label })}
-                  class="-mr-0.5 rounded-full px-0.5 text-sm leading-none text-fg-subtle transition hover:text-fg"
-                >
-                  ×
-                </button>
-              </span>
-            {/each}
-          </div>
+          <AppActiveChips chips={view.activeChips} />
         {/if}
 
         <div
@@ -1071,15 +950,7 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 {#if imports.dragActive}
-  <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-8" role="status">
-    <div
-      class="absolute inset-4 rounded-3xl border-2 border-dashed border-accent bg-surface/90"
-    ></div>
-    <div class="relative text-center">
-      <p class="text-lg font-medium">{t("drop.title")}</p>
-      <p class="mt-1 text-sm text-fg-muted">{t("drop.body")}</p>
-    </div>
-  </div>
+  <AppDropOverlay />
 {/if}
 
 {#if overlays.palette}
@@ -1120,45 +991,12 @@
 {/if}
 
 {#if actions.resetTarget}
-  <Modal
-    label={t("card.reset")}
+  <AppResetDialog
+    content={actions.resetTarget.content}
+    kind={actions.resetTarget.kind}
     onClose={closeReset}
-    panel="w-full max-w-md rounded-2xl border border-line bg-surface-raised p-5"
-  >
-    <p class="text-sm font-medium text-fg">
-      {t("card.reset")}
-    </p>
-    <p class="mt-1 text-sm text-fg-muted">
-      {t("card.resetConfirm")}
-    </p>
-    {#if actions.resetTarget.content}
-      <blockquote
-        class="mt-3 max-h-48 overflow-y-auto border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-fg"
-      >
-        {actions.resetTarget.content}
-      </blockquote>
-    {:else}
-      <p class="mt-3 text-sm text-fg-subtle italic">
-        {t("card.noText", { kind: t(`kind.${actions.resetTarget.kind}`) })}
-      </p>
-    {/if}
-    <div class="mt-4 flex items-center justify-end gap-2">
-      <button
-        type="button"
-        onclick={closeReset}
-        class="rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-fg-muted transition hover:bg-surface-hover"
-      >
-        {t("card.cancel")}
-      </button>
-      <button
-        type="button"
-        onclick={confirmResetDialog}
-        class="rounded-full bg-danger-solid px-3.5 py-1.5 text-xs font-medium text-inverse-fg transition hover:bg-danger-solid-hover"
-      >
-        {t("card.reset")}
-      </button>
-    </div>
-  </Modal>
+    onConfirm={confirmResetDialog}
+  />
 {/if}
 
 {#if exports.open}
@@ -1176,6 +1014,9 @@
     books={view.sortedBooks}
     files={library.files}
     tags={allTags}
+    hiddenBookIds={library.hiddenBookIds}
+    hiddenFileIds={library.hiddenFileIds}
+    hiddenTagIds={library.hiddenTagIds}
     busy={library.busy}
     status={library.status}
     error={library.error}
@@ -1274,3 +1115,5 @@
     onClose={() => closePreferences()}
   />
 {/if}
+
+<UndoToast pending={undo.pending} onUndo={() => undo.undo()} />

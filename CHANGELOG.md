@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries describe user-visible behavior. CI, refactors, tests and tooling are not
 listed. History before v1.0.0 is left to the release list.
 
+## [2.10.0] - 2026-12-29
+
+### Added
+
+- **Undo**: resetting a clipping note, deleting a book, an imported file or a
+  tag, and removing a reminder now show a five-second countdown toast. Undo
+  restores the previous state during the window; the change commits when the
+  countdown ends.
+
+### Changed
+
+- **Library sidebar**: the book list is always flat; the "By author" view and
+  its collapsible author groups were removed. Author filtering remains in the
+  Filters menu.
+- **Performance**: the search backfill, imported-file counts, kind filter and
+  pending-reminder scan do fewer round trips and use added indexes.
+
+### Fixed
+
+- **Tags**: the tag deletion confirmation interpolates the clipping count
+  instead of showing a literal `{count}` placeholder.
+- **Focus ring**: controls that draw their own focus ring no longer show a
+  second outline around it.
+
 ## [2.9.1] - 2026-12-18
 
 ### Fixed

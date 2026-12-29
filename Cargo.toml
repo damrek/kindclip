@@ -1,3 +1,9 @@
 [workspace]
 members = ["src-tauri", "crates/clippings-parser"]
 resolver = "2"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
