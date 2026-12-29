@@ -27,10 +27,11 @@ screenshots, palettes and downloads.
   <img src="docs/screens/dark_theme.png" width="49%" alt="kindclip in the Tokyo Night palette: the same library, with favorite, reading and overflow controls in each card's top-right corner">
 </p>
 <p align="center">
-  <img src="docs/screens/dark_theme_search.png" width="49%" alt="The global palette (Ctrl/Cmd+P) over the library, matching two clippings and highlighting the searched word">
-  <img src="docs/screens/dark_theme_stats.png" width="49%" alt="Reading stats dialog: clippings per year, a kind donut with counts and shares, and the top books">
+  <img src="docs/screens/dark_theme_inline_search.png" width="49%" alt="Search in the header: typing a word filters the list to two clippings and highlights every match, with active filters shown as removable chips">
+  <img src="docs/screens/dark_theme_search.png" width="49%" alt="The global palette (Ctrl/Cmd+P) over the library, showing a matching clipping with the searched word highlighted">
 </p>
 <p align="center">
+  <img src="docs/screens/dark_theme_stats.png" width="49%" alt="Reading stats dialog: clippings per year, a kind donut with counts and shares, and the top books">
   <img src="docs/screens/preferences.png" width="49%" alt="Preferences on the Data pane: daily backups, backup and restore, the database location and the logs folder">
 </p>
 
