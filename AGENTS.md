@@ -29,4 +29,5 @@ Read these on demand — none is auto-loaded:
 - [Conventions](agent-docs/conventions.md) — comments, i18n, migrations, error shape, path grants, injected deps.
 - [Testing](agent-docs/testing.md) — Vitest environments, component and SQLite tests, a11y checks.
 - [Releases](agent-docs/releases.md) — Conventional Commits to version bump, release files, signing.
+- [Release bump skill](.opencode/skills/release-bump/SKILL.md) — sync docs, date changelog notes and bump the version.
 - `MEMORY.md` — living project memory: verified gotchas and recurring fixes, updated as they are learned.
